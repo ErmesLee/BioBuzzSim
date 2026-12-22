@@ -17,7 +17,8 @@ namespace BioBuzzSim.Robot
         [SerializeField] private float maxTurnSpeedDeg = 320f;       // deg/s
         [SerializeField] private float linearAccelRate = 11.5f;      // m/s^2 responsive grip on EVA foam
         [SerializeField] private float linearDecelRate = 13.5f;      // m/s^2 active motor braking
-        [SerializeField] private float angularAccelRate = 14f;       // rad/s^2
+        [SerializeField] private float angularAccelRate = 28f;       // rad/s^2 snappy Mecanum yaw response
+        [SerializeField] private float angularDecelRate = 36f;       // rad/s^2 active yaw braking
         [SerializeField] private float slowModeMultiplier = 0.38f;   // R1 / Shift precision mode
         [SerializeField] private float stickDeadzone = 0.08f;
 
@@ -41,6 +42,7 @@ namespace BioBuzzSim.Robot
             rb.mass = 10.2f;
             rb.centerOfMass = new Vector3(0f, 0.12f, 0f);
             rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            rb.maxAngularVelocity = 15f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             initialPosition = transform.position;
@@ -88,9 +90,10 @@ namespace BioBuzzSim.Robot
 
             rb.linearVelocity = new Vector3(currentHorizontalVel.x, rb.linearVelocity.y, currentHorizontalVel.z);
 
-            // Smooth rotational control
+            // Smooth rotational control (integrated cleanly so floor contact cannot lock yaw at zero)
             float targetYawRad = turnInput * maxTurnSpeedDeg * Mathf.Deg2Rad * speedScale;
-            currentYawRateRad = Mathf.MoveTowards(rb.angularVelocity.y, targetYawRad, angularAccelRate * Time.fixedDeltaTime);
+            float angRate = Mathf.Abs(targetYawRad) > 0.01f ? angularAccelRate : angularDecelRate;
+            currentYawRateRad = Mathf.MoveTowards(currentYawRateRad, targetYawRad, angRate * Time.fixedDeltaTime);
             rb.angularVelocity = new Vector3(0f, currentYawRateRad, 0f);
         }
 
@@ -135,19 +138,34 @@ namespace BioBuzzSim.Robot
             turn = 0f;
             slow = false;
 
-            Gamepad gp = Gamepad.current;
-            if (gp != null)
+            // Scan all connected gamepads so USB/Bluetooth DualSense or XInput always responds
+            var pads = Gamepad.all;
+            for (int i = 0; i < pads.Count; i++)
             {
+                Gamepad gp = pads[i];
+                if (gp == null) continue;
+
                 Vector2 ls = gp.leftStick.ReadValue();
                 if (ls.magnitude > stickDeadzone)
                 {
-                    move = ApplyDeadzone(ls, stickDeadzone);
+                    Vector2 curved = ApplyDeadzone(ls, stickDeadzone);
+                    if (curved.sqrMagnitude > move.sqrMagnitude)
+                    {
+                        move = curved;
+                    }
                 }
 
-                float rx = gp.rightStick.x.ReadValue();
+                Vector2 rs = gp.rightStick.ReadValue();
+                float rx = Mathf.Abs(rs.x) >= Mathf.Abs(gp.rightStick.x.ReadValue())
+                    ? rs.x
+                    : gp.rightStick.x.ReadValue();
                 if (Mathf.Abs(rx) > stickDeadzone)
                 {
-                    turn = ApplyScalarDeadzone(rx, stickDeadzone);
+                    float curvedTurn = ApplyScalarDeadzone(rx, stickDeadzone);
+                    if (Mathf.Abs(curvedTurn) > Mathf.Abs(turn))
+                    {
+                        turn = curvedTurn;
+                    }
                 }
 
                 if (gp.rightShoulder.isPressed)

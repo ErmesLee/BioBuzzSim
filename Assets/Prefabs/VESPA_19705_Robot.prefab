@@ -93,7 +93,7 @@ BoxCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1901084665819799293}
-  m_Material: {fileID: 13400000, guid: ddefcc1290b2b0c4aa33d9d63498f8e4, type: 2}
+  m_Material: {fileID: 13400000, guid: 4ead73b0b7fd146499e69db0b01b73ae, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -124,7 +124,8 @@ MonoBehaviour:
   maxTurnSpeedDeg: 320
   linearAccelRate: 11.5
   linearDecelRate: 13.5
-  angularAccelRate: 14
+  angularAccelRate: 28
+  angularDecelRate: 36
   slowModeMultiplier: 0.38
   stickDeadzone: 0.08
   fieldCentric: 1

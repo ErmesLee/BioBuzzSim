@@ -71,6 +71,12 @@ namespace BioBuzzSim.Field
                 state.Body.WakeUp();
             }
 
+            HivePivotBalancer[] hives = FindObjectsByType<HivePivotBalancer>();
+            for (int i = 0; i < hives.Length; i++)
+            {
+                hives[i].ResetLatch();
+            }
+
             VespaDrivetrainController[] robots = FindObjectsByType<VespaDrivetrainController>();
             for (int i = 0; i < robots.Length; i++)
             {

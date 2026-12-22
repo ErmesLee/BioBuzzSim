@@ -645,7 +645,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 23843613}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -2655,7 +2655,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 106919628}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -3432,7 +3432,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 148294710}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -3799,7 +3799,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 165728050}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -4304,7 +4304,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 189432346}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -4610,7 +4610,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 203212641}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -6302,7 +6302,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 277924069}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -7066,7 +7066,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 326001657}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -7770,9 +7770,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BioBuzzSim.Field.HivePivotBalancer
   isRedAlliance: 1
-  linearDamperStrength: 2.4
-  bistableDetentTorque: 1.15
+  tipMassThresholdKg: 0.186
+  bistableDetentTorque: 1.05
+  tipDriveTorque: 0.9
+  linearDamperStrength: 1.45
   tippedThresholdDegrees: 12
+  latchCompleteAngleDegrees: 25
 --- !u!59 &347648231
 HingeJoint:
   m_ObjectHideFlags: 0
@@ -7824,8 +7827,8 @@ Rigidbody:
   serializedVersion: 5
   m_Mass: 1.35
   m_LinearDamping: 0.08
-  m_AngularDamping: 2
-  m_CenterOfMass: {x: 0, y: 0.02, z: 0}
+  m_AngularDamping: 1
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
   m_IncludeLayers:
@@ -7996,7 +7999,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 348183983}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -9259,7 +9262,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 375663954}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -10118,7 +10121,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 427100478}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -10937,9 +10940,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BioBuzzSim.Field.HivePivotBalancer
   isRedAlliance: 0
-  linearDamperStrength: 2.4
-  bistableDetentTorque: 1.15
+  tipMassThresholdKg: 0.186
+  bistableDetentTorque: 1.05
+  tipDriveTorque: 0.9
+  linearDamperStrength: 1.45
   tippedThresholdDegrees: 12
+  latchCompleteAngleDegrees: 25
 --- !u!59 &489194831
 HingeJoint:
   m_ObjectHideFlags: 0
@@ -10991,8 +10997,8 @@ Rigidbody:
   serializedVersion: 5
   m_Mass: 1.35
   m_LinearDamping: 0.08
-  m_AngularDamping: 2
-  m_CenterOfMass: {x: 0, y: 0.02, z: 0}
+  m_AngularDamping: 1
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
   m_IncludeLayers:
@@ -11127,7 +11133,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 491258561}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -12414,7 +12420,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 522094421}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -12554,7 +12560,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 538529696}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -12950,7 +12956,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 554221635}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -13180,7 +13186,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 558355091}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -14216,7 +14222,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600454249}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -14523,7 +14529,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 608597625}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -15436,7 +15442,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 656526937}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -16048,7 +16054,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 683481822}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -16583,7 +16589,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 719077551}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -17316,7 +17322,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 744580768}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -18566,7 +18572,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 782111741}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -18706,7 +18712,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 782806623}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -19139,7 +19145,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 798092002}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -23018,7 +23024,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 965947924}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -23158,7 +23164,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 969597601}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -23918,7 +23924,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 992745632}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -24673,7 +24679,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1013125287}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -24903,7 +24909,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1015458336}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -25223,7 +25229,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1027246696}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -26292,7 +26298,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1079480802}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -26587,7 +26593,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1084291635}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -26907,7 +26913,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1100873285}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -27317,7 +27323,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1122614558}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -28927,7 +28933,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1184075986}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -30166,7 +30172,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1235316511}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -30598,7 +30604,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1241131957}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -31624,7 +31630,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1295096722}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -32508,7 +32514,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1317767775}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -33342,7 +33348,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1361519799}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -35177,7 +35183,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1489970188}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -36609,7 +36615,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1567351277}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -38342,7 +38348,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1634486159}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -38738,7 +38744,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1657881095}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -40460,7 +40466,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1733424787}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -40870,7 +40876,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1741934817}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -41456,7 +41462,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1757879164}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -42293,7 +42299,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1810939972}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -42613,7 +42619,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1825656296}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -43579,7 +43585,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1865348569}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -45455,7 +45461,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1935958148}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -45827,7 +45833,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1959030081}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -47368,7 +47374,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2006047754}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -49601,7 +49607,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2098863976}
   serializedVersion: 5
-  m_Mass: 0.045
+  m_Mass: 0.025
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -50327,7 +50333,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2122271321}
   serializedVersion: 5
-  m_Mass: 0.065
+  m_Mass: 0.041
   m_LinearDamping: 0.25
   m_AngularDamping: 0.45
   m_CenterOfMass: {x: 0, y: 0, z: 0}
