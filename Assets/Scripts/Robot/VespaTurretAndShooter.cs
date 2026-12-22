@@ -48,9 +48,10 @@ namespace BioBuzzSim.Robot
         [SerializeField] private float outtakeSpeed = 2.65f;
         [SerializeField] private float transferBeltSpeed = 1.85f;
 
-        [Header("Flower Scoop Settings (Full Deploy)")]
+        [Header("Flower Scoop Settings (19705 Compliant Wall-Retracting Scoop)")]
         [SerializeField] private float scoopDeployedAngleDeg = 88f;
-        [SerializeField] private float scoopMoveSpeedDeg = 320f;
+        [SerializeField] private float scoopWallRetractAngleDeg = 55f;
+        [SerializeField] private float scoopMoveSpeedDeg = 420f;
 
         [Header("Turret & Ballistic Shooter Settings")]
         [SerializeField] private bool autoAimEnabled = true;
@@ -646,7 +647,47 @@ namespace BioBuzzSim.Robot
         private void UpdateScoopAnimation()
         {
             if (flowerScoopTransform == null) return;
-            float targetDeg = scoopDeployed ? scoopDeployedAngleDeg : 0f;
+
+            float targetDeg = 0f;
+            if (scoopDeployed)
+            {
+                targetDeg = scoopDeployedAngleDeg;
+
+                // Simulate Team 19705's real string-and-spring compliant Flower Scoop:
+                // when the lowered scoop meets the Flower's back uprights or perimeter wall,
+                // it smoothly yields/retracts upward, tilting the ramp downhill into the spinning
+                // silicone intake rollers so even the last single Pollen rolls straight in!
+                // Full-width BoxCast matching the 17 cm scoop blade so it reliably detects both
+                // Flower back uprights (PeanutUpright_L/R at +-4.5 cm) and field walls!
+                Vector3 castOrigin = transform.TransformPoint(new Vector3(0f, 0.055f, 0.140f));
+                Vector3 halfExtents = new Vector3(0.085f, 0.025f, 0.005f);
+                RaycastHit[] hits = Physics.BoxCastAll(castOrigin, halfExtents, transform.forward, transform.rotation, 0.20f);
+                float nearestWallDist = float.MaxValue;
+                for (int i = 0; i < hits.Length; i++)
+                {
+                    Collider col = hits[i].collider;
+                    if (col == null) continue;
+                    if (col.attachedRigidbody == chassisRb) continue;
+                    if (col.attachedRigidbody != null) continue; // Ignore dynamic balls
+                    string n = col.gameObject.name;
+                    if (n.StartsWith("BottomRimCol_")) continue;
+
+                    if (hits[i].distance < nearestWallDist)
+                    {
+                        nearestWallDist = hits[i].distance;
+                    }
+                }
+
+                if (nearestWallDist < 0.164f)
+                {
+                    // Stay flat at 88 deg while sliding under the ball; once the tip reaches the
+                    // Flower back uprights (dist ~0.14 m), yield past horizontal (77.6 deg) down to ~63 deg
+                    // (-14 deg downhill) so even the lonely 4th ball rolls straight into the spinning rollers!
+                    float t = Mathf.InverseLerp(0.164f, 0.132f, nearestWallDist);
+                    targetDeg = Mathf.Lerp(scoopDeployedAngleDeg, scoopWallRetractAngleDeg, t);
+                }
+            }
+
             scoopAngleDeg = Mathf.MoveTowards(scoopAngleDeg, targetDeg, scoopMoveSpeedDeg * Time.deltaTime);
             flowerScoopTransform.localRotation = Quaternion.Euler(scoopAngleDeg, 0f, 0f);
         }
