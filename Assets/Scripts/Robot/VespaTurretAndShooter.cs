@@ -169,13 +169,18 @@ namespace BioBuzzSim.Robot
                 scoopDeployed = !scoopDeployed;
             }
 
-            // Intake: hold PS5 L2 / Keyboard Space, or tap I to toggle continuous intake
+            // Fire / Shoot Pollen ONLY out of 360 Turret (PS5 R2 / Keyboard Enter or K)
+            bool fireHeld = (gp != null && gp.rightTrigger.ReadValue() > 0.35f) ||
+                            (kb != null && (kb.enterKey.isPressed || kb.kKey.isPressed));
+
+            // Intake: hold PS5 L2 / Keyboard Space, tap I to toggle, OR hold Fire (R2 / Enter / K)
+            // so shooting also drives the intake/transfer rollers forward to feed remaining balls up!
             if (kb != null && kb.iKey.wasPressedThisFrame)
             {
                 intakeToggleOn = !intakeToggleOn;
             }
             bool holdIntake = (gp != null && gp.leftTrigger.ReadValue() > 0.25f) || (kb != null && kb.spaceKey.isPressed);
-            IsIntakeActive = holdIntake || intakeToggleOn;
+            IsIntakeActive = holdIntake || intakeToggleOn || fireHeld;
 
             // Outtake / Reverse rollers (PS5 L1 / Keyboard O)
             bool outtakeHeld = (gp != null && gp.leftShoulder.isPressed) || (kb != null && kb.oKey.isPressed);
@@ -205,9 +210,6 @@ namespace BioBuzzSim.Robot
                 manualTurretYawDeg = Mathf.Repeat(manualTurretYawDeg + manualInput * 180f * Time.deltaTime, 360f);
             }
 
-            // Fire / Shoot Pollen ONLY out of 360 Turret (PS5 R2 / Keyboard Enter or K)
-            bool fireHeld = (gp != null && gp.rightTrigger.ReadValue() > 0.35f) ||
-                            (kb != null && (kb.enterKey.isPressed || kb.kKey.isPressed));
             if (fireHeld && pollenHopper.Count > 0 && Time.time >= nextFireTime)
             {
                 FireOnePollen();
