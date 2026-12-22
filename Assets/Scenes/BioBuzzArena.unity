@@ -18392,6 +18392,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BioBuzzSim.Field.ArenaCameraRig
   activePreset: 0
+  followTarget: {fileID: 4809963468760859585}
   positionSmoothTime: 0.25
   rotationLerpSpeed: 8
   orbitTarget: {x: 0, y: 0.55, z: 0}
@@ -51186,6 +51187,80 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2145986102}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &4809963468760859584
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 625911334520591694, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: targetHive
+      value: 
+      objectReference: {fileID: 347648230}
+    - target: {fileID: 625911334520591694, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: scoringCellTarget
+      value: 
+      objectReference: {fileID: 1341539327}
+    - target: {fileID: 625911334520591694, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: audienceCellTarget
+      value: 
+      objectReference: {fileID: 490532340}
+    - target: {fileID: 1901084665819799293, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: m_Name
+      value: VESPA_19705_Red
+      objectReference: {fileID: 0}
+    - target: {fileID: 2576636022278376884, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.58
+      objectReference: {fileID: 0}
+    - target: {fileID: 2576636022278376884, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.002
+      objectReference: {fileID: 0}
+    - target: {fileID: 2576636022278376884, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.92
+      objectReference: {fileID: 0}
+    - target: {fileID: 2576636022278376884, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 2576636022278376884, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2576636022278376884, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 2576636022278376884, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2576636022278376884, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2576636022278376884, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2576636022278376884, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+--- !u!4 &4809963468760859585 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2576636022278376884, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+  m_PrefabInstance: {fileID: 4809963468760859584}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -51195,3 +51270,4 @@ SceneRoots:
   - {fileID: 1951743340}
   - {fileID: 961202624}
   - {fileID: 1593405671}
+  - {fileID: 4809963468760859584}

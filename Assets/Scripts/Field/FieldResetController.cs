@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using BioBuzzSim.Robot;
 
 namespace BioBuzzSim.Field
 {
@@ -22,7 +23,7 @@ namespace BioBuzzSim.Field
 
         private readonly List<SavedBodyState> savedBodies = new List<SavedBodyState>();
 
-        private void Start()
+        private void Awake()
         {
             CaptureInitialStates();
         }
@@ -45,6 +46,12 @@ namespace BioBuzzSim.Field
 
         public void ResetField()
         {
+            VespaTurretAndShooter[] shooters = FindObjectsByType<VespaTurretAndShooter>();
+            for (int i = 0; i < shooters.Length; i++)
+            {
+                shooters[i].ReleaseAllBallsForReset();
+            }
+
             for (int i = 0; i < savedBodies.Count; i++)
             {
                 SavedBodyState state = savedBodies[i];
@@ -53,12 +60,26 @@ namespace BioBuzzSim.Field
                     continue;
                 }
 
-                state.Body.linearVelocity = Vector3.zero;
-                state.Body.angularVelocity = Vector3.zero;
+                if (!state.Body.isKinematic)
+                {
+                    state.Body.linearVelocity = Vector3.zero;
+                    state.Body.angularVelocity = Vector3.zero;
+                }
                 state.Body.position = state.Position;
                 state.Body.rotation = state.Rotation;
                 state.Body.Sleep();
                 state.Body.WakeUp();
+            }
+
+            VespaDrivetrainController[] robots = FindObjectsByType<VespaDrivetrainController>();
+            for (int i = 0; i < robots.Length; i++)
+            {
+                robots[i].ResetToStart();
+            }
+
+            for (int i = 0; i < shooters.Length; i++)
+            {
+                shooters[i].ReloadPreloadBalls();
             }
         }
 

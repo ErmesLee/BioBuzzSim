@@ -1,0 +1,299 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1901084665819799293
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2576636022278376884}
+  - component: {fileID: 980621729185628028}
+  - component: {fileID: 5815452942827309420}
+  - component: {fileID: 180782738975097666}
+  - component: {fileID: 1116362874384209204}
+  - component: {fileID: 625911334520591694}
+  m_Layer: 0
+  m_Name: VESPA_19705_Robot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2576636022278376884
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1901084665819799293}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: -1.58, y: 0.002, z: -0.92}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2554731386868268564}
+  - {fileID: 8583961128177134813}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!54 &980621729185628028
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1901084665819799293}
+  serializedVersion: 5
+  m_Mass: 10.2
+  m_LinearDamping: 0.05
+  m_AngularDamping: 0.1
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 1
+  m_Constraints: 80
+  m_CollisionDetection: 2
+--- !u!65 &5815452942827309420
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1901084665819799293}
+  m_Material: {fileID: 13400000, guid: ddefcc1290b2b0c4aa33d9d63498f8e4, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.355, y: 0.32, z: 0.435}
+  m_Center: {x: 0, y: 0.175, z: 0}
+--- !u!65 &180782738975097666
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1901084665819799293}
+  m_Material: {fileID: 13400000, guid: ddefcc1290b2b0c4aa33d9d63498f8e4, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.33, y: 0.03, z: 0.41}
+  m_Center: {x: 0, y: 0.015, z: 0}
+--- !u!114 &1116362874384209204
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1901084665819799293}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1741dd277d19a14cb0aca44f48cacca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BioBuzzSim.Robot.VespaDrivetrainController
+  maxForwardSpeed: 2.28
+  maxStrafeSpeed: 1.98
+  maxTurnSpeedDeg: 320
+  linearAccelRate: 11.5
+  linearDecelRate: 13.5
+  angularAccelRate: 14
+  slowModeMultiplier: 0.38
+  stickDeadzone: 0.08
+  fieldCentric: 1
+  driverHeadingOffsetDeg: 90
+--- !u!114 &625911334520591694
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1901084665819799293}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58967566898eb434fa88523d0d66dd45, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BioBuzzSim.Robot.VespaTurretAndShooter
+  isRedAlliance: 1
+  targetHive: {fileID: 0}
+  audienceCellTarget: {fileID: 0}
+  scoringCellTarget: {fileID: 0}
+  turret360Transform: {fileID: 1827955340206143896}
+  flowerScoopTransform: {fileID: 8545454710372203268}
+  intakeZoneOrigin: {fileID: 8583961128177134813}
+  launchMuzzle: {fileID: 6751679921170421380}
+  maxCapacity: 4
+  intakeRadius: 0.2
+  intakeCooldown: 0.18
+  outtakeSpeed: 2.6
+  autoAimEnabled: 1
+  turretMaxYawSpeedDeg: 540
+  fireCooldown: 0.2
+  manualLaunchSpeed: 5.4
+  manualLaunchElevationDeg: 52
+  minApexHeightAboveTarget: 0.36
+  showTrajectoryPreview: 1
+--- !u!1 &3424963460807162524
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8583961128177134813}
+  m_Layer: 0
+  m_Name: IntakeZoneOrigin
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8583961128177134813
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3424963460807162524}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.065, z: 0.24}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2576636022278376884}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7237776019610416282
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6751679921170421380}
+  m_Layer: 0
+  m_Name: TurretLaunchMuzzle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6751679921170421380
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7237776019610416282}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.125, z: 0.02}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1827955340206143896}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &145728756874149838
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2576636022278376884}
+    m_Modifications:
+    - target: {fileID: 2409849256129593818, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2409849256129593818, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2409849256129593818, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2409849256129593818, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2409849256129593818, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2409849256129593818, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2409849256129593818, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2409849256129593818, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2409849256129593818, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2409849256129593818, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3527850677364448579, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      propertyPath: m_Name
+      value: VESPA_VisualCAD
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 1971319045353965142, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6751679921170421380}
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: -165420130613596397, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+--- !u!4 &1827955340206143896 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1971319045353965142, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+  m_PrefabInstance: {fileID: 145728756874149838}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2554731386868268564 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2409849256129593818, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+  m_PrefabInstance: {fileID: 145728756874149838}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8545454710372203268 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -823536130046130998, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+  m_PrefabInstance: {fileID: 145728756874149838}
+  m_PrefabAsset: {fileID: 0}

@@ -15,11 +15,13 @@ namespace BioBuzzSim.Field
             RedDriverStation = 1,
             BlueDriverStation = 2,
             TopDown = 3,
-            FreeOrbit = 4
+            FreeOrbit = 4,
+            RobotFollow = 5
         }
 
         [Header("Current Mode")]
         [SerializeField] private CameraPreset activePreset = CameraPreset.Broadcast;
+        [SerializeField] private Transform followTarget;
 
         [Header("Transition")]
         [SerializeField] private float positionSmoothTime = 0.25f;
@@ -98,6 +100,7 @@ namespace BioBuzzSim.Field
             else if (kb.digit3Key.wasPressedThisFrame) SetPreset(CameraPreset.BlueDriverStation);
             else if (kb.digit4Key.wasPressedThisFrame) SetPreset(CameraPreset.TopDown);
             else if (kb.digit5Key.wasPressedThisFrame) SetPreset(CameraPreset.FreeOrbit);
+            else if (kb.digit6Key.wasPressedThisFrame) SetPreset(CameraPreset.RobotFollow);
         }
 
         private void HandleFreeOrbitInput()
@@ -163,6 +166,19 @@ namespace BioBuzzSim.Field
                     Quaternion orbitRot = Quaternion.Euler(orbitPitch, orbitYaw, 0f);
                     position = orbitTarget - (orbitRot * Vector3.forward) * orbitDistance;
                     rotation = Quaternion.LookRotation(orbitTarget - position, Vector3.up);
+                    break;
+
+                case CameraPreset.RobotFollow:
+                    if (followTarget != null)
+                    {
+                        position = followTarget.position - followTarget.forward * 1.45f + Vector3.up * 0.92f;
+                        rotation = Quaternion.LookRotation((followTarget.position + Vector3.up * 0.28f) - position, Vector3.up);
+                    }
+                    else
+                    {
+                        position = BroadcastPos;
+                        rotation = Quaternion.LookRotation(BroadcastLook - BroadcastPos, Vector3.up);
+                    }
                     break;
 
                 case CameraPreset.Broadcast:

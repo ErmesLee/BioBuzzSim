@@ -1,0 +1,206 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace BioBuzzSim.Robot
+{
+    /// <summary>
+    /// Realistic FTC Mecanum drivetrain controller tuned to Team 19705 VESPA specifications:
+    /// 10.2 kg mass, 41x35x40 cm footprint, 461 RPM wheel speed (~2.25 m/s top speed).
+    /// Supports both PS5 DualSense / standard Gamepad and Keyboard fallback simultaneously.
+    /// </summary>
+    [RequireComponent(typeof(Rigidbody))]
+    public class VespaDrivetrainController : MonoBehaviour
+    {
+        [Header("VESPA 19705 Drivetrain Specs")]
+        [SerializeField] private float maxForwardSpeed = 2.28f;      // m/s (~461 RPM on 96mm Mecanum)
+        [SerializeField] private float maxStrafeSpeed = 1.98f;       // m/s (Mecanum lateral efficiency)
+        [SerializeField] private float maxTurnSpeedDeg = 320f;       // deg/s
+        [SerializeField] private float linearAccelRate = 11.5f;      // m/s^2 responsive grip on EVA foam
+        [SerializeField] private float linearDecelRate = 13.5f;      // m/s^2 active motor braking
+        [SerializeField] private float angularAccelRate = 14f;       // rad/s^2
+        [SerializeField] private float slowModeMultiplier = 0.38f;   // L2 / Shift precision mode
+        [SerializeField] private float stickDeadzone = 0.08f;
+
+        [Header("Drive Mode")]
+        [SerializeField] private bool fieldCentric = true;
+        [SerializeField] private float driverHeadingOffsetDeg = 90f; // Red Driver Station faces +X (90 deg yaw)
+
+        private Rigidbody rb;
+        private Vector3 currentHorizontalVel;
+        private float currentYawRateRad;
+        private Vector3 initialPosition;
+        private Quaternion initialRotation;
+
+        public bool IsFieldCentric => fieldCentric;
+        public bool IsSlowMode { get; private set; }
+        public Vector3 HorizontalVelocity => currentHorizontalVel;
+
+        private void Awake()
+        {
+            rb = GetComponent<Rigidbody>();
+            rb.mass = 10.2f;
+            rb.centerOfMass = new Vector3(0f, 0.12f, 0f);
+            rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            initialPosition = transform.position;
+            initialRotation = transform.rotation;
+        }
+
+        private void Update()
+        {
+            HandleModeToggles();
+        }
+
+        private void FixedUpdate()
+        {
+            ReadDriveInputs(out Vector2 moveInput, out float turnInput, out bool slowHeld);
+            IsSlowMode = slowHeld;
+
+            float speedScale = slowHeld ? slowModeMultiplier : 1f;
+
+            // Compute desired world-space horizontal velocity
+            Vector3 desiredVel;
+            if (fieldCentric)
+            {
+                Quaternion driverFrame = Quaternion.Euler(0f, driverHeadingOffsetDeg, 0f);
+                Vector3 fieldForward = driverFrame * Vector3.forward;
+                Vector3 fieldRight = driverFrame * Vector3.right;
+                Vector3 worldDir = fieldForward * moveInput.y + fieldRight * moveInput.x;
+                if (worldDir.sqrMagnitude > 1f) worldDir.Normalize();
+
+                // Project onto robot local forward/right to apply realistic Mecanum strafe speed ratio
+                float localFwd = Vector3.Dot(worldDir, transform.forward);
+                float localRight = Vector3.Dot(worldDir, transform.right);
+                desiredVel = (transform.forward * (localFwd * maxForwardSpeed) +
+                              transform.right * (localRight * maxStrafeSpeed)) * speedScale;
+            }
+            else
+            {
+                Vector2 clamped = moveInput.sqrMagnitude > 1f ? moveInput.normalized : moveInput;
+                desiredVel = (transform.forward * (clamped.y * maxForwardSpeed) +
+                              transform.right * (clamped.x * maxStrafeSpeed)) * speedScale;
+            }
+
+            Vector3 actualHoriz = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            float accel = desiredVel.sqrMagnitude > 0.01f ? linearAccelRate : linearDecelRate;
+            currentHorizontalVel = Vector3.MoveTowards(actualHoriz, desiredVel, accel * Time.fixedDeltaTime);
+
+            rb.linearVelocity = new Vector3(currentHorizontalVel.x, rb.linearVelocity.y, currentHorizontalVel.z);
+
+            // Smooth rotational control
+            float targetYawRad = turnInput * maxTurnSpeedDeg * Mathf.Deg2Rad * speedScale;
+            currentYawRateRad = Mathf.MoveTowards(rb.angularVelocity.y, targetYawRad, angularAccelRate * Time.fixedDeltaTime);
+            rb.angularVelocity = new Vector3(0f, currentYawRateRad, 0f);
+        }
+
+        public void ResetToStart()
+        {
+            ResetPose(initialPosition, initialRotation);
+        }
+
+        public void ResetPose(Vector3 position, Quaternion rotation)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            currentHorizontalVel = Vector3.zero;
+            currentYawRateRad = 0f;
+            rb.position = position;
+            rb.rotation = rotation;
+        }
+
+        private void HandleModeToggles()
+        {
+            Gamepad gp = Gamepad.current;
+            Keyboard kb = Keyboard.current;
+
+            bool toggleFieldCentric = (gp != null && gp.buttonNorth.wasPressedThisFrame) ||
+                                      (kb != null && kb.fKey.wasPressedThisFrame);
+            if (toggleFieldCentric)
+            {
+                fieldCentric = !fieldCentric;
+            }
+
+            bool zeroImu = (gp != null && gp.startButton.wasPressedThisFrame) ||
+                           (kb != null && kb.gKey.wasPressedThisFrame);
+            if (zeroImu)
+            {
+                driverHeadingOffsetDeg = transform.eulerAngles.y;
+            }
+        }
+
+        private void ReadDriveInputs(out Vector2 move, out float turn, out bool slow)
+        {
+            move = Vector2.zero;
+            turn = 0f;
+            slow = false;
+
+            Gamepad gp = Gamepad.current;
+            if (gp != null)
+            {
+                Vector2 ls = gp.leftStick.ReadValue();
+                if (ls.magnitude > stickDeadzone)
+                {
+                    move = ApplyDeadzone(ls, stickDeadzone);
+                }
+
+                float rx = gp.rightStick.x.ReadValue();
+                if (Mathf.Abs(rx) > stickDeadzone)
+                {
+                    turn = ApplyScalarDeadzone(rx, stickDeadzone);
+                }
+
+                if (gp.leftTrigger.ReadValue() > 0.25f)
+                {
+                    slow = true;
+                }
+            }
+
+            Keyboard kb = Keyboard.current;
+            if (kb != null)
+            {
+                Vector2 km = Vector2.zero;
+                if (kb.wKey.isPressed) km.y += 1f;
+                if (kb.sKey.isPressed) km.y -= 1f;
+                if (kb.dKey.isPressed) km.x += 1f;
+                if (kb.aKey.isPressed) km.x -= 1f;
+                if (km.sqrMagnitude > 0.01f)
+                {
+                    move = km.normalized;
+                }
+
+                float kt = 0f;
+                if (kb.eKey.isPressed || kb.rightArrowKey.isPressed) kt += 1f;
+                if (kb.qKey.isPressed || kb.leftArrowKey.isPressed) kt -= 1f;
+                if (Mathf.Abs(kt) > 0.01f)
+                {
+                    turn = kt;
+                }
+
+                if (kb.leftShiftKey.isPressed)
+                {
+                    slow = true;
+                }
+            }
+        }
+
+        private static Vector2 ApplyDeadzone(Vector2 input, float dz)
+        {
+            float mag = input.magnitude;
+            if (mag <= dz) return Vector2.zero;
+            float scaled = Mathf.Clamp01((mag - dz) / (1f - dz));
+            // Gentle cubic-linear blend for crisp low-speed FTC precision
+            float curved = Mathf.Lerp(scaled, scaled * scaled, 0.35f);
+            return input.normalized * curved;
+        }
+
+        private static float ApplyScalarDeadzone(float val, float dz)
+        {
+            float abs = Mathf.Abs(val);
+            if (abs <= dz) return 0f;
+            float scaled = Mathf.Clamp01((abs - dz) / (1f - dz));
+            float curved = Mathf.Lerp(scaled, scaled * scaled, 0.4f);
+            return Mathf.Sign(val) * curved;
+        }
+    }
+}
