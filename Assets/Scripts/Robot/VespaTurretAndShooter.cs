@@ -106,12 +106,12 @@ namespace BioBuzzSim.Robot
                 scoopDeployed = !scoopDeployed;
             }
 
-            // Intake: hold R1 / Space, or tap I to toggle continuous intake
+            // Intake: hold PS5 L2 / Keyboard Space, or tap I to toggle continuous intake
             if (kb != null && kb.iKey.wasPressedThisFrame)
             {
                 intakeToggleOn = !intakeToggleOn;
             }
-            bool holdIntake = (gp != null && gp.rightShoulder.isPressed) || (kb != null && kb.spaceKey.isPressed);
+            bool holdIntake = (gp != null && gp.leftTrigger.ReadValue() > 0.25f) || (kb != null && kb.spaceKey.isPressed);
             IsIntakeActive = holdIntake || intakeToggleOn;
 
             // Outtake / Eject front (PS5 L1 / Keyboard O)

@@ -18,7 +18,7 @@ namespace BioBuzzSim.Robot
         [SerializeField] private float linearAccelRate = 11.5f;      // m/s^2 responsive grip on EVA foam
         [SerializeField] private float linearDecelRate = 13.5f;      // m/s^2 active motor braking
         [SerializeField] private float angularAccelRate = 14f;       // rad/s^2
-        [SerializeField] private float slowModeMultiplier = 0.38f;   // L2 / Shift precision mode
+        [SerializeField] private float slowModeMultiplier = 0.38f;   // R1 / Shift precision mode
         [SerializeField] private float stickDeadzone = 0.08f;
 
         [Header("Drive Mode")]
@@ -150,7 +150,7 @@ namespace BioBuzzSim.Robot
                     turn = ApplyScalarDeadzone(rx, stickDeadzone);
                 }
 
-                if (gp.leftTrigger.ReadValue() > 0.25f)
+                if (gp.rightShoulder.isPressed)
                 {
                     slow = true;
                 }

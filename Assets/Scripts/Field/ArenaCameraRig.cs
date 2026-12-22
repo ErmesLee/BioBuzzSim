@@ -20,12 +20,13 @@ namespace BioBuzzSim.Field
         }
 
         [Header("Current Mode")]
-        [SerializeField] private CameraPreset activePreset = CameraPreset.Broadcast;
+        [SerializeField] private CameraPreset activePreset = CameraPreset.RedDriverStation;
         [SerializeField] private Transform followTarget;
 
         [Header("Transition")]
         [SerializeField] private float positionSmoothTime = 0.25f;
         [SerializeField] private float rotationLerpSpeed = 8f;
+        [SerializeField] private float fovLerpSpeed = 8f;
 
         [Header("Free Orbit Settings")]
         [SerializeField] private Vector3 orbitTarget = new Vector3(0f, 0.55f, 0f);
@@ -39,15 +40,16 @@ namespace BioBuzzSim.Field
         [SerializeField] private float panSpeed = 2.5f;
 
         private Vector3 positionVelocity;
+        private Camera cachedCamera;
 
         private static readonly Vector3 BroadcastPos = new Vector3(-3.72f, 2.52f, -3.92f);
         private static readonly Vector3 BroadcastLook = new Vector3(0.04f, 0.45f, 0.04f);
 
-        private static readonly Vector3 RedDriverPos = new Vector3(-2.75f, 1.58f, 0f);
-        private static readonly Vector3 RedDriverLook = new Vector3(0.35f, 0.48f, 0f);
+        private static readonly Vector3 RedDriverPos = new Vector3(-3.18f, 2.02f, 0f);
+        private static readonly Vector3 RedDriverLook = new Vector3(0.05f, 0.30f, 0f);
 
-        private static readonly Vector3 BlueDriverPos = new Vector3(2.75f, 1.58f, 0f);
-        private static readonly Vector3 BlueDriverLook = new Vector3(-0.35f, 0.48f, 0f);
+        private static readonly Vector3 BlueDriverPos = new Vector3(3.18f, 2.02f, 0f);
+        private static readonly Vector3 BlueDriverLook = new Vector3(-0.05f, 0.30f, 0f);
 
         private static readonly Vector3 TopDownPos = new Vector3(0f, 5.85f, -0.02f);
         private static readonly Vector3 TopDownLook = new Vector3(0f, 0f, 0f);
@@ -57,6 +59,11 @@ namespace BioBuzzSim.Field
         public void SetPreset(CameraPreset preset)
         {
             activePreset = preset;
+        }
+
+        private void Awake()
+        {
+            cachedCamera = GetComponent<Camera>();
         }
 
         private void Start()
@@ -73,17 +80,29 @@ namespace BioBuzzSim.Field
                 HandleFreeOrbitInput();
             }
 
-            GetTargetPose(activePreset, out Vector3 targetPos, out Quaternion targetRot);
+            GetTargetPose(activePreset, out Vector3 targetPos, out Quaternion targetRot, out float targetFov);
             transform.position = Vector3.SmoothDamp(transform.position, targetPos, ref positionVelocity, positionSmoothTime);
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * rotationLerpSpeed);
+            if (cachedCamera != null)
+            {
+                cachedCamera.fieldOfView = Mathf.Lerp(cachedCamera.fieldOfView, targetFov, Time.deltaTime * fovLerpSpeed);
+            }
         }
 
         public void SnapToPreset(CameraPreset preset)
         {
             activePreset = preset;
-            GetTargetPose(preset, out Vector3 pos, out Quaternion rot);
+            if (cachedCamera == null)
+            {
+                cachedCamera = GetComponent<Camera>();
+            }
+            GetTargetPose(preset, out Vector3 pos, out Quaternion rot, out float fov);
             transform.position = pos;
             transform.rotation = rot;
+            if (cachedCamera != null)
+            {
+                cachedCamera.fieldOfView = fov;
+            }
             positionVelocity = Vector3.zero;
         }
 
@@ -143,29 +162,33 @@ namespace BioBuzzSim.Field
             }
         }
 
-        private void GetTargetPose(CameraPreset preset, out Vector3 position, out Quaternion rotation)
+        private void GetTargetPose(CameraPreset preset, out Vector3 position, out Quaternion rotation, out float fov)
         {
             switch (preset)
             {
                 case CameraPreset.RedDriverStation:
                     position = RedDriverPos;
                     rotation = Quaternion.LookRotation(RedDriverLook - RedDriverPos, Vector3.up);
+                    fov = 58f;
                     break;
 
                 case CameraPreset.BlueDriverStation:
                     position = BlueDriverPos;
                     rotation = Quaternion.LookRotation(BlueDriverLook - BlueDriverPos, Vector3.up);
+                    fov = 58f;
                     break;
 
                 case CameraPreset.TopDown:
                     position = TopDownPos;
                     rotation = Quaternion.LookRotation(TopDownLook - TopDownPos, Vector3.forward);
+                    fov = 48f;
                     break;
 
                 case CameraPreset.FreeOrbit:
                     Quaternion orbitRot = Quaternion.Euler(orbitPitch, orbitYaw, 0f);
                     position = orbitTarget - (orbitRot * Vector3.forward) * orbitDistance;
                     rotation = Quaternion.LookRotation(orbitTarget - position, Vector3.up);
+                    fov = 46f;
                     break;
 
                 case CameraPreset.RobotFollow:
@@ -173,11 +196,13 @@ namespace BioBuzzSim.Field
                     {
                         position = followTarget.position - followTarget.forward * 1.45f + Vector3.up * 0.92f;
                         rotation = Quaternion.LookRotation((followTarget.position + Vector3.up * 0.28f) - position, Vector3.up);
+                        fov = 52f;
                     }
                     else
                     {
-                        position = BroadcastPos;
-                        rotation = Quaternion.LookRotation(BroadcastLook - BroadcastPos, Vector3.up);
+                        position = RedDriverPos;
+                        rotation = Quaternion.LookRotation(RedDriverLook - RedDriverPos, Vector3.up);
+                        fov = 58f;
                     }
                     break;
 
@@ -185,6 +210,7 @@ namespace BioBuzzSim.Field
                 default:
                     position = BroadcastPos;
                     rotation = Quaternion.LookRotation(BroadcastLook - BroadcastPos, Vector3.up);
+                    fov = 42f;
                     break;
             }
         }

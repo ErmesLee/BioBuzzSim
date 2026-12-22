@@ -18391,10 +18391,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: efeb058aa7beb994496ba83dd2048ee6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BioBuzzSim.Field.ArenaCameraRig
-  activePreset: 0
+  activePreset: 1
   followTarget: {fileID: 4809963468760859585}
   positionSmoothTime: 0.25
   rotationLerpSpeed: 8
+  fovLerpSpeed: 8
   orbitTarget: {x: 0, y: 0.55, z: 0}
   orbitDistance: 4.9
   orbitYaw: -38
@@ -18489,7 +18490,7 @@ Camera:
     height: 1
   near clip plane: 0.04
   far clip plane: 60
-  field of view: 42
+  field of view: 58
   orthographic: 0
   orthographic size: 5
   m_Depth: 0
@@ -18515,8 +18516,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 781510561}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.16734241, y: 0.3646203, z: -0.06678992, w: 0.9135577}
-  m_LocalPosition: {x: -3.72, y: 2.52, z: -3.92}
+  m_LocalRotation: {x: 0.17127803, y: 0.68604946, z: -0.17127803, w: 0.68604946}
+  m_LocalPosition: {x: -3.18, y: 2.02, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
