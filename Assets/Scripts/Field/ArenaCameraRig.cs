@@ -38,14 +38,14 @@ namespace BioBuzzSim.Field
 
         private Vector3 positionVelocity;
 
-        private static readonly Vector3 BroadcastPos = new Vector3(-3.85f, 3.15f, -3.95f);
-        private static readonly Vector3 BroadcastLook = new Vector3(0f, 0.35f, 0f);
+        private static readonly Vector3 BroadcastPos = new Vector3(-3.72f, 2.52f, -3.92f);
+        private static readonly Vector3 BroadcastLook = new Vector3(0.04f, 0.45f, 0.04f);
 
-        private static readonly Vector3 RedDriverPos = new Vector3(-3.05f, 1.68f, 0f);
-        private static readonly Vector3 RedDriverLook = new Vector3(0.35f, 0.42f, 0f);
+        private static readonly Vector3 RedDriverPos = new Vector3(-2.75f, 1.58f, 0f);
+        private static readonly Vector3 RedDriverLook = new Vector3(0.35f, 0.48f, 0f);
 
-        private static readonly Vector3 BlueDriverPos = new Vector3(3.05f, 1.68f, 0f);
-        private static readonly Vector3 BlueDriverLook = new Vector3(-0.35f, 0.42f, 0f);
+        private static readonly Vector3 BlueDriverPos = new Vector3(2.75f, 1.58f, 0f);
+        private static readonly Vector3 BlueDriverLook = new Vector3(-0.35f, 0.48f, 0f);
 
         private static readonly Vector3 TopDownPos = new Vector3(0f, 5.85f, -0.02f);
         private static readonly Vector3 TopDownLook = new Vector3(0f, 0f, 0f);
