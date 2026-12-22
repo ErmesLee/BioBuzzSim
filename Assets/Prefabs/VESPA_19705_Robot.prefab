@@ -1,5 +1,58 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &149749236576230890
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1019905754532912787}
+  - component: {fileID: 7591026926627557961}
+  m_Layer: 0
+  m_Name: FlowerScoop_PhysicalBlade
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1019905754532912787
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 149749236576230890}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.107999355, y: 0, z: 0, w: 0.994151}
+  m_LocalPosition: {x: 0, y: 0.1135, z: 0.0665}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8545454710372203268}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &7591026926627557961
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 149749236576230890}
+  m_Material: {fileID: 13400000, guid: 4ead73b0b7fd146499e69db0b01b73ae, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.17, y: 0.062, z: 0.008}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1901084665819799293
 GameObject:
   m_ObjectHideFlags: 0
@@ -12,10 +65,10 @@ GameObject:
   - component: {fileID: 980621729185628028}
   - component: {fileID: 1116362874384209204}
   - component: {fileID: 625911334520591694}
-  - component: {fileID: 5375510629605002961}
-  - component: {fileID: 8167247929992889511}
-  - component: {fileID: 7847589896523768292}
-  - component: {fileID: 8323251204325094004}
+  - component: {fileID: 5121275610073655646}
+  - component: {fileID: 3845203675479501891}
+  - component: {fileID: 7626050854695480740}
+  - component: {fileID: 6592190976897567900}
   m_Layer: 0
   m_Name: VESPA_19705_Robot
   m_TagString: Untagged
@@ -116,7 +169,7 @@ MonoBehaviour:
   outtakeCooldown: 0.22
   rollerRadius: 0.0255
   rollerHalfWidthX: 0.14
-  rollerContactTolerance: 0.006
+  rollerContactTolerance: 0.008
   rollerSpinSpeedDeg: 780
   rollerPullForceAccel: 34
   rollerPullMaxSpeed: 2.4
@@ -135,7 +188,7 @@ MonoBehaviour:
   manualLaunchElevationDeg: 52
   minApexHeightAboveTarget: 0.36
   showTrajectoryPreview: 0
---- !u!65 &5375510629605002961
+--- !u!65 &5121275610073655646
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -156,7 +209,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.33, y: 0.024, z: 0.26}
   m_Center: {x: 0, y: 0.012, z: -0.07}
---- !u!65 &8167247929992889511
+--- !u!65 &3845203675479501891
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -177,7 +230,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.355, y: 0.3, z: 0.285}
   m_Center: {x: 0, y: 0.165, z: -0.075}
---- !u!65 &7847589896523768292
+--- !u!65 &7626050854695480740
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -196,9 +249,9 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.028, y: 0.132, z: 0.148}
-  m_Center: {x: -0.163, y: 0.081, z: 0.143}
---- !u!65 &8323251204325094004
+  m_Size: {x: 0.028, y: 0.103, z: 0.148}
+  m_Center: {x: -0.163, y: 0.0665, z: 0.143}
+--- !u!65 &6592190976897567900
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -217,61 +270,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.028, y: 0.132, z: 0.148}
-  m_Center: {x: 0.163, y: 0.081, z: 0.143}
---- !u!1 &2273748349925628231
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3680812530353793914}
-  - component: {fileID: 7792994932655641592}
-  m_Layer: 0
-  m_Name: FlowerScoop_PhysicalBlade
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3680812530353793914
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2273748349925628231}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.19080901, y: 0, z: 0, w: 0.9816272}
-  m_LocalPosition: {x: 0, y: 0.122, z: 0.056}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8545454710372203268}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &7792994932655641592
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2273748349925628231}
-  m_Material: {fileID: 13400000, guid: ddefcc1290b2b0c4aa33d9d63498f8e4, type: 2}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.168, y: 0.064, z: 0.012}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0.028, y: 0.103, z: 0.148}
+  m_Center: {x: 0.163, y: 0.0665, z: 0.143}
 --- !u!1 &3424963460807162524
 GameObject:
   m_ObjectHideFlags: 0
@@ -303,6 +303,59 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2576636022278376884}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6725828345139125614
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 989255099752873940}
+  - component: {fileID: 8590249378357592046}
+  m_Layer: 0
+  m_Name: FlowerScoop_GuideR
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &989255099752873940
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6725828345139125614}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.107999355, y: 0, z: 0, w: 0.994151}
+  m_LocalPosition: {x: 0.088, y: 0.1135, z: 0.044}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8545454710372203268}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &8590249378357592046
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6725828345139125614}
+  m_Material: {fileID: 13400000, guid: 4ead73b0b7fd146499e69db0b01b73ae, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.01, y: 0.068, z: 0.042}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &7237776019610416282
 GameObject:
   m_ObjectHideFlags: 0
@@ -334,6 +387,59 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1827955340206143896}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7487989263156776935
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8963339428061210023}
+  - component: {fileID: 6988222832123712875}
+  m_Layer: 0
+  m_Name: FlowerScoop_GuideL
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8963339428061210023
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7487989263156776935}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.107999355, y: 0, z: 0, w: 0.994151}
+  m_LocalPosition: {x: -0.088, y: 0.1135, z: 0.044}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8545454710372203268}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &6988222832123712875
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7487989263156776935}
+  m_Material: {fileID: 13400000, guid: 4ead73b0b7fd146499e69db0b01b73ae, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.01, y: 0.068, z: 0.042}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &145728756874149838
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -394,7 +500,13 @@ PrefabInstance:
       addedObject: {fileID: 6751679921170421380}
     - targetCorrespondingSourceObject: {fileID: -823536130046130998, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 3680812530353793914}
+      addedObject: {fileID: 1019905754532912787}
+    - targetCorrespondingSourceObject: {fileID: -823536130046130998, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8963339428061210023}
+    - targetCorrespondingSourceObject: {fileID: -823536130046130998, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 989255099752873940}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: -165420130613596397, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
 --- !u!4 &1827955340206143896 stripped

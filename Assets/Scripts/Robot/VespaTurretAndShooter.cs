@@ -37,7 +37,7 @@ namespace BioBuzzSim.Robot
         [SerializeField] private float outtakeCooldown = 0.22f;
         [SerializeField] private float rollerRadius = 0.0255f;          // 50 mm silicone star roller
         [SerializeField] private float rollerHalfWidthX = 0.140f;       // 280 mm roller span
-        [SerializeField] private float rollerContactTolerance = 0.006f; // 6 mm silicone finger flex (NO air-gap suction!)
+        [SerializeField] private float rollerContactTolerance = 0.008f; // 8 mm silicone finger flex (NO air-gap suction!)
         [SerializeField] private float rollerSpinSpeedDeg = 780f;       // Visual + physical spin rate
         [SerializeField] private float rollerPullForceAccel = 34f;      // Tangential grip acceleration on contact
         [SerializeField] private float rollerPullMaxSpeed = 2.4f;       // Max tangential belt speed
@@ -107,6 +107,7 @@ namespace BioBuzzSim.Robot
         private void Start()
         {
             CacheFieldBalls();
+            IgnoreFlowerBottomRimCollisions();
             PreloadInitialHopperBalls();
         }
 
@@ -133,6 +134,29 @@ namespace BioBuzzSim.Robot
             else if (IsOuttakeActive)
             {
                 RunContactOnlyRollerReverse();
+            }
+        }
+
+        private void IgnoreFlowerBottomRimCollisions()
+        {
+            if (flowerScoopTransform == null) return;
+            Collider[] scoopCols = flowerScoopTransform.GetComponentsInChildren<Collider>(true);
+            if (scoopCols.Length == 0) return;
+
+            Collider[] allCols = FindObjectsByType<Collider>();
+            for (int i = 0; i < allCols.Length; i++)
+            {
+                Collider c = allCols[i];
+                if (c != null && c.gameObject.name.StartsWith("BottomRimCol_"))
+                {
+                    for (int j = 0; j < scoopCols.Length; j++)
+                    {
+                        if (scoopCols[j] != null)
+                        {
+                            Physics.IgnoreCollision(scoopCols[j], c, true);
+                        }
+                    }
+                }
             }
         }
 
@@ -312,8 +336,13 @@ namespace BioBuzzSim.Robot
                 // Contact tangent for +X rotation (bottom sweeps backward along -Z into the robot)
                 Vector3 localRadial = distToAxle > 0.001f ? (deltaFromAxle / distToAxle) : Vector3.down;
                 Vector3 localTangent = Vector3.Cross(Vector3.right, localRadial);
-                // Keep force mostly horizontal backward into the chute so balls roll along the floor instead of flying
-                localTangent.y = Mathf.Clamp(localTangent.y, -0.25f, 0.08f);
+                // Keep force mostly horizontal backward into the chute so balls rolling off the floor
+                // or off the FlowerScoop ramp get crisply pulled underneath the roller into the throat
+                if (localPos.y <= rollerLocal.y + 0.018f && localTangent.z > -0.82f)
+                {
+                    localTangent.z = -0.85f;
+                }
+                localTangent.y = Mathf.Clamp(localTangent.y, -0.32f, 0.06f);
                 // Helical left/right paddles gently funnel off-center Pollen toward X = 0
                 localTangent.x = Mathf.Clamp(-localPos.x * 3.8f, -0.55f, 0.55f);
                 if (localTangent.sqrMagnitude < 0.01f) localTangent = Vector3.back;
