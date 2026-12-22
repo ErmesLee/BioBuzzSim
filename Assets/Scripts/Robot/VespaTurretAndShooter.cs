@@ -6,16 +6,15 @@ using BioBuzzSim.Field;
 namespace BioBuzzSim.Robot
 {
     /// <summary>
-    /// Simulates Team 19705 VESPA's scoring and ball-handling mechanisms accurately to its CAD:
-    /// - Two-stage physical front silicone-roller intake (no magic long-range suction):
-    ///   balls must enter the open front intake mouth, receive real roller pull-in force & spin,
-    ///   and physically roll into the throat before capture.
-    /// - Pollen (71 mm, yellow): feeds up the internal rear track into the Pollen hopper and
-    ///   launches out the 360-degree rotating top deflector turret (R2 / Enter / K).
-    /// - Nectar (91 mm, red/blue): physically cannot enter VESPA's Pollen shooter; when intaked,
-    ///   it rides up the front intake channel and automatically spits straight out the front
-    ///   without pressing any extra button. Never enters the turret shooter.
-    /// - Respects official FTC BIOBUZZ rule G407 (max 4 scoring elements total).
+    /// Simulates Team 19705 VESPA's real physical scoring and ball-handling mechanics:
+    /// - Contact-only spinning silicone star roller intake (NO air-gap magic suction):
+    ///   balls must physically contact the 50 mm spinning front silicone rollers before
+    ///   tangential friction & helical paddles pull Pollen underneath into the rear chute.
+    /// - Nectar (91 mm) cannot fit beneath the 71 mm front roller gap; pure physical roller
+    ///   contact immediately kicks & spins Nectar straight back out the front channel.
+    /// - Full-deploy physical Flower Scoop (88 deg around true CAD hinge) lowers to floor
+    ///   height with a real wedge collider to scoop stacked Pollen out of the 4 Flowers.
+    /// - 360-degree rotating top deflector turret auto-aims & launches Pollen (R2 / Enter / K).
     /// </summary>
     public class VespaTurretAndShooter : MonoBehaviour
     {
@@ -28,27 +27,30 @@ namespace BioBuzzSim.Robot
         [Header("Articulated CAD Transforms")]
         [SerializeField] private Transform turret360Transform;
         [SerializeField] private Transform flowerScoopTransform;
+        [SerializeField] private Transform intakeRollerTransform;
         [SerializeField] private Transform intakeZoneOrigin;
         [SerializeField] private Transform launchMuzzle;
 
-        [Header("Intake & Capacity Settings (Rule G407)")]
+        [Header("Physical Silicone Roller Intake (Contact-Only)")]
         [SerializeField] private int maxTotalCapacity = 4;
-        [SerializeField] private float intakeCooldown = 0.16f;
+        [SerializeField] private float intakeCooldown = 0.14f;
         [SerializeField] private float outtakeCooldown = 0.22f;
-        [SerializeField] private float rollerPullSpeed = 2.45f;
+        [SerializeField] private float rollerRadius = 0.0255f;          // 50 mm silicone star roller
+        [SerializeField] private float rollerHalfWidthX = 0.140f;       // 280 mm roller span
+        [SerializeField] private float rollerContactTolerance = 0.006f; // 6 mm silicone finger flex (NO air-gap suction!)
+        [SerializeField] private float rollerSpinSpeedDeg = 780f;       // Visual + physical spin rate
+        [SerializeField] private float rollerPullForceAccel = 34f;      // Tangential grip acceleration on contact
+        [SerializeField] private float rollerPullMaxSpeed = 2.4f;       // Max tangential belt speed
+        [SerializeField] private float throatCaptureMaxZ = 0.125f;      // Deep behind front roller (Z=0.168) before belt pickup
+        [SerializeField] private float throatCaptureMinZ = 0.020f;
+        [SerializeField] private float nectarKickForwardSpeed = 2.65f;
+        [SerializeField] private float nectarKickUpSpeed = 1.15f;
         [SerializeField] private float outtakeSpeed = 2.65f;
-        [SerializeField] private float nectarPassThroughDuration = 0.14f;
-        [SerializeField] private float nectarPassOutSpeed = 2.75f;
-        [SerializeField] private float nectarPassOutLift = 1.05f;
         [SerializeField] private float transferBeltSpeed = 1.85f;
 
-        [Header("Physical Front Intake Mouth (Local Chassis Bounds)")]
-        [SerializeField] private float mouthHalfWidthX = 0.142f;
-        [SerializeField] private float mouthMinZ = 0.105f;
-        [SerializeField] private float mouthMaxZ = 0.242f;
-        [SerializeField] private float mouthMaxY = 0.155f;
-        [SerializeField] private float pollenCaptureZ = 0.175f;
-        [SerializeField] private float nectarCaptureZ = 0.188f;
+        [Header("Flower Scoop Settings (Full Deploy)")]
+        [SerializeField] private float scoopDeployedAngleDeg = 88f;
+        [SerializeField] private float scoopMoveSpeedDeg = 320f;
 
         [Header("Turret & Ballistic Shooter Settings")]
         [SerializeField] private bool autoAimEnabled = true;
@@ -57,7 +59,7 @@ namespace BioBuzzSim.Robot
         [SerializeField] private float manualLaunchSpeed = 5.4f;
         [SerializeField] private float manualLaunchElevationDeg = 52f;
         [SerializeField] private float minApexHeightAboveTarget = 0.36f;
-        [SerializeField] private bool showTrajectoryPreview = false; // Hidden by default for realistic sim look
+        [SerializeField] private bool showTrajectoryPreview = false;
 
         private struct HeldPollenState
         {
@@ -65,15 +67,7 @@ namespace BioBuzzSim.Robot
             public Vector3 LocalPos;
         }
 
-        private struct NectarPassState
-        {
-            public Rigidbody Ball;
-            public float StartTime;
-            public float LocalX;
-        }
-
         private readonly List<HeldPollenState> pollenHopper = new List<HeldPollenState>();
-        private readonly List<NectarPassState> passingNectars = new List<NectarPassState>();
         private readonly List<Rigidbody> fieldBalls = new List<Rigidbody>();
         private readonly Dictionary<Rigidbody, float> reintakeLockoutUntil = new Dictionary<Rigidbody, float>();
 
@@ -88,16 +82,21 @@ namespace BioBuzzSim.Robot
         private bool intakeToggleOn;
         private bool scoopDeployed;
         private float scoopAngleDeg;
+        private float currentRollerSpinDegPerSec;
 
         private Vector3 lastSolvedLaunchVel = Vector3.up * 4f;
         private bool hasValidBallisticSolution;
 
+        // Exact CAD fallback axle position if intakeRollerTransform is unset (Unity local meters)
+        private static readonly Vector3 DefaultRollerLocalPos = new Vector3(0f, 0.0965f, 0.1678f);
+
         public int HeldPollenCount => pollenHopper.Count;
-        public int PassingNectarCount => passingNectars.Count;
-        public int HeldCount => pollenHopper.Count + passingNectars.Count;
+        public int HeldCount => pollenHopper.Count;
         public bool IsAutoAimEnabled => autoAimEnabled;
         public bool IsIntakeActive { get; private set; }
         public bool IsOuttakeActive { get; private set; }
+        public bool IsScoopDeployed => scoopDeployed;
+        public float CurrentScoopAngleDeg => scoopAngleDeg;
 
         private void Awake()
         {
@@ -116,6 +115,7 @@ namespace BioBuzzSim.Robot
             HandleMechanismInputs();
             UpdateTurretTracking();
             UpdateScoopAnimation();
+            UpdateRollerVisualSpin();
             UpdateTrajectoryPreview();
         }
 
@@ -128,11 +128,11 @@ namespace BioBuzzSim.Robot
         {
             if (IsIntakeActive && !IsOuttakeActive)
             {
-                RunPhysicalRollerIntake();
+                RunContactOnlyRollerIntake();
             }
             else if (IsOuttakeActive)
             {
-                RunPhysicalRollerReversePush();
+                RunContactOnlyRollerReverse();
             }
         }
 
@@ -163,7 +163,7 @@ namespace BioBuzzSim.Robot
                 autoAimEnabled = !autoAimEnabled;
             }
 
-            // Toggle Flower Scoop (PS5 Circle / Keyboard U)
+            // Toggle Flower Scoop full down/up (PS5 Circle / Keyboard U)
             if ((gp != null && gp.buttonEast.wasPressedThisFrame) || (kb != null && kb.uKey.wasPressedThisFrame))
             {
                 scoopDeployed = !scoopDeployed;
@@ -177,7 +177,7 @@ namespace BioBuzzSim.Robot
             bool holdIntake = (gp != null && gp.leftTrigger.ReadValue() > 0.25f) || (kb != null && kb.spaceKey.isPressed);
             IsIntakeActive = holdIntake || intakeToggleOn;
 
-            // Outtake / Front Channel Eject (PS5 L1 / Keyboard O) - spits held Pollen out the front
+            // Outtake / Reverse rollers (PS5 L1 / Keyboard O)
             bool outtakeHeld = (gp != null && gp.leftShoulder.isPressed) || (kb != null && kb.oKey.isPressed);
             bool outtakeTapped = (gp != null && gp.leftShoulder.wasPressedThisFrame) || (kb != null && kb.oKey.wasPressedThisFrame);
             IsOuttakeActive = outtakeHeld;
@@ -206,7 +206,6 @@ namespace BioBuzzSim.Robot
             }
 
             // Fire / Shoot Pollen ONLY out of 360 Turret (PS5 R2 / Keyboard Enter or K)
-            // Nectar is held in front channel and can NEVER be shot through the turret!
             bool fireHeld = (gp != null && gp.rightTrigger.ReadValue() > 0.35f) ||
                             (kb != null && (kb.enterKey.isPressed || kb.kKey.isPressed));
             if (fireHeld && pollenHopper.Count > 0 && Time.time >= nextFireTime)
@@ -223,103 +222,141 @@ namespace BioBuzzSim.Robot
             return pads.Count > 0 ? pads[0] : null;
         }
 
-        private void RunPhysicalRollerIntake()
+        private Vector3 GetRollerAxleLocalPos()
+        {
+            return intakeRollerTransform != null ? intakeRollerTransform.localPosition : DefaultRollerLocalPos;
+        }
+
+        private void RunContactOnlyRollerIntake()
         {
             Vector3 chassisVel = chassisRb != null ? chassisRb.linearVelocity : Vector3.zero;
-            Vector3 throatWorld = transform.TransformPoint(new Vector3(0f, 0.055f, 0.135f));
+            Vector3 rollerLocal = GetRollerAxleLocalPos();
+            Vector3 rollerWorldCenter = transform.TransformPoint(rollerLocal);
 
             for (int i = 0; i < fieldBalls.Count; i++)
             {
                 Rigidbody ball = fieldBalls[i];
                 if (ball == null || ball.isKinematic) continue;
-                if (IsHeldPollen(ball) || IsPassingNectar(ball)) continue;
+                if (IsHeldPollen(ball)) continue;
 
                 if (reintakeLockoutUntil.TryGetValue(ball, out float unlockTime) && Time.time < unlockTime)
                 {
                     continue;
                 }
 
-                // Quick broad distance reject before local-space mouth check
-                Vector3 toBall = ball.position - throatWorld;
-                if (toBall.sqrMagnitude > 0.09f) continue;
+                // Broad fast reject (> 24 cm from front roller shaft)
+                if ((ball.position - rollerWorldCenter).sqrMagnitude > 0.058f) continue;
 
                 Vector3 localPos = transform.InverseTransformPoint(ball.position);
-
-                // Must physically be lined up with and touching the open front silicone-roller bay!
-                if (Mathf.Abs(localPos.x) > mouthHalfWidthX ||
-                    localPos.z < mouthMinZ || localPos.z > mouthMaxZ ||
-                    localPos.y < -0.02f || localPos.y > mouthMaxY)
-                {
-                    continue;
-                }
-
                 bool isNectar = ball.gameObject.name.StartsWith("Nectar_");
-                // Pollen obeys hopper capacity (4); Nectar passes straight through the front channel without entering hopper!
-                if (!isNectar && HeldCount >= maxTotalCapacity)
+                float ballRadius = isNectar ? 0.0457f : 0.0355f;
+
+                // -----------------------------------------------------------------
+                // STAGE 2 CHECK: Only pick up Pollen AFTER it has physically rolled
+                // ALL THE WAY underneath the front roller into the deep rear chute!
+                // -----------------------------------------------------------------
+                if (!isNectar && HeldCount < maxTotalCapacity && Time.time >= nextIntakeTime &&
+                    localPos.z <= throatCaptureMaxZ && localPos.z >= throatCaptureMinZ &&
+                    Mathf.Abs(localPos.x) <= 0.118f &&
+                    localPos.y >= 0.01f && localPos.y <= 0.115f)
                 {
-                    continue;
-                }
-
-                // Reject balls blocked behind a perimeter wall or Flower post (no wall-clip suction)
-                if (IsBlockedByStaticObstacle(throatWorld, ball))
-                {
-                    continue;
-                }
-
-                // Stage 1: Real physical roller pull-in force & top-spin (no instant magic teleport)
-                float targetX = isNectar ? localPos.x * 0.80f : localPos.x * 0.55f;
-                float targetY = isNectar ? 0.052f : 0.042f;
-                float targetZ = isNectar ? 0.155f : 0.135f;
-                Vector3 localTarget = new Vector3(
-                    Mathf.Clamp(targetX, -0.095f, 0.095f),
-                    targetY,
-                    targetZ);
-
-                Vector3 worldTarget = transform.TransformPoint(localTarget);
-                Vector3 pullDir = worldTarget - ball.position;
-                float dist = pullDir.magnitude;
-
-                if (dist > 0.002f)
-                {
-                    Vector3 desiredWorldVel = chassisVel + (pullDir / dist) * rollerPullSpeed;
-                    ball.linearVelocity = Vector3.MoveTowards(ball.linearVelocity, desiredWorldVel, 42f * Time.fixedDeltaTime);
-                    // Visible inward silicone-roller spin
-                    ball.angularVelocity = Vector3.Lerp(ball.angularVelocity, -transform.right * 26f, 16f * Time.fixedDeltaTime);
-                }
-
-                // Stage 2: Capture only once the ball has physically rolled inside the open intake bay
-                float captureZ = isNectar ? nectarCaptureZ : pollenCaptureZ;
-                if (localPos.z <= captureZ && Mathf.Abs(localPos.x) <= mouthHalfWidthX - 0.008f && Time.time >= nextIntakeTime)
-                {
-                    if (isNectar)
-                    {
-                        StartNectarFrontPassThrough(ball, Mathf.Clamp(localPos.x, -0.085f, 0.085f));
-                    }
-                    else
-                    {
-                        CapturePollenInHopper(ball);
-                    }
+                    CapturePollenInHopper(ball, snapToSlot: false);
                     nextIntakeTime = Time.time + intakeCooldown;
+                    continue;
                 }
+
+                // -----------------------------------------------------------------
+                // STAGE 1: TRUE PHYSICAL CONTACT WITH THE SPINNING SILICONE ROLLER
+                // Zero force unless the ball surface physically touches the fingers!
+                // -----------------------------------------------------------------
+                float clampedX = Mathf.Clamp(localPos.x, -rollerHalfWidthX, rollerHalfWidthX);
+                Vector3 deltaFromAxle = new Vector3(
+                    localPos.x - clampedX,
+                    localPos.y - rollerLocal.y,
+                    localPos.z - rollerLocal.z);
+
+                float distToAxle = deltaFromAxle.magnitude;
+                float surfaceGap = distToAxle - (rollerRadius + ballRadius);
+
+                // Strictly contact-only: if there is an air gap > 6 mm, apply ZERO force!
+                if (surfaceGap > rollerContactTolerance)
+                {
+                    continue;
+                }
+
+                // Reject contact across a static perimeter wall
+                if (IsBlockedByStaticObstacle(rollerWorldCenter, ball))
+                {
+                    continue;
+                }
+
+                if (isNectar)
+                {
+                    // Pure PhysX Nectar rejection: 91 mm Nectar cannot fit beneath the 71 mm roller gap.
+                    // Spinning silicone paddles immediately kick & spin it straight back out the front!
+                    Vector3 kickVel = chassisVel
+                                      + transform.forward * nectarKickForwardSpeed
+                                      + Vector3.up * nectarKickUpSpeed;
+                    ball.linearVelocity = kickVel;
+                    ball.angularVelocity = transform.right * 28f;
+                    reintakeLockoutUntil[ball] = Time.time + 0.35f;
+                    continue;
+                }
+
+                // Pollen physically touched by the spinning silicone star fingers:
+                // Apply pure tangential roller friction backward under the roller + helical inward centering.
+                if (HeldCount >= maxTotalCapacity) continue;
+
+                // Contact tangent for +X rotation (bottom sweeps backward along -Z into the robot)
+                Vector3 localRadial = distToAxle > 0.001f ? (deltaFromAxle / distToAxle) : Vector3.down;
+                Vector3 localTangent = Vector3.Cross(Vector3.right, localRadial);
+                // Keep force mostly horizontal backward into the chute so balls roll along the floor instead of flying
+                localTangent.y = Mathf.Clamp(localTangent.y, -0.25f, 0.08f);
+                // Helical left/right paddles gently funnel off-center Pollen toward X = 0
+                localTangent.x = Mathf.Clamp(-localPos.x * 3.8f, -0.55f, 0.55f);
+                if (localTangent.sqrMagnitude < 0.01f) localTangent = Vector3.back;
+                localTangent.Normalize();
+
+                Vector3 worldPushDir = transform.TransformDirection(localTangent);
+                Vector3 relVel = ball.linearVelocity - chassisVel;
+                float speedAlongDir = Vector3.Dot(relVel, worldPushDir);
+                if (speedAlongDir < rollerPullMaxSpeed)
+                {
+                    ball.AddForce(worldPushDir * rollerPullForceAccel, ForceMode.Acceleration);
+                }
+
+                // Realistic backward rolling top-spin imparted by the silicone star fingers
+                ball.angularVelocity = Vector3.Lerp(ball.angularVelocity, -transform.right * 28f, 14f * Time.fixedDeltaTime);
             }
         }
 
-        private void RunPhysicalRollerReversePush()
+        private void RunContactOnlyRollerReverse()
         {
-            // Also physically push away any loose ball currently touching the front rollers when reversing
             Vector3 chassisVel = chassisRb != null ? chassisRb.linearVelocity : Vector3.zero;
+            Vector3 rollerLocal = GetRollerAxleLocalPos();
+            Vector3 rollerWorldCenter = transform.TransformPoint(rollerLocal);
+
             for (int i = 0; i < fieldBalls.Count; i++)
             {
                 Rigidbody ball = fieldBalls[i];
                 if (ball == null || ball.isKinematic) continue;
+                if ((ball.position - rollerWorldCenter).sqrMagnitude > 0.058f) continue;
+
                 Vector3 localPos = transform.InverseTransformPoint(ball.position);
-                if (Mathf.Abs(localPos.x) <= mouthHalfWidthX &&
-                    localPos.z >= mouthMinZ && localPos.z <= mouthMaxZ &&
-                    localPos.y >= -0.02f && localPos.y <= mouthMaxY)
+                bool isNectar = ball.gameObject.name.StartsWith("Nectar_");
+                float ballRadius = isNectar ? 0.0457f : 0.0355f;
+
+                float clampedX = Mathf.Clamp(localPos.x, -rollerHalfWidthX, rollerHalfWidthX);
+                Vector3 deltaFromAxle = new Vector3(
+                    localPos.x - clampedX,
+                    localPos.y - rollerLocal.y,
+                    localPos.z - rollerLocal.z);
+
+                if (deltaFromAxle.magnitude <= rollerRadius + ballRadius + rollerContactTolerance)
                 {
-                    Vector3 pushVel = chassisVel + transform.forward * (outtakeSpeed * 0.85f) + Vector3.up * 0.15f;
-                    ball.linearVelocity = Vector3.MoveTowards(ball.linearVelocity, pushVel, 18f * Time.fixedDeltaTime);
-                    ball.angularVelocity = transform.right * 22f;
+                    Vector3 pushDir = transform.forward;
+                    ball.AddForce(pushDir * (rollerPullForceAccel * 1.1f), ForceMode.Acceleration);
+                    ball.angularVelocity = Vector3.Lerp(ball.angularVelocity, transform.right * 24f, 14f * Time.fixedDeltaTime);
                 }
             }
         }
@@ -336,7 +373,6 @@ namespace BioBuzzSim.Robot
                 Collider col = hits[i].collider;
                 if (col == null) continue;
                 if (col.attachedRigidbody == targetBall || col.attachedRigidbody == chassisRb) continue;
-                // Static perimeter wall or rigid barrier between mouth and ball blocks intake
                 if (col.attachedRigidbody == null)
                 {
                     string n = col.gameObject.name;
@@ -347,6 +383,21 @@ namespace BioBuzzSim.Robot
                 }
             }
             return false;
+        }
+
+        private void UpdateRollerVisualSpin()
+        {
+            if (intakeRollerTransform == null) return;
+
+            float targetSpin = 0f;
+            if (IsOuttakeActive) targetSpin = -rollerSpinSpeedDeg;
+            else if (IsIntakeActive) targetSpin = +rollerSpinSpeedDeg; // +X rotation: bottom sweeps backward into robot
+
+            currentRollerSpinDegPerSec = Mathf.MoveTowards(currentRollerSpinDegPerSec, targetSpin, 3200f * Time.deltaTime);
+            if (Mathf.Abs(currentRollerSpinDegPerSec) > 0.5f)
+            {
+                intakeRollerTransform.Rotate(Vector3.right, currentRollerSpinDegPerSec * Time.deltaTime, Space.Self);
+            }
         }
 
         private void UpdateTurretTracking()
@@ -450,7 +501,7 @@ namespace BioBuzzSim.Robot
         public void CapturePollenInHopper(Rigidbody ballRb, bool snapToSlot = false)
         {
             if (ballRb == null || HeldCount >= maxTotalCapacity || IsHeldPollen(ballRb)) return;
-            if (ballRb.gameObject.name.StartsWith("Nectar_")) return; // Nectar never enters Pollen shooter!
+            if (ballRb.gameObject.name.StartsWith("Nectar_")) return;
 
             SetBallCapturedState(ballRb);
 
@@ -464,9 +515,9 @@ namespace BioBuzzSim.Robot
             {
                 Vector3 rawLocal = transform.InverseTransformPoint(ballRb.position);
                 startLocal = new Vector3(
-                    Mathf.Clamp(rawLocal.x, -0.10f, 0.10f),
-                    Mathf.Clamp(rawLocal.y, 0.045f, 0.14f),
-                    Mathf.Clamp(rawLocal.z, 0.08f, 0.17f));
+                    Mathf.Clamp(rawLocal.x, -0.09f, 0.09f),
+                    Mathf.Clamp(rawLocal.y, 0.042f, 0.12f),
+                    Mathf.Clamp(rawLocal.z, 0.02f, 0.12f));
             }
 
             ballRb.transform.position = transform.TransformPoint(startLocal);
@@ -480,29 +531,7 @@ namespace BioBuzzSim.Robot
         private Vector3 GetPollenHopperSlotLocal(int index)
         {
             float t = index / (float)Mathf.Max(1, maxTotalCapacity - 1);
-            return new Vector3(0f, Mathf.Lerp(0.24f, 0.088f, t), Mathf.Lerp(-0.085f, 0.095f, t));
-        }
-
-        private bool IsPassingNectar(Rigidbody ball)
-        {
-            for (int i = 0; i < passingNectars.Count; i++)
-            {
-                if (passingNectars[i].Ball == ball) return true;
-            }
-            return false;
-        }
-
-        private void StartNectarFrontPassThrough(Rigidbody ballRb, float localX)
-        {
-            if (ballRb == null || IsPassingNectar(ballRb)) return;
-
-            SetBallCapturedState(ballRb);
-            passingNectars.Add(new NectarPassState
-            {
-                Ball = ballRb,
-                StartTime = Time.time,
-                LocalX = localX
-            });
+            return new Vector3(0f, Mathf.Lerp(0.22f, 0.075f, t), Mathf.Lerp(-0.085f, 0.070f, t));
         }
 
         private static void SetBallCapturedState(Rigidbody ballRb)
@@ -527,7 +556,7 @@ namespace BioBuzzSim.Robot
 
             Vector3 muzzlePos = launchMuzzle != null
                 ? launchMuzzle.position
-                : (turret360Transform != null ? turret360Transform.position + Vector3.up * 0.13f : transform.position + Vector3.up * 0.44f);
+                : (turret360Transform != null ? turret360Transform.position + Vector3.up * 0.13f : transform.position + Vector3.up * 0.42f);
 
             ball.isKinematic = false;
             ball.transform.position = muzzlePos;
@@ -551,7 +580,7 @@ namespace BioBuzzSim.Robot
             pollenHopper.RemoveAt(last);
             if (ball == null) return;
 
-            Vector3 exitPos = transform.TransformPoint(new Vector3(0f, 0.058f, 0.232f));
+            Vector3 exitPos = transform.TransformPoint(new Vector3(0f, 0.050f, 0.228f));
             ball.isKinematic = false;
             ball.transform.position = exitPos;
             ball.position = exitPos;
@@ -560,7 +589,7 @@ namespace BioBuzzSim.Robot
             if (col != null) col.enabled = true;
 
             Vector3 chassisVel = chassisRb != null ? chassisRb.linearVelocity : Vector3.zero;
-            ball.linearVelocity = chassisVel + transform.forward * outtakeSpeed + Vector3.up * 0.26f;
+            ball.linearVelocity = chassisVel + transform.forward * outtakeSpeed + Vector3.up * 0.24f;
             ball.angularVelocity = transform.right * 24f;
             reintakeLockoutUntil[ball] = Time.time + 0.50f;
             nextIntakeTime = Time.time + 0.25f;
@@ -568,7 +597,7 @@ namespace BioBuzzSim.Robot
 
         private void UpdateHeldBallPositions()
         {
-            // 1. Pollen moves strictly in ROBOT LOCAL SPACE so chassis speed can never outrun or clip held balls!
+            // Move held Pollen strictly in ROBOT LOCAL SPACE during LateUpdate (zero lag at any chassis speed!)
             for (int i = 0; i < pollenHopper.Count; i++)
             {
                 HeldPollenState state = pollenHopper[i];
@@ -581,52 +610,13 @@ namespace BioBuzzSim.Robot
                 state.Ball.transform.position = transform.TransformPoint(state.LocalPos);
                 state.Ball.transform.rotation = transform.rotation;
             }
-
-            // 2. Nectar rides briefly up the front intake deflector channel in LOCAL SPACE and auto-spits out the front
-            for (int i = passingNectars.Count - 1; i >= 0; i--)
-            {
-                NectarPassState state = passingNectars[i];
-                if (state.Ball == null)
-                {
-                    passingNectars.RemoveAt(i);
-                    continue;
-                }
-
-                float progress = (Time.time - state.StartTime) / Mathf.Max(0.05f, nectarPassThroughDuration);
-                if (progress < 1f)
-                {
-                    Vector3 localPos = Vector3.Lerp(
-                        new Vector3(state.LocalX, 0.055f, 0.160f),
-                        new Vector3(state.LocalX, 0.148f, 0.242f),
-                        Mathf.Clamp01(progress));
-                    state.Ball.transform.position = transform.TransformPoint(localPos);
-                    state.Ball.transform.rotation = transform.rotation;
-                }
-                else
-                {
-                    Rigidbody ball = state.Ball;
-                    passingNectars.RemoveAt(i);
-
-                    Vector3 exitWorld = transform.TransformPoint(new Vector3(state.LocalX, 0.150f, 0.248f));
-                    ball.isKinematic = false;
-                    ball.transform.position = exitWorld;
-                    ball.position = exitWorld;
-                    Collider col = ball.GetComponent<Collider>();
-                    if (col != null) col.enabled = true;
-
-                    Vector3 chassisVel = chassisRb != null ? chassisRb.linearVelocity : Vector3.zero;
-                    ball.linearVelocity = chassisVel + transform.forward * nectarPassOutSpeed + Vector3.up * nectarPassOutLift;
-                    ball.angularVelocity = transform.right * 26f;
-                    reintakeLockoutUntil[ball] = Time.time + 0.65f;
-                }
-            }
         }
 
         private void UpdateScoopAnimation()
         {
             if (flowerScoopTransform == null) return;
-            float targetDeg = scoopDeployed ? 28f : 0f;
-            scoopAngleDeg = Mathf.MoveTowards(scoopAngleDeg, targetDeg, 180f * Time.deltaTime);
+            float targetDeg = scoopDeployed ? scoopDeployedAngleDeg : 0f;
+            scoopAngleDeg = Mathf.MoveTowards(scoopAngleDeg, targetDeg, scoopMoveSpeedDeg * Time.deltaTime);
             flowerScoopTransform.localRotation = Quaternion.Euler(scoopAngleDeg, 0f, 0f);
         }
 
@@ -641,19 +631,14 @@ namespace BioBuzzSim.Robot
                 if (col != null) col.enabled = true;
             }
             pollenHopper.Clear();
-
-            for (int i = 0; i < passingNectars.Count; i++)
-            {
-                Rigidbody ball = passingNectars[i].Ball;
-                if (ball == null) continue;
-                ball.isKinematic = false;
-                Collider col = ball.GetComponent<Collider>();
-                if (col != null) col.enabled = true;
-            }
-            passingNectars.Clear();
             reintakeLockoutUntil.Clear();
             intakeToggleOn = false;
             scoopDeployed = false;
+            scoopAngleDeg = 0f;
+            if (flowerScoopTransform != null)
+            {
+                flowerScoopTransform.localRotation = Quaternion.identity;
+            }
             nextIntakeTime = 0f;
             nextOuttakeTime = 0f;
             nextFireTime = 0f;
@@ -709,7 +694,7 @@ namespace BioBuzzSim.Robot
 
             Vector3 start = launchMuzzle != null
                 ? launchMuzzle.position
-                : (turret360Transform != null ? turret360Transform.position + Vector3.up * 0.13f : transform.position + Vector3.up * 0.44f);
+                : (turret360Transform != null ? turret360Transform.position + Vector3.up * 0.13f : transform.position + Vector3.up * 0.42f);
 
             int steps = trajectoryLine.positionCount;
             float dt = 0.032f;

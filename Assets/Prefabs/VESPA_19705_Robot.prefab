@@ -12,11 +12,11 @@ GameObject:
   - component: {fileID: 980621729185628028}
   - component: {fileID: 1116362874384209204}
   - component: {fileID: 625911334520591694}
-  - component: {fileID: 1478509809016314512}
-  - component: {fileID: 4449243661843005826}
-  - component: {fileID: 4520728599271230056}
-  - component: {fileID: 5182186295452633108}
-  - component: {fileID: 7848372655293027111}
+  - component: {fileID: 4145344283868089868}
+  - component: {fileID: 1220171175347572782}
+  - component: {fileID: 2270202408026741725}
+  - component: {fileID: 394939747010373946}
+  - component: {fileID: 1486725723613494545}
   m_Layer: 0
   m_Name: VESPA_19705_Robot
   m_TagString: Untagged
@@ -109,21 +109,26 @@ MonoBehaviour:
   scoringCellTarget: {fileID: 0}
   turret360Transform: {fileID: 1827955340206143896}
   flowerScoopTransform: {fileID: 8545454710372203268}
+  intakeRollerTransform: {fileID: 4832025045447846553}
   intakeZoneOrigin: {fileID: 8583961128177134813}
   launchMuzzle: {fileID: 6751679921170421380}
   maxTotalCapacity: 4
-  maxFrontNectarCapacity: 3
   intakeCooldown: 0.18
   outtakeCooldown: 0.22
-  rollerPullSpeed: 2.45
+  rollerRadius: 0.0255
+  rollerHalfWidthX: 0.14
+  rollerContactTolerance: 0.006
+  rollerSpinSpeedDeg: 780
+  rollerPullForceAccel: 34
+  rollerPullMaxSpeed: 2.4
+  throatCaptureMaxZ: 0.125
+  throatCaptureMinZ: 0.02
+  nectarKickForwardSpeed: 2.65
+  nectarKickUpSpeed: 1.15
   outtakeSpeed: 2.6
   transferBeltSpeed: 1.85
-  mouthHalfWidthX: 0.142
-  mouthMinZ: 0.105
-  mouthMaxZ: 0.242
-  mouthMaxY: 0.155
-  pollenCaptureZ: 0.175
-  nectarCaptureZ: 0.188
+  scoopDeployedAngleDeg: 88
+  scoopMoveSpeedDeg: 320
   autoAimEnabled: 1
   turretMaxYawSpeedDeg: 540
   fireCooldown: 0.2
@@ -131,7 +136,7 @@ MonoBehaviour:
   manualLaunchElevationDeg: 52
   minApexHeightAboveTarget: 0.36
   showTrajectoryPreview: 0
---- !u!65 &1478509809016314512
+--- !u!65 &4145344283868089868
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -150,9 +155,9 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.33, y: 0.024, z: 0.3}
-  m_Center: {x: 0, y: 0.012, z: -0.04}
---- !u!65 &4449243661843005826
+  m_Size: {x: 0.33, y: 0.024, z: 0.26}
+  m_Center: {x: 0, y: 0.012, z: -0.07}
+--- !u!65 &1220171175347572782
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -171,9 +176,9 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.355, y: 0.32, z: 0.33}
-  m_Center: {x: 0, y: 0.175, z: -0.052}
---- !u!65 &4520728599271230056
+  m_Size: {x: 0.355, y: 0.3, z: 0.285}
+  m_Center: {x: 0, y: 0.165, z: -0.075}
+--- !u!65 &2270202408026741725
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -192,9 +197,9 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.028, y: 0.22, z: 0.104}
-  m_Center: {x: -0.163, y: 0.125, z: 0.165}
---- !u!65 &5182186295452633108
+  m_Size: {x: 0.028, y: 0.21, z: 0.148}
+  m_Center: {x: -0.163, y: 0.12, z: 0.143}
+--- !u!65 &394939747010373946
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -213,9 +218,9 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.028, y: 0.22, z: 0.104}
-  m_Center: {x: 0.163, y: 0.125, z: 0.165}
---- !u!65 &7848372655293027111
+  m_Size: {x: 0.028, y: 0.21, z: 0.148}
+  m_Center: {x: 0.163, y: 0.12, z: 0.143}
+--- !u!65 &1486725723613494545
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -234,8 +239,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.3, y: 0.075, z: 0.095}
-  m_Center: {x: 0, y: 0.245, z: 0.158}
+  m_Size: {x: 0.3, y: 0.07, z: 0.11}
+  m_Center: {x: 0, y: 0.24, z: 0.145}
 --- !u!1 &3424963460807162524
 GameObject:
   m_ObjectHideFlags: 0
@@ -298,6 +303,59 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1827955340206143896}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8615557628497911413
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1149831326942815205}
+  - component: {fileID: 110673662844777134}
+  m_Layer: 0
+  m_Name: FlowerScoop_PhysicalBlade
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1149831326942815205
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8615557628497911413}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.22495104, y: 0, z: 0, w: 0.97437006}
+  m_LocalPosition: {x: 0, y: 0.118, z: 0.044}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8545454710372203268}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &110673662844777134
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8615557628497911413}
+  m_Material: {fileID: 13400000, guid: ddefcc1290b2b0c4aa33d9d63498f8e4, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.185, y: 0.072, z: 0.014}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &145728756874149838
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -356,6 +414,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 1971319045353965142, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6751679921170421380}
+    - targetCorrespondingSourceObject: {fileID: -823536130046130998, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1149831326942815205}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: -165420130613596397, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
 --- !u!4 &1827955340206143896 stripped
@@ -366,6 +427,11 @@ Transform:
 --- !u!4 &2554731386868268564 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2409849256129593818, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+  m_PrefabInstance: {fileID: 145728756874149838}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4832025045447846553 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4686970289202877783, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
   m_PrefabInstance: {fileID: 145728756874149838}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &8545454710372203268 stripped
