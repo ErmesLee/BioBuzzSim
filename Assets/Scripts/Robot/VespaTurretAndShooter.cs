@@ -98,6 +98,7 @@ namespace BioBuzzSim.Robot
         public bool IsOuttakeActive { get; private set; }
         public bool IsScoopDeployed => scoopDeployed;
         public float CurrentScoopAngleDeg => scoopAngleDeg;
+        public bool InputLocked { get; set; }
 
         private void Awake()
         {
@@ -114,7 +115,15 @@ namespace BioBuzzSim.Robot
 
         private void Update()
         {
-            HandleMechanismInputs();
+            if (!InputLocked)
+            {
+                HandleMechanismInputs();
+            }
+            else
+            {
+                IsIntakeActive = false;
+                IsOuttakeActive = false;
+            }
             UpdateTurretTracking();
             UpdateScoopAnimation();
             UpdateRollerVisualSpin();

@@ -35,6 +35,7 @@ namespace BioBuzzSim.Robot
         public bool IsFieldCentric => fieldCentric;
         public bool IsSlowMode { get; private set; }
         public Vector3 HorizontalVelocity => currentHorizontalVel;
+        public bool InputLocked { get; set; }
 
         private void Awake()
         {
@@ -60,11 +61,22 @@ namespace BioBuzzSim.Robot
 
         private void Update()
         {
+            if (InputLocked) return;
             HandleModeToggles();
         }
 
         private void FixedUpdate()
         {
+            if (InputLocked)
+            {
+                currentHorizontalVel = Vector3.zero;
+                currentYawRateRad = 0f;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+                IsSlowMode = false;
+                return;
+            }
+
             ReadDriveInputs(out Vector2 moveInput, out float turnInput, out bool slowHeld);
             IsSlowMode = slowHeld;
 

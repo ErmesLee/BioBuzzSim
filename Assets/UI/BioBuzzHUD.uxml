@@ -1,0 +1,220 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="BioBuzzHUD.uss" />
+
+    <ui:VisualElement name="ScreenRoot" class="screen-root" picking-mode="Ignore">
+
+        <!-- TOP FIRST BROADCAST SCOREBOARD -->
+        <ui:VisualElement name="TopBarContainer" class="top-bar-container" picking-mode="Ignore">
+            <ui:VisualElement name="ScoreboardBar" class="scoreboard-bar">
+
+                <!-- Left: Red Alliance Live Score & Breakdown -->
+                <ui:VisualElement class="alliance-wing">
+                    <ui:VisualElement class="red-stripe" />
+                    <ui:VisualElement class="score-main-col">
+                        <ui:Label text="RED ALLIANCE · 19705" class="caption-label red-team-caption" />
+                        <ui:Label name="ScoreValue" text="0" class="score-value" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="breakdown-grid">
+                        <ui:VisualElement class="mini-stat">
+                            <ui:Label text="HIVE" class="mini-stat-label" />
+                            <ui:Label name="StatHive" text="0" class="mini-stat-val mini-stat-val--gold" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="mini-stat">
+                            <ui:Label text="CELL" class="mini-stat-label" />
+                            <ui:Label name="StatCell" text="0" class="mini-stat-val" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="mini-stat">
+                            <ui:Label text="GARDEN" class="mini-stat-label" />
+                            <ui:Label name="StatGarden" text="0" class="mini-stat-val" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="mini-stat">
+                            <ui:Label text="PARK" class="mini-stat-label" />
+                            <ui:Label name="StatPark" text="--" class="mini-stat-val" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- Center: Official TeleOp Clock & Stage -->
+                <ui:VisualElement class="clock-core">
+                    <ui:Label name="StagePill" text="TELEOP 2:00" class="stage-pill" />
+                    <ui:Label name="ClockText" text="2:00" class="clock-text" />
+                    <ui:VisualElement class="clock-progress-track">
+                        <ui:VisualElement name="ClockProgressFill" class="clock-progress-fill" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- Right: Best Score & Quick Actions -->
+                <ui:VisualElement class="actions-wing">
+                    <ui:VisualElement name="BestBadge" class="best-badge">
+                        <ui:VisualElement class="svg-icon icon-trophy" />
+                        <ui:Label name="BestScoreText" text="BEST 0" class="best-badge-text" />
+                    </ui:VisualElement>
+                    <ui:Button name="BtnReset" class="hud-btn">
+                        <ui:VisualElement class="svg-icon icon-reset" />
+                        <ui:Label text="重置 R" style="margin-left: 6px; color: #F8FAFC;" />
+                    </ui:Button>
+                    <ui:Button name="BtnMenu" text="模式 Esc" class="hud-btn" />
+                </ui:VisualElement>
+
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- BOTTOM ROW: ROBOT TELEMETRY (LEFT) & CAMERA / CONTROLS (RIGHT) -->
+        <ui:VisualElement name="BottomRow" class="bottom-row" picking-mode="Ignore">
+
+            <ui:VisualElement name="TelemetryCard" class="telemetry-card">
+                <ui:VisualElement class="telemetry-header">
+                    <ui:Label text="VESPA 19705 实时遥测" class="caption-label" />
+                    <ui:Label name="HopperCountText" text="4 / 4" class="caption-label" style="color: #F4B41A;" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="hopper-row">
+                    <ui:Label text="POLLEN 弹仓" class="hopper-label" />
+                    <ui:VisualElement class="hopper-slots">
+                        <ui:VisualElement name="HopperSlot0" class="hopper-slot hopper-slot--filled" />
+                        <ui:VisualElement name="HopperSlot1" class="hopper-slot hopper-slot--filled" />
+                        <ui:VisualElement name="HopperSlot2" class="hopper-slot hopper-slot--filled" />
+                        <ui:VisualElement name="HopperSlot3" class="hopper-slot hopper-slot--filled" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="status-chips-row">
+                    <ui:Label name="ChipDriveMode" text="无头 FIELD" class="status-chip status-chip--active" />
+                    <ui:Label name="ChipAimMode" text="自瞄 AUTO" class="status-chip status-chip--active" />
+                    <ui:Label name="ChipScoop" text="花铲 收起" class="status-chip" />
+                    <ui:Label name="ChipSlow" text="慢速" class="status-chip hidden" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="CameraControlsCard" class="camera-controls-card">
+                <ui:VisualElement class="camera-pills-row">
+                    <ui:VisualElement class="svg-icon icon-camera" style="margin-right: 4px;" />
+                    <ui:Button name="CamRedDriver" text="红方司机" class="cam-btn cam-btn--active" />
+                    <ui:Button name="CamBroadcast" text="转播" class="cam-btn" />
+                    <ui:Button name="CamTopDown" text="俯视" class="cam-btn" />
+                    <ui:Button name="CamFollow" text="跟车" class="cam-btn" />
+                    <ui:Button name="CamFree" text="自由" class="cam-btn" />
+                </ui:VisualElement>
+                <ui:Label text="L2 吸球 · R2 发射 · ○ 花铲 · L1 吐球 · R1 慢速 · △ 坐标系 · Esc 切换模式" class="keybind-hint" />
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+
+        <!-- CENTER FLOATING OVERLAYS: COUNTDOWN & +20 HIVE TIP TOAST -->
+        <ui:VisualElement class="center-overlay-layer" picking-mode="Ignore">
+            <ui:VisualElement name="HiveTipToast" class="tip-toast hidden" picking-mode="Ignore">
+                <ui:Label name="HiveTipToastText" text="+20  HIVE TIP!" class="tip-toast-text" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="CountdownBadge" class="countdown-badge hidden" picking-mode="Ignore">
+                <ui:Label text="TELEOP 计时挑战准备" class="countdown-sub" />
+                <ui:Label name="CountdownNum" text="3" class="countdown-num" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- MODAL 1: MODE SELECT OVERLAY -->
+        <ui:VisualElement name="ModeSelectModal" class="modal-backdrop">
+            <ui:VisualElement class="modal-card">
+                <ui:VisualElement class="modal-header">
+                    <ui:VisualElement class="brand-block">
+                        <ui:Label text="FIRST TECH CHALLENGE · 2026-2027 BIOBUZZ" class="brand-kicker" />
+                        <ui:Label text="选择训练模式" class="modal-title" />
+                    </ui:VisualElement>
+                    <ui:Label text="TEAM 19705 · VESPA" class="robot-tag" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="mode-cards-row">
+                    <!-- Free Practice Card -->
+                    <ui:Button name="BtnFreePractice" class="mode-card mode-card-left">
+                        <ui:VisualElement class="mode-card-head">
+                            <ui:VisualElement class="mode-icon-box">
+                                <ui:VisualElement class="svg-icon-lg icon-play" />
+                            </ui:VisualElement>
+                            <ui:VisualElement>
+                                <ui:Label text="自由练习" class="mode-card-title" />
+                                <ui:Label text="FREE PRACTICE" class="mode-card-en" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:Label text="无倒计时限制，保留实时记分与 Hive 翻转计数。适合反复磨练麦轮走位、花铲铲球、滚轮卷球与自动瞄准手感，随时按 R 秒复全场。" class="mode-card-desc" />
+                        <ui:VisualElement class="mode-card-footer">
+                            <ui:Label text="无限时长 · 随时复位" class="mode-pill" />
+                            <ui:Label text="开始练习 →" class="mode-cta" />
+                        </ui:VisualElement>
+                    </ui:Button>
+
+                    <!-- Timed Challenge (TeleOp 2:00) Card -->
+                    <ui:Button name="BtnTimedChallenge" class="mode-card mode-card--timed mode-card-right">
+                        <ui:VisualElement class="mode-card-head">
+                            <ui:VisualElement class="mode-icon-box mode-icon-box--gold">
+                                <ui:VisualElement class="svg-icon-lg icon-timer" />
+                            </ui:VisualElement>
+                            <ui:VisualElement>
+                                <ui:Label text="计时挑战（手动阶段）" class="mode-card-title" />
+                                <ui:Label text="TELEOP TIMED CHALLENGE" class="mode-card-en" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:Label text="严格采用 BIOBUZZ 官方 2:00 手动阶段时长（3 秒发车倒数、1:00 解锁提示、最后 30 秒 Endgame 冲刺），完整统计 Hive 翻转、Cell、Garden 与 Park 得分并记录最高分。" class="mode-card-desc" />
+                        <ui:VisualElement class="mode-card-footer">
+                            <ui:Label name="ModeBestPill" text="2:00 TELEOP · BEST 0" class="mode-pill mode-pill--gold" />
+                            <ui:Label text="开始挑战 →" class="mode-cta" style="color: #F4B41A;" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="modal-footer-bar">
+                    <ui:Label text="PS5 DualSense / 键盘同步支持 · 左摇杆平移 · 右摇杆转向 · L2 吸球 · R2 发射 · ○ 花铲" class="footer-controls-note" />
+                    <ui:Button name="BtnResume" text="返回当前场地" class="secondary-btn hidden" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- MODAL 2: TIMED CHALLENGE SUMMARY OVERLAY -->
+        <ui:VisualElement name="SummaryModal" class="modal-backdrop hidden">
+            <ui:VisualElement class="modal-card summary-card">
+                <ui:VisualElement class="modal-header">
+                    <ui:VisualElement class="brand-block">
+                        <ui:Label text="2:00 TELEOP TIMED CHALLENGE" class="brand-kicker" />
+                        <ui:Label text="计时挑战结束" class="modal-title" />
+                    </ui:VisualElement>
+                    <ui:Label text="RED ALLIANCE" class="robot-tag" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="summary-hero">
+                    <ui:VisualElement>
+                        <ui:Label text="最终得分 / FINAL SCORE" class="caption-label" />
+                        <ui:Label name="SummaryNewBest" text="NEW BEST RECORD!" class="new-best-pill hidden" />
+                    </ui:VisualElement>
+                    <ui:VisualElement style="align-items: flex-end;">
+                        <ui:Label name="SummaryTotalScore" text="0" class="summary-total-value" />
+                        <ui:Label name="SummaryBestScore" text="历史最高 BEST: 0" class="caption-label" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="summary-rows">
+                    <ui:VisualElement class="summary-row">
+                        <ui:Label text="Hive 翻转次数（20 分/次）" class="summary-row-label" />
+                        <ui:Label name="SummaryHiveRow" text="0 次 · 0 分" class="summary-row-val" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="summary-row">
+                        <ui:Label text="高位 Cell 存球（2 分/颗）" class="summary-row-label" />
+                        <ui:Label name="SummaryCellRow" text="0 颗 · 0 分" class="summary-row-val" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="summary-row">
+                        <ui:Label text="红方 Garden 存球（1 分/颗）" class="summary-row-label" />
+                        <ui:Label name="SummaryGardenRow" text="0 颗 · 0 分" class="summary-row-val" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="summary-row">
+                        <ui:Label text="Loading Zone 停靠 Park（5 分）" class="summary-row-label" />
+                        <ui:Label name="SummaryParkRow" text="未停靠 · 0 分" class="summary-row-val" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="summary-actions">
+                    <ui:Button name="BtnPlayAgain" text="再来一局 2:00" class="primary-btn" />
+                    <ui:Button name="BtnSwitchMode" text="切换游戏模式" class="secondary-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+    </ui:VisualElement>
+</ui:UXML>
