@@ -59,6 +59,12 @@ namespace BioBuzzSim.Robot
         [SerializeField] private float minApexHeightAboveTarget = 0.36f;
         [SerializeField] private bool showTrajectoryPreview = false; // Hidden by default for realistic sim look
 
+        private struct HeldPollenState
+        {
+            public Rigidbody Ball;
+            public Vector3 LocalPos;
+        }
+
         private struct NectarPassState
         {
             public Rigidbody Ball;
@@ -66,7 +72,7 @@ namespace BioBuzzSim.Robot
             public float LocalX;
         }
 
-        private readonly List<Rigidbody> pollenHopper = new List<Rigidbody>();
+        private readonly List<HeldPollenState> pollenHopper = new List<HeldPollenState>();
         private readonly List<NectarPassState> passingNectars = new List<NectarPassState>();
         private readonly List<Rigidbody> fieldBalls = new List<Rigidbody>();
         private readonly Dictionary<Rigidbody, float> reintakeLockoutUntil = new Dictionary<Rigidbody, float>();
@@ -110,8 +116,12 @@ namespace BioBuzzSim.Robot
             HandleMechanismInputs();
             UpdateTurretTracking();
             UpdateScoopAnimation();
-            UpdateHeldBallPositions();
             UpdateTrajectoryPreview();
+        }
+
+        private void LateUpdate()
+        {
+            UpdateHeldBallPositions();
         }
 
         private void FixedUpdate()
@@ -222,7 +232,7 @@ namespace BioBuzzSim.Robot
             {
                 Rigidbody ball = fieldBalls[i];
                 if (ball == null || ball.isKinematic) continue;
-                if (pollenHopper.Contains(ball) || IsPassingNectar(ball)) continue;
+                if (IsHeldPollen(ball) || IsPassingNectar(ball)) continue;
 
                 if (reintakeLockoutUntil.TryGetValue(ball, out float unlockTime) && Time.time < unlockTime)
                 {
@@ -272,9 +282,9 @@ namespace BioBuzzSim.Robot
                 if (dist > 0.002f)
                 {
                     Vector3 desiredWorldVel = chassisVel + (pullDir / dist) * rollerPullSpeed;
-                    ball.linearVelocity = Vector3.MoveTowards(ball.linearVelocity, desiredWorldVel, 22f * Time.fixedDeltaTime);
+                    ball.linearVelocity = Vector3.MoveTowards(ball.linearVelocity, desiredWorldVel, 42f * Time.fixedDeltaTime);
                     // Visible inward silicone-roller spin
-                    ball.angularVelocity = Vector3.Lerp(ball.angularVelocity, -transform.right * 26f, 12f * Time.fixedDeltaTime);
+                    ball.angularVelocity = Vector3.Lerp(ball.angularVelocity, -transform.right * 26f, 16f * Time.fixedDeltaTime);
                 }
 
                 // Stage 2: Capture only once the ball has physically rolled inside the open intake bay
@@ -428,13 +438,49 @@ namespace BioBuzzSim.Robot
             return true;
         }
 
-        public void CapturePollenInHopper(Rigidbody ballRb)
+        private bool IsHeldPollen(Rigidbody ball)
         {
-            if (ballRb == null || HeldCount >= maxTotalCapacity || pollenHopper.Contains(ballRb)) return;
+            for (int i = 0; i < pollenHopper.Count; i++)
+            {
+                if (pollenHopper[i].Ball == ball) return true;
+            }
+            return false;
+        }
+
+        public void CapturePollenInHopper(Rigidbody ballRb, bool snapToSlot = false)
+        {
+            if (ballRb == null || HeldCount >= maxTotalCapacity || IsHeldPollen(ballRb)) return;
             if (ballRb.gameObject.name.StartsWith("Nectar_")) return; // Nectar never enters Pollen shooter!
 
             SetBallCapturedState(ballRb);
-            pollenHopper.Add(ballRb);
+
+            int slotIdx = pollenHopper.Count;
+            Vector3 startLocal;
+            if (snapToSlot)
+            {
+                startLocal = GetPollenHopperSlotLocal(slotIdx);
+            }
+            else
+            {
+                Vector3 rawLocal = transform.InverseTransformPoint(ballRb.position);
+                startLocal = new Vector3(
+                    Mathf.Clamp(rawLocal.x, -0.10f, 0.10f),
+                    Mathf.Clamp(rawLocal.y, 0.045f, 0.14f),
+                    Mathf.Clamp(rawLocal.z, 0.08f, 0.17f));
+            }
+
+            ballRb.transform.position = transform.TransformPoint(startLocal);
+            pollenHopper.Add(new HeldPollenState
+            {
+                Ball = ballRb,
+                LocalPos = startLocal
+            });
+        }
+
+        private Vector3 GetPollenHopperSlotLocal(int index)
+        {
+            float t = index / (float)Mathf.Max(1, maxTotalCapacity - 1);
+            return new Vector3(0f, Mathf.Lerp(0.24f, 0.088f, t), Mathf.Lerp(-0.085f, 0.095f, t));
         }
 
         private bool IsPassingNectar(Rigidbody ball)
@@ -475,7 +521,7 @@ namespace BioBuzzSim.Robot
         {
             if (pollenHopper.Count == 0) return;
 
-            Rigidbody ball = pollenHopper[0];
+            Rigidbody ball = pollenHopper[0].Ball;
             pollenHopper.RemoveAt(0);
             if (ball == null) return;
 
@@ -484,6 +530,7 @@ namespace BioBuzzSim.Robot
                 : (turret360Transform != null ? turret360Transform.position + Vector3.up * 0.13f : transform.position + Vector3.up * 0.44f);
 
             ball.isKinematic = false;
+            ball.transform.position = muzzlePos;
             ball.position = muzzlePos;
 
             Collider col = ball.GetComponent<Collider>();
@@ -500,12 +547,14 @@ namespace BioBuzzSim.Robot
             if (pollenHopper.Count == 0) return;
 
             int last = pollenHopper.Count - 1;
-            Rigidbody ball = pollenHopper[last];
+            Rigidbody ball = pollenHopper[last].Ball;
             pollenHopper.RemoveAt(last);
             if (ball == null) return;
 
+            Vector3 exitPos = transform.TransformPoint(new Vector3(0f, 0.058f, 0.232f));
             ball.isKinematic = false;
-            ball.position = transform.TransformPoint(new Vector3(0f, 0.058f, 0.232f));
+            ball.transform.position = exitPos;
+            ball.position = exitPos;
 
             Collider col = ball.GetComponent<Collider>();
             if (col != null) col.enabled = true;
@@ -519,19 +568,21 @@ namespace BioBuzzSim.Robot
 
         private void UpdateHeldBallPositions()
         {
-            // 1. Pollen rides smoothly along VESPA's internal inclined belt toward the rear shooter
+            // 1. Pollen moves strictly in ROBOT LOCAL SPACE so chassis speed can never outrun or clip held balls!
             for (int i = 0; i < pollenHopper.Count; i++)
             {
-                Rigidbody ball = pollenHopper[i];
-                if (ball == null) continue;
+                HeldPollenState state = pollenHopper[i];
+                if (state.Ball == null) continue;
 
-                float t = i / (float)Mathf.Max(1, maxTotalCapacity - 1);
-                Vector3 localSlot = new Vector3(0f, Mathf.Lerp(0.24f, 0.088f, t), Mathf.Lerp(-0.085f, 0.095f, t));
-                Vector3 targetWorld = transform.TransformPoint(localSlot);
-                ball.position = Vector3.MoveTowards(ball.position, targetWorld, transferBeltSpeed * Time.deltaTime);
+                Vector3 targetLocal = GetPollenHopperSlotLocal(i);
+                state.LocalPos = Vector3.MoveTowards(state.LocalPos, targetLocal, transferBeltSpeed * Time.deltaTime);
+                pollenHopper[i] = state;
+
+                state.Ball.transform.position = transform.TransformPoint(state.LocalPos);
+                state.Ball.transform.rotation = transform.rotation;
             }
 
-            // 2. Nectar rides briefly up the front intake deflector channel and AUTOMATICALLY spits out the front!
+            // 2. Nectar rides briefly up the front intake deflector channel in LOCAL SPACE and auto-spits out the front
             for (int i = passingNectars.Count - 1; i >= 0; i--)
             {
                 NectarPassState state = passingNectars[i];
@@ -544,21 +595,22 @@ namespace BioBuzzSim.Robot
                 float progress = (Time.time - state.StartTime) / Mathf.Max(0.05f, nectarPassThroughDuration);
                 if (progress < 1f)
                 {
-                    // Visible upward-and-forward sweep along VESPA's front deflector chute
                     Vector3 localPos = Vector3.Lerp(
                         new Vector3(state.LocalX, 0.055f, 0.160f),
                         new Vector3(state.LocalX, 0.148f, 0.242f),
                         Mathf.Clamp01(progress));
-                    state.Ball.position = transform.TransformPoint(localPos);
+                    state.Ball.transform.position = transform.TransformPoint(localPos);
+                    state.Ball.transform.rotation = transform.rotation;
                 }
                 else
                 {
-                    // Auto-eject straight out the front channel — no extra button press required!
                     Rigidbody ball = state.Ball;
                     passingNectars.RemoveAt(i);
 
+                    Vector3 exitWorld = transform.TransformPoint(new Vector3(state.LocalX, 0.150f, 0.248f));
                     ball.isKinematic = false;
-                    ball.position = transform.TransformPoint(new Vector3(state.LocalX, 0.150f, 0.248f));
+                    ball.transform.position = exitWorld;
+                    ball.position = exitWorld;
                     Collider col = ball.GetComponent<Collider>();
                     if (col != null) col.enabled = true;
 
@@ -580,7 +632,16 @@ namespace BioBuzzSim.Robot
 
         public void ReleaseAllBallsForReset()
         {
-            ReleaseList(pollenHopper);
+            for (int i = 0; i < pollenHopper.Count; i++)
+            {
+                Rigidbody ball = pollenHopper[i].Ball;
+                if (ball == null) continue;
+                ball.isKinematic = false;
+                Collider col = ball.GetComponent<Collider>();
+                if (col != null) col.enabled = true;
+            }
+            pollenHopper.Clear();
+
             for (int i = 0; i < passingNectars.Count; i++)
             {
                 Rigidbody ball = passingNectars[i].Ball;
@@ -598,19 +659,6 @@ namespace BioBuzzSim.Robot
             nextFireTime = 0f;
         }
 
-        private static void ReleaseList(List<Rigidbody> list)
-        {
-            for (int i = 0; i < list.Count; i++)
-            {
-                Rigidbody ball = list[i];
-                if (ball == null) continue;
-                ball.isKinematic = false;
-                Collider col = ball.GetComponent<Collider>();
-                if (col != null) col.enabled = true;
-            }
-            list.Clear();
-        }
-
         public void ReloadPreloadBalls()
         {
             PreloadInitialHopperBalls();
@@ -624,7 +672,7 @@ namespace BioBuzzSim.Robot
                 GameObject obj = GameObject.Find(prefix + i);
                 if (obj != null && obj.TryGetComponent(out Rigidbody rb))
                 {
-                    CapturePollenInHopper(rb);
+                    CapturePollenInHopper(rb, snapToSlot: true);
                 }
             }
         }
