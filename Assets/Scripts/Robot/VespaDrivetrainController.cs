@@ -41,11 +41,20 @@ namespace BioBuzzSim.Robot
             rb = GetComponent<Rigidbody>();
             rb.mass = 10.2f;
             rb.centerOfMass = new Vector3(0f, 0.12f, 0f);
-            rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            // Explicitly set upright principal inertia axes so asymmetric intake colliders
+            // can NEVER tilt the PhysX inertia tensor or pitch the robot while turning!
+            rb.inertiaTensorRotation = Quaternion.identity;
+            rb.inertiaTensor = new Vector3(0.32f, 0.35f, 0.28f);
+            rb.constraints = RigidbodyConstraints.FreezePositionY |
+                             RigidbodyConstraints.FreezeRotationX |
+                             RigidbodyConstraints.FreezeRotationZ;
             rb.maxAngularVelocity = 15f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            initialPosition = transform.position;
+            Vector3 p = transform.position;
+            p.y = 0.002f;
+            transform.position = p;
+            initialPosition = p;
             initialRotation = transform.rotation;
         }
 
@@ -88,13 +97,24 @@ namespace BioBuzzSim.Robot
             float accel = desiredVel.sqrMagnitude > 0.01f ? linearAccelRate : linearDecelRate;
             currentHorizontalVel = Vector3.MoveTowards(actualHoriz, desiredVel, accel * Time.fixedDeltaTime);
 
-            rb.linearVelocity = new Vector3(currentHorizontalVel.x, rb.linearVelocity.y, currentHorizontalVel.z);
+            rb.linearVelocity = new Vector3(currentHorizontalVel.x, 0f, currentHorizontalVel.z);
 
             // Smooth rotational control (integrated cleanly so floor contact cannot lock yaw at zero)
             float targetYawRad = turnInput * maxTurnSpeedDeg * Mathf.Deg2Rad * speedScale;
             float angRate = Mathf.Abs(targetYawRad) > 0.01f ? angularAccelRate : angularDecelRate;
             currentYawRateRad = Mathf.MoveTowards(currentYawRateRad, targetYawRad, angRate * Time.fixedDeltaTime);
             rb.angularVelocity = new Vector3(0f, currentYawRateRad, 0f);
+
+            // Hard safety clamp: keep chassis strictly flat on the EVA foam tiles
+            Vector3 curEuler = rb.rotation.eulerAngles;
+            if (Mathf.Abs(Mathf.DeltaAngle(0f, curEuler.x)) > 0.1f || Mathf.Abs(Mathf.DeltaAngle(0f, curEuler.z)) > 0.1f)
+            {
+                rb.rotation = Quaternion.Euler(0f, curEuler.y, 0f);
+            }
+            if (Mathf.Abs(rb.position.y - 0.002f) > 0.003f)
+            {
+                rb.position = new Vector3(rb.position.x, 0.002f, rb.position.z);
+            }
         }
 
         public void ResetToStart()
@@ -108,6 +128,7 @@ namespace BioBuzzSim.Robot
             rb.angularVelocity = Vector3.zero;
             currentHorizontalVel = Vector3.zero;
             currentYawRateRad = 0f;
+            position.y = 0.002f;
             rb.position = position;
             rb.rotation = rotation;
         }

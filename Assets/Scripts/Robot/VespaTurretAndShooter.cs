@@ -12,8 +12,9 @@ namespace BioBuzzSim.Robot
     ///   and physically roll into the throat before capture.
     /// - Pollen (71 mm, yellow): feeds up the internal rear track into the Pollen hopper and
     ///   launches out the 360-degree rotating top deflector turret (R2 / Enter / K).
-    /// - Nectar (91 mm, red/blue): physically too large for VESPA's Pollen shooter; held in the
-    ///   front intake channel only and ejected forward via Outtake (L1 / O). Never launched by turret.
+    /// - Nectar (91 mm, red/blue): physically cannot enter VESPA's Pollen shooter; when intaked,
+    ///   it rides up the front intake channel and automatically spits straight out the front
+    ///   without pressing any extra button. Never enters the turret shooter.
     /// - Respects official FTC BIOBUZZ rule G407 (max 4 scoring elements total).
     /// </summary>
     public class VespaTurretAndShooter : MonoBehaviour
@@ -32,11 +33,13 @@ namespace BioBuzzSim.Robot
 
         [Header("Intake & Capacity Settings (Rule G407)")]
         [SerializeField] private int maxTotalCapacity = 4;
-        [SerializeField] private int maxFrontNectarCapacity = 3;
         [SerializeField] private float intakeCooldown = 0.16f;
         [SerializeField] private float outtakeCooldown = 0.22f;
         [SerializeField] private float rollerPullSpeed = 2.45f;
         [SerializeField] private float outtakeSpeed = 2.65f;
+        [SerializeField] private float nectarPassThroughDuration = 0.14f;
+        [SerializeField] private float nectarPassOutSpeed = 2.75f;
+        [SerializeField] private float nectarPassOutLift = 1.05f;
         [SerializeField] private float transferBeltSpeed = 1.85f;
 
         [Header("Physical Front Intake Mouth (Local Chassis Bounds)")]
@@ -56,8 +59,15 @@ namespace BioBuzzSim.Robot
         [SerializeField] private float minApexHeightAboveTarget = 0.36f;
         [SerializeField] private bool showTrajectoryPreview = false; // Hidden by default for realistic sim look
 
+        private struct NectarPassState
+        {
+            public Rigidbody Ball;
+            public float StartTime;
+            public float LocalX;
+        }
+
         private readonly List<Rigidbody> pollenHopper = new List<Rigidbody>();
-        private readonly List<Rigidbody> frontNectars = new List<Rigidbody>();
+        private readonly List<NectarPassState> passingNectars = new List<NectarPassState>();
         private readonly List<Rigidbody> fieldBalls = new List<Rigidbody>();
         private readonly Dictionary<Rigidbody, float> reintakeLockoutUntil = new Dictionary<Rigidbody, float>();
 
@@ -77,8 +87,8 @@ namespace BioBuzzSim.Robot
         private bool hasValidBallisticSolution;
 
         public int HeldPollenCount => pollenHopper.Count;
-        public int HeldNectarCount => frontNectars.Count;
-        public int HeldCount => pollenHopper.Count + frontNectars.Count;
+        public int PassingNectarCount => passingNectars.Count;
+        public int HeldCount => pollenHopper.Count + passingNectars.Count;
         public bool IsAutoAimEnabled => autoAimEnabled;
         public bool IsIntakeActive { get; private set; }
         public bool IsOuttakeActive { get; private set; }
@@ -106,7 +116,7 @@ namespace BioBuzzSim.Robot
 
         private void FixedUpdate()
         {
-            if (IsIntakeActive && !IsOuttakeActive && HeldCount < maxTotalCapacity)
+            if (IsIntakeActive && !IsOuttakeActive)
             {
                 RunPhysicalRollerIntake();
             }
@@ -157,14 +167,14 @@ namespace BioBuzzSim.Robot
             bool holdIntake = (gp != null && gp.leftTrigger.ReadValue() > 0.25f) || (kb != null && kb.spaceKey.isPressed);
             IsIntakeActive = holdIntake || intakeToggleOn;
 
-            // Outtake / Front Channel Eject (PS5 L1 / Keyboard O) - spits Nectar first, then Pollen
+            // Outtake / Front Channel Eject (PS5 L1 / Keyboard O) - spits held Pollen out the front
             bool outtakeHeld = (gp != null && gp.leftShoulder.isPressed) || (kb != null && kb.oKey.isPressed);
             bool outtakeTapped = (gp != null && gp.leftShoulder.wasPressedThisFrame) || (kb != null && kb.oKey.wasPressedThisFrame);
             IsOuttakeActive = outtakeHeld;
 
-            if ((outtakeTapped || outtakeHeld) && HeldCount > 0 && Time.time >= nextOuttakeTime)
+            if ((outtakeTapped || outtakeHeld) && pollenHopper.Count > 0 && Time.time >= nextOuttakeTime)
             {
-                EjectBallFront();
+                EjectPollenFront();
                 nextOuttakeTime = Time.time + outtakeCooldown;
             }
 
@@ -212,7 +222,7 @@ namespace BioBuzzSim.Robot
             {
                 Rigidbody ball = fieldBalls[i];
                 if (ball == null || ball.isKinematic) continue;
-                if (pollenHopper.Contains(ball) || frontNectars.Contains(ball)) continue;
+                if (pollenHopper.Contains(ball) || IsPassingNectar(ball)) continue;
 
                 if (reintakeLockoutUntil.TryGetValue(ball, out float unlockTime) && Time.time < unlockTime)
                 {
@@ -234,7 +244,8 @@ namespace BioBuzzSim.Robot
                 }
 
                 bool isNectar = ball.gameObject.name.StartsWith("Nectar_");
-                if (isNectar && frontNectars.Count >= maxFrontNectarCapacity)
+                // Pollen obeys hopper capacity (4); Nectar passes straight through the front channel without entering hopper!
+                if (!isNectar && HeldCount >= maxTotalCapacity)
                 {
                     continue;
                 }
@@ -272,14 +283,13 @@ namespace BioBuzzSim.Robot
                 {
                     if (isNectar)
                     {
-                        CaptureNectarInFrontChannel(ball);
+                        StartNectarFrontPassThrough(ball, Mathf.Clamp(localPos.x, -0.085f, 0.085f));
                     }
                     else
                     {
                         CapturePollenInHopper(ball);
                     }
                     nextIntakeTime = Time.time + intakeCooldown;
-                    if (HeldCount >= maxTotalCapacity) break;
                 }
             }
         }
@@ -427,12 +437,26 @@ namespace BioBuzzSim.Robot
             pollenHopper.Add(ballRb);
         }
 
-        public void CaptureNectarInFrontChannel(Rigidbody ballRb)
+        private bool IsPassingNectar(Rigidbody ball)
         {
-            if (ballRb == null || HeldCount >= maxTotalCapacity || frontNectars.Count >= maxFrontNectarCapacity || frontNectars.Contains(ballRb)) return;
+            for (int i = 0; i < passingNectars.Count; i++)
+            {
+                if (passingNectars[i].Ball == ball) return true;
+            }
+            return false;
+        }
+
+        private void StartNectarFrontPassThrough(Rigidbody ballRb, float localX)
+        {
+            if (ballRb == null || IsPassingNectar(ballRb)) return;
 
             SetBallCapturedState(ballRb);
-            frontNectars.Add(ballRb);
+            passingNectars.Add(new NectarPassState
+            {
+                Ball = ballRb,
+                StartTime = Time.time,
+                LocalX = localX
+            });
         }
 
         private static void SetBallCapturedState(Rigidbody ballRb)
@@ -471,35 +495,17 @@ namespace BioBuzzSim.Robot
             reintakeLockoutUntil[ball] = Time.time + 0.45f;
         }
 
-        private void EjectBallFront()
+        private void EjectPollenFront()
         {
-            Rigidbody ball = null;
-            bool isNectar = false;
+            if (pollenHopper.Count == 0) return;
 
-            // Nectar sits right in the front intake channel, so Outtake spits Nectar forward first!
-            if (frontNectars.Count > 0)
-            {
-                int last = frontNectars.Count - 1;
-                ball = frontNectars[last];
-                frontNectars.RemoveAt(last);
-                isNectar = true;
-            }
-            else if (pollenHopper.Count > 0)
-            {
-                int last = pollenHopper.Count - 1;
-                ball = pollenHopper[last];
-                pollenHopper.RemoveAt(last);
-            }
-
+            int last = pollenHopper.Count - 1;
+            Rigidbody ball = pollenHopper[last];
+            pollenHopper.RemoveAt(last);
             if (ball == null) return;
 
-            // Release cleanly at the open front mouth so it exits straight down the front channel
-            Vector3 localExit = isNectar
-                ? new Vector3(0f, 0.068f, 0.232f)
-                : new Vector3(0f, 0.058f, 0.228f);
-
             ball.isKinematic = false;
-            ball.position = transform.TransformPoint(localExit);
+            ball.position = transform.TransformPoint(new Vector3(0f, 0.058f, 0.232f));
 
             Collider col = ball.GetComponent<Collider>();
             if (col != null) col.enabled = true;
@@ -525,20 +531,42 @@ namespace BioBuzzSim.Robot
                 ball.position = Vector3.MoveTowards(ball.position, targetWorld, transferBeltSpeed * Time.deltaTime);
             }
 
-            // 2. Nectar stays physically cradled inside the front intake channel (never enters shooter!)
-            int nCount = frontNectars.Count;
-            for (int i = 0; i < nCount; i++)
+            // 2. Nectar rides briefly up the front intake deflector channel and AUTOMATICALLY spits out the front!
+            for (int i = passingNectars.Count - 1; i >= 0; i--)
             {
-                Rigidbody ball = frontNectars[i];
-                if (ball == null) continue;
+                NectarPassState state = passingNectars[i];
+                if (state.Ball == null)
+                {
+                    passingNectars.RemoveAt(i);
+                    continue;
+                }
 
-                float offsetX = 0f;
-                if (nCount == 2) offsetX = (i == 0 ? -0.050f : 0.050f);
-                else if (nCount >= 3) offsetX = (i - 1) * 0.094f;
+                float progress = (Time.time - state.StartTime) / Mathf.Max(0.05f, nectarPassThroughDuration);
+                if (progress < 1f)
+                {
+                    // Visible upward-and-forward sweep along VESPA's front deflector chute
+                    Vector3 localPos = Vector3.Lerp(
+                        new Vector3(state.LocalX, 0.055f, 0.160f),
+                        new Vector3(state.LocalX, 0.148f, 0.242f),
+                        Mathf.Clamp01(progress));
+                    state.Ball.position = transform.TransformPoint(localPos);
+                }
+                else
+                {
+                    // Auto-eject straight out the front channel — no extra button press required!
+                    Rigidbody ball = state.Ball;
+                    passingNectars.RemoveAt(i);
 
-                Vector3 localSlot = new Vector3(offsetX, 0.066f, 0.162f);
-                Vector3 targetWorld = transform.TransformPoint(localSlot);
-                ball.position = Vector3.MoveTowards(ball.position, targetWorld, transferBeltSpeed * Time.deltaTime);
+                    ball.isKinematic = false;
+                    ball.position = transform.TransformPoint(new Vector3(state.LocalX, 0.150f, 0.248f));
+                    Collider col = ball.GetComponent<Collider>();
+                    if (col != null) col.enabled = true;
+
+                    Vector3 chassisVel = chassisRb != null ? chassisRb.linearVelocity : Vector3.zero;
+                    ball.linearVelocity = chassisVel + transform.forward * nectarPassOutSpeed + Vector3.up * nectarPassOutLift;
+                    ball.angularVelocity = transform.right * 26f;
+                    reintakeLockoutUntil[ball] = Time.time + 0.65f;
+                }
             }
         }
 
@@ -553,7 +581,15 @@ namespace BioBuzzSim.Robot
         public void ReleaseAllBallsForReset()
         {
             ReleaseList(pollenHopper);
-            ReleaseList(frontNectars);
+            for (int i = 0; i < passingNectars.Count; i++)
+            {
+                Rigidbody ball = passingNectars[i].Ball;
+                if (ball == null) continue;
+                ball.isKinematic = false;
+                Collider col = ball.GetComponent<Collider>();
+                if (col != null) col.enabled = true;
+            }
+            passingNectars.Clear();
             reintakeLockoutUntil.Clear();
             intakeToggleOn = false;
             scoopDeployed = false;
