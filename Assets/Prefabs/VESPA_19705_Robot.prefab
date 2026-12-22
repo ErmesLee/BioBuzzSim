@@ -10,10 +10,13 @@ GameObject:
   m_Component:
   - component: {fileID: 2576636022278376884}
   - component: {fileID: 980621729185628028}
-  - component: {fileID: 5815452942827309420}
-  - component: {fileID: 180782738975097666}
   - component: {fileID: 1116362874384209204}
   - component: {fileID: 625911334520591694}
+  - component: {fileID: 1478509809016314512}
+  - component: {fileID: 4449243661843005826}
+  - component: {fileID: 4520728599271230056}
+  - component: {fileID: 5182186295452633108}
+  - component: {fileID: 7848372655293027111}
   m_Layer: 0
   m_Name: VESPA_19705_Robot
   m_TagString: Untagged
@@ -65,48 +68,6 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 80
   m_CollisionDetection: 2
---- !u!65 &5815452942827309420
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1901084665819799293}
-  m_Material: {fileID: 13400000, guid: ddefcc1290b2b0c4aa33d9d63498f8e4, type: 2}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.355, y: 0.32, z: 0.435}
-  m_Center: {x: 0, y: 0.175, z: 0}
---- !u!65 &180782738975097666
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1901084665819799293}
-  m_Material: {fileID: 13400000, guid: 4ead73b0b7fd146499e69db0b01b73ae, type: 2}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.33, y: 0.03, z: 0.41}
-  m_Center: {x: 0, y: 0.015, z: 0}
 --- !u!114 &1116362874384209204
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -150,17 +111,131 @@ MonoBehaviour:
   flowerScoopTransform: {fileID: 8545454710372203268}
   intakeZoneOrigin: {fileID: 8583961128177134813}
   launchMuzzle: {fileID: 6751679921170421380}
-  maxCapacity: 4
-  intakeRadius: 0.2
+  maxTotalCapacity: 4
+  maxFrontNectarCapacity: 3
   intakeCooldown: 0.18
+  outtakeCooldown: 0.22
+  rollerPullSpeed: 2.45
   outtakeSpeed: 2.6
+  transferBeltSpeed: 1.85
+  mouthHalfWidthX: 0.142
+  mouthMinZ: 0.105
+  mouthMaxZ: 0.242
+  mouthMaxY: 0.155
+  pollenCaptureZ: 0.175
+  nectarCaptureZ: 0.188
   autoAimEnabled: 1
   turretMaxYawSpeedDeg: 540
   fireCooldown: 0.2
   manualLaunchSpeed: 5.4
   manualLaunchElevationDeg: 52
   minApexHeightAboveTarget: 0.36
-  showTrajectoryPreview: 1
+  showTrajectoryPreview: 0
+--- !u!65 &1478509809016314512
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1901084665819799293}
+  m_Material: {fileID: 13400000, guid: 4ead73b0b7fd146499e69db0b01b73ae, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.33, y: 0.024, z: 0.3}
+  m_Center: {x: 0, y: 0.012, z: -0.04}
+--- !u!65 &4449243661843005826
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1901084665819799293}
+  m_Material: {fileID: 13400000, guid: ddefcc1290b2b0c4aa33d9d63498f8e4, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.355, y: 0.32, z: 0.33}
+  m_Center: {x: 0, y: 0.175, z: -0.052}
+--- !u!65 &4520728599271230056
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1901084665819799293}
+  m_Material: {fileID: 13400000, guid: ddefcc1290b2b0c4aa33d9d63498f8e4, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.028, y: 0.22, z: 0.104}
+  m_Center: {x: -0.163, y: 0.125, z: 0.165}
+--- !u!65 &5182186295452633108
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1901084665819799293}
+  m_Material: {fileID: 13400000, guid: ddefcc1290b2b0c4aa33d9d63498f8e4, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.028, y: 0.22, z: 0.104}
+  m_Center: {x: 0.163, y: 0.125, z: 0.165}
+--- !u!65 &7848372655293027111
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1901084665819799293}
+  m_Material: {fileID: 13400000, guid: ddefcc1290b2b0c4aa33d9d63498f8e4, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.3, y: 0.075, z: 0.095}
+  m_Center: {x: 0, y: 0.245, z: 0.158}
 --- !u!1 &3424963460807162524
 GameObject:
   m_ObjectHideFlags: 0
