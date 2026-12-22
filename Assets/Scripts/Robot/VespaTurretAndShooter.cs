@@ -43,8 +43,9 @@ namespace BioBuzzSim.Robot
         [SerializeField] private float rollerPullMaxSpeed = 2.4f;       // Max tangential belt speed
         [SerializeField] private float throatCaptureMaxZ = 0.125f;      // Deep behind front roller (Z=0.168) before belt pickup
         [SerializeField] private float throatCaptureMinZ = 0.020f;
-        [SerializeField] private float nectarKickForwardSpeed = 2.65f;
-        [SerializeField] private float nectarKickUpSpeed = 1.15f;
+        [SerializeField] private float nectarChannelDuration = 0.26f;   // Transit time up VESPA's upper Nectar chute
+        [SerializeField] private float nectarUpperExitSpeed = 2.85f;    // Forward exit velocity out of upper channel
+        [SerializeField] private float nectarUpperExitLift = 0.95f;     // Slight upward arc out of upper channel
         [SerializeField] private float outtakeSpeed = 2.65f;
         [SerializeField] private float transferBeltSpeed = 1.85f;
 
@@ -68,7 +69,15 @@ namespace BioBuzzSim.Robot
             public Vector3 LocalPos;
         }
 
+        private struct UpperChannelNectarState
+        {
+            public Rigidbody Ball;
+            public float StartTime;
+            public Vector3 EntryLocalPos;
+        }
+
         private readonly List<HeldPollenState> pollenHopper = new List<HeldPollenState>();
+        private readonly List<UpperChannelNectarState> upperChannelNectars = new List<UpperChannelNectarState>();
         private readonly List<Rigidbody> fieldBalls = new List<Rigidbody>();
         private readonly Dictionary<Rigidbody, float> reintakeLockoutUntil = new Dictionary<Rigidbody, float>();
 
@@ -92,6 +101,7 @@ namespace BioBuzzSim.Robot
         private static readonly Vector3 DefaultRollerLocalPos = new Vector3(0f, 0.0965f, 0.1678f);
 
         public int HeldPollenCount => pollenHopper.Count;
+        public int PassingNectarCount => upperChannelNectars.Count;
         public int HeldCount => pollenHopper.Count;
         public bool IsAutoAimEnabled => autoAimEnabled;
         public bool IsIntakeActive { get; private set; }
@@ -273,7 +283,7 @@ namespace BioBuzzSim.Robot
             {
                 Rigidbody ball = fieldBalls[i];
                 if (ball == null || ball.isKinematic) continue;
-                if (IsHeldPollen(ball)) continue;
+                if (IsHeldPollen(ball) || IsInUpperNectarChannel(ball)) continue;
 
                 if (reintakeLockoutUntil.TryGetValue(ball, out float unlockTime) && Time.time < unlockTime)
                 {
@@ -328,14 +338,10 @@ namespace BioBuzzSim.Robot
 
                 if (isNectar)
                 {
-                    // Pure PhysX Nectar rejection: 91 mm Nectar cannot fit beneath the 71 mm roller gap.
-                    // Spinning silicone paddles immediately kick & spin it straight back out the front!
-                    Vector3 kickVel = chassisVel
-                                      + transform.forward * nectarKickForwardSpeed
-                                      + Vector3.up * nectarKickUpSpeed;
-                    ball.linearVelocity = kickVel;
-                    ball.angularVelocity = transform.right * 28f;
-                    reintakeLockoutUntil[ball] = Time.time + 0.35f;
+                    // Contact-only entry into VESPA's real upper Nectar chute (大球通道, X=[-0.054,+0.054], Y=[0.155,0.331]):
+                    // pulled inward under the front roller, lifted by the 120mm center sorting wheel,
+                    // and automatically spit forward out of the UPPER exit channel ABOVE the intake!
+                    StartUpperChannelNectar(ball, localPos);
                     continue;
                 }
 
@@ -575,6 +581,51 @@ namespace BioBuzzSim.Robot
             return new Vector3(0f, Mathf.Lerp(0.22f, 0.075f, t), Mathf.Lerp(-0.085f, 0.070f, t));
         }
 
+        private bool IsInUpperNectarChannel(Rigidbody ball)
+        {
+            for (int i = 0; i < upperChannelNectars.Count; i++)
+            {
+                if (upperChannelNectars[i].Ball == ball) return true;
+            }
+            return false;
+        }
+
+        private void StartUpperChannelNectar(Rigidbody ballRb, Vector3 entryLocalPos)
+        {
+            if (ballRb == null || IsInUpperNectarChannel(ballRb)) return;
+
+            SetBallCapturedState(ballRb);
+            Vector3 clampedEntry = new Vector3(
+                Mathf.Clamp(entryLocalPos.x, -0.09f, 0.09f),
+                Mathf.Clamp(entryLocalPos.y, 0.045f, 0.11f),
+                Mathf.Clamp(entryLocalPos.z, 0.13f, 0.22f));
+
+            upperChannelNectars.Add(new UpperChannelNectarState
+            {
+                Ball = ballRb,
+                StartTime = Time.time,
+                EntryLocalPos = clampedEntry
+            });
+        }
+
+        private static Vector3 EvalUpperNectarChannelLocal(Vector3 entryLocal, float t)
+        {
+            // Exact CAD path through VESPA's center sorter & upper Nectar chute (大球通道):
+            // P0: front intake roller contact -> P1: sorter lower throat (0, 0.13, +0.03)
+            // -> P2: upper chute crest under top guide (0, 0.255, +0.05) -> P3: upper front exit ABOVE intake (0, 0.268, +0.205)
+            Vector3 p0 = entryLocal;
+            Vector3 p1 = new Vector3(0f, 0.135f, 0.035f);
+            Vector3 p2 = new Vector3(0f, 0.258f, 0.055f);
+            Vector3 p3 = new Vector3(0f, 0.268f, 0.205f);
+
+            float u = Mathf.Clamp01(t);
+            float inv = 1f - u;
+            return (inv * inv * inv) * p0
+                 + (3f * inv * inv * u) * p1
+                 + (3f * inv * u * u) * p2
+                 + (u * u * u) * p3;
+        }
+
         private static void SetBallCapturedState(Rigidbody ballRb)
         {
             if (!ballRb.isKinematic)
@@ -638,7 +689,7 @@ namespace BioBuzzSim.Robot
 
         private void UpdateHeldBallPositions()
         {
-            // Move held Pollen strictly in ROBOT LOCAL SPACE during LateUpdate (zero lag at any chassis speed!)
+            // 1. Move held Pollen strictly in ROBOT LOCAL SPACE during LateUpdate (zero lag at any chassis speed!)
             for (int i = 0; i < pollenHopper.Count; i++)
             {
                 HeldPollenState state = pollenHopper[i];
@@ -650,6 +701,45 @@ namespace BioBuzzSim.Robot
 
                 state.Ball.transform.position = transform.TransformPoint(state.LocalPos);
                 state.Ball.transform.rotation = transform.rotation;
+            }
+
+            // 2. Sweep Nectar up through VESPA's upper Nectar channel (大球通道) in LOCAL SPACE
+            //    and automatically eject forward ABOVE the front intake!
+            for (int i = upperChannelNectars.Count - 1; i >= 0; i--)
+            {
+                UpperChannelNectarState state = upperChannelNectars[i];
+                if (state.Ball == null)
+                {
+                    upperChannelNectars.RemoveAt(i);
+                    continue;
+                }
+
+                float progress = (Time.time - state.StartTime) / Mathf.Max(0.08f, nectarChannelDuration);
+                if (progress < 1f)
+                {
+                    Vector3 localPos = EvalUpperNectarChannelLocal(state.EntryLocalPos, progress);
+                    state.Ball.transform.position = transform.TransformPoint(localPos);
+                    state.Ball.transform.Rotate(transform.right, 720f * Time.deltaTime, Space.World);
+                }
+                else
+                {
+                    Rigidbody ball = state.Ball;
+                    upperChannelNectars.RemoveAt(i);
+
+                    // Clean exit right out of the upper front channel ABOVE the intake (Y = 26.8 cm, Z = +21 cm)
+                    Vector3 exitWorld = transform.TransformPoint(new Vector3(0f, 0.268f, 0.212f));
+                    ball.isKinematic = false;
+                    ball.transform.position = exitWorld;
+                    ball.position = exitWorld;
+
+                    Collider col = ball.GetComponent<Collider>();
+                    if (col != null) col.enabled = true;
+
+                    Vector3 chassisVel = chassisRb != null ? chassisRb.linearVelocity : Vector3.zero;
+                    ball.linearVelocity = chassisVel + transform.forward * nectarUpperExitSpeed + Vector3.up * nectarUpperExitLift;
+                    ball.angularVelocity = transform.right * 26f;
+                    reintakeLockoutUntil[ball] = Time.time + 0.55f;
+                }
             }
         }
 
@@ -712,6 +802,16 @@ namespace BioBuzzSim.Robot
                 if (col != null) col.enabled = true;
             }
             pollenHopper.Clear();
+
+            for (int i = 0; i < upperChannelNectars.Count; i++)
+            {
+                Rigidbody ball = upperChannelNectars[i].Ball;
+                if (ball == null) continue;
+                ball.isKinematic = false;
+                Collider col = ball.GetComponent<Collider>();
+                if (col != null) col.enabled = true;
+            }
+            upperChannelNectars.Clear();
             reintakeLockoutUntil.Clear();
             intakeToggleOn = false;
             scoopDeployed = false;
