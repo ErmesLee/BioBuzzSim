@@ -32,11 +32,12 @@
             <!-- Bottom row: Left typographic menu rail + Right version string -->
             <ui:VisualElement class="main-bottom-row" picking-mode="Ignore">
 
-                <!-- Root Menu Stack (Play / Scores / Settings / Quit) -->
+                <!-- Root Menu Stack (Play / Scores / Settings / Credits / Quit) -->
                 <ui:VisualElement name="MainRootMenu" class="mosim-menu-stack">
                     <ui:Button name="BtnMainPlay" text="开始游戏  Play" class="mosim-menu-item mosim-menu-item--selected" />
                     <ui:Button name="BtnMainScores" text="历史成绩  Scores" class="mosim-menu-item" />
                     <ui:Button name="BtnMainSettings" text="键位设置  Settings" class="mosim-menu-item" />
+                    <ui:Button name="BtnMainCredits" text="关于作者  Credits" class="mosim-menu-item" />
                     <ui:Button name="BtnMainQuit" text="退出模拟  Quit" class="mosim-menu-item" />
                 </ui:VisualElement>
 
@@ -48,7 +49,7 @@
                     <ui:Button name="BtnSubBack" text="返回  Back" class="mosim-menu-item" />
                 </ui:VisualElement>
 
-                <ui:Label text="v0.1 Beta · BIOBUZZ" class="version-stamp" picking-mode="Ignore" />
+                <ui:Label text="by LGXXXXXX  ·  v0.1 Beta" class="version-stamp" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -263,7 +264,7 @@
                             <ui:Label text="VESPA" class="sb-brand-blue" />
                         </ui:VisualElement>
                         <ui:Label name="ScoreboardTitle" text="BioBuzz Simulator · 自由练习" class="sb-center-title" />
-                        <ui:Label text="v0.1" class="sb-version-right" />
+                        <ui:Label text="v0.1 · LGXXXXXX" class="sb-version-right" />
                     </ui:VisualElement>
 
                     <!-- Main Blue / White Clock / Red Bar -->
@@ -514,6 +515,54 @@
 
                     <ui:VisualElement class="tabbed-footer">
                         <ui:Button name="BtnScoresClear" text="清空记录  Clear" class="mosim-blue-btn" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- ====================================================================== -->
+        <!-- OVERLAY 6: CREDITS (Author LGXXXXXX & Open-Source Attribution)         -->
+        <!-- ====================================================================== -->
+        <ui:VisualElement name="CreditsOverlay" class="full-layer overlay-center hidden">
+            <ui:VisualElement class="tabbed-window">
+                <ui:VisualElement class="tab-bar-row">
+                    <ui:Button name="BtnCreditsBack" class="mosim-blue-btn tab-back-btn">
+                        <ui:VisualElement class="svg-icon icon-arrow-left" />
+                        <ui:Label text="返回  Back" class="mosim-blue-btn-label" />
+                    </ui:Button>
+                    <ui:VisualElement class="mosim-tab-btn mosim-tab-btn--active mosim-tab-btn--single">
+                        <ui:Label text="关于作者与致谢  Credits" class="scores-tab-title" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="tabbed-body">
+                    <ui:VisualElement class="tab-pane">
+                        <ui:VisualElement class="credits-hero-card">
+                            <ui:Label text="AUTHOR  ·  作者" class="score-kpi-label" />
+                            <ui:Label text="LGXXXXXX" class="credits-author-name" />
+                            <ui:Label text="FTC BIOBUZZ 2026-2027 赛场驾驶模拟器  ·  BioBuzzSim v0.1 Beta" class="credits-subtitle" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="mosim-setting-row">
+                            <ui:Label text="当前版本  Version" class="mosim-row-label" />
+                            <ui:Label text="v0.1 Beta (Windows 64-bit 测试版)" class="keybind-pill" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="mosim-setting-row">
+                            <ui:Label text="参赛机型模型  Robot CAD" class="mosim-row-label" />
+                            <ui:Label text="Team 19705 WXYZ · VESPA Gen-1 (Open Source)" class="mosim-dark-pill" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="mosim-setting-row">
+                            <ui:Label text="赛季规则参考  Season Rules" class="mosim-row-label" />
+                            <ui:Label text="FIRST Tech Challenge 2026-2027 BIOBUZZ" class="mosim-dark-pill" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="mosim-setting-row">
+                            <ui:Label text="界面风格致敬  UI Inspiration" class="mosim-row-label" />
+                            <ui:Label text="Inspired by MoSimulator (MoSim) &amp; FIRST Live Broadcast" class="mosim-dark-pill" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="tabbed-footer">
+                        <ui:Button name="BtnCreditsClose" text="返回主菜单  Close" class="mosim-blue-btn" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

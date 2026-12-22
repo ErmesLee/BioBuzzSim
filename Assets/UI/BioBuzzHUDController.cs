@@ -18,7 +18,8 @@ namespace BioBuzzSim.UI
         {
             None = 0,
             Settings = 1,
-            Scores = 2
+            Scores = 2,
+            Credits = 3
         }
 
         private enum SettingsTab
@@ -50,6 +51,7 @@ namespace BioBuzzSim.UI
         private VisualElement inGameHudLayer;
         private VisualElement settingsOverlay;
         private VisualElement scoresOverlay;
+        private VisualElement creditsOverlay;
 
         // Main menu elements
         private VisualElement mainRootMenu;
@@ -61,6 +63,7 @@ namespace BioBuzzSim.UI
         private Button btnMainPlay;
         private Button btnMainScores;
         private Button btnMainSettings;
+        private Button btnMainCredits;
         private Button btnMainQuit;
         private Button btnSubFreePractice;
         private Button btnSubTimedChallenge;
@@ -150,6 +153,10 @@ namespace BioBuzzSim.UI
         private VisualElement scoresTableContainer;
         private Label scoresEmptyNote;
         private Button btnScoresClear;
+
+        // Credits overlay elements
+        private Button btnCreditsBack;
+        private Button btnCreditsClose;
 
         private bool inPlaySubmenu;
         private OverlayMode activeOverlay = OverlayMode.None;
@@ -258,6 +265,13 @@ namespace BioBuzzSim.UI
             RefreshAllUI();
         }
 
+        public void OpenCredits()
+        {
+            matchManager?.PlayUiClick();
+            activeOverlay = OverlayMode.Credits;
+            RefreshAllUI();
+        }
+
         public void CloseOverlays()
         {
             if (activeOverlay != OverlayMode.None)
@@ -275,6 +289,7 @@ namespace BioBuzzSim.UI
             inGameHudLayer = root.Q<VisualElement>("InGameHudLayer");
             settingsOverlay = root.Q<VisualElement>("SettingsOverlay");
             scoresOverlay = root.Q<VisualElement>("ScoresOverlay");
+            creditsOverlay = root.Q<VisualElement>("CreditsOverlay");
 
             mainRootMenu = root.Q<VisualElement>("MainRootMenu");
             mainPlaySubmenu = root.Q<VisualElement>("MainPlaySubmenu");
@@ -285,6 +300,7 @@ namespace BioBuzzSim.UI
             btnMainPlay = root.Q<Button>("BtnMainPlay");
             btnMainScores = root.Q<Button>("BtnMainScores");
             btnMainSettings = root.Q<Button>("BtnMainSettings");
+            btnMainCredits = root.Q<Button>("BtnMainCredits");
             btnMainQuit = root.Q<Button>("BtnMainQuit");
             btnSubFreePractice = root.Q<Button>("BtnSubFreePractice");
             btnSubTimedChallenge = root.Q<Button>("BtnSubTimedChallenge");
@@ -373,6 +389,9 @@ namespace BioBuzzSim.UI
             scoresTableContainer = root.Q<VisualElement>("ScoresTableContainer");
             scoresEmptyNote = root.Q<Label>("ScoresEmptyNote");
             btnScoresClear = root.Q<Button>("BtnScoresClear");
+
+            btnCreditsBack = root.Q<Button>("BtnCreditsBack");
+            btnCreditsClose = root.Q<Button>("BtnCreditsClose");
         }
 
         private void BindInteractions()
@@ -381,6 +400,7 @@ namespace BioBuzzSim.UI
             if (btnMainPlay != null) btnMainPlay.clicked += () => { matchManager?.PlayUiClick(); OpenPlaySubmenu(true); };
             if (btnMainScores != null) btnMainScores.clicked += OpenScores;
             if (btnMainSettings != null) btnMainSettings.clicked += () => OpenSettings(0);
+            if (btnMainCredits != null) btnMainCredits.clicked += OpenCredits;
             if (btnMainQuit != null) btnMainQuit.clicked += () => matchManager?.QuitApplication();
             if (btnTopScores != null) btnTopScores.clicked += OpenScores;
             if (btnTopSettings != null) btnTopSettings.clicked += () => OpenSettings(0);
@@ -390,7 +410,7 @@ namespace BioBuzzSim.UI
             if (btnSubBack != null) btnSubBack.clicked += () => { matchManager?.PlayUiClick(); OpenPlaySubmenu(false); };
 
             // Hover selection highlight on main menu rails (MoSim signature white box follows cursor)
-            BindRailSelection(new[] { btnMainPlay, btnMainScores, btnMainSettings, btnMainQuit });
+            BindRailSelection(new[] { btnMainPlay, btnMainScores, btnMainSettings, btnMainCredits, btnMainQuit });
             BindRailSelection(new[] { btnSubFreePractice, btnSubTimedChallenge, btnSubBack });
 
             // Match Setup
@@ -474,6 +494,10 @@ namespace BioBuzzSim.UI
             // Scores Overlay
             if (btnScoresBack != null) btnScoresBack.clicked += CloseOverlays;
             if (btnScoresClear != null) btnScoresClear.clicked += () => { matchManager?.ClearScoreHistory(); RefreshScoresOverlay(); };
+
+            // Credits Overlay
+            if (btnCreditsBack != null) btnCreditsBack.clicked += CloseOverlays;
+            if (btnCreditsClose != null) btnCreditsClose.clicked += CloseOverlays;
         }
 
         private static void BindRailSelection(Button[] items)
@@ -633,6 +657,7 @@ namespace BioBuzzSim.UI
 
             SetVisible(settingsOverlay, activeOverlay == OverlayMode.Settings);
             SetVisible(scoresOverlay, activeOverlay == OverlayMode.Scores);
+            SetVisible(creditsOverlay, activeOverlay == OverlayMode.Credits);
 
             // Main menu sub-navigation
             SetVisible(mainRootMenu, !inPlaySubmenu);
