@@ -3,215 +3,518 @@
 
     <ui:VisualElement name="ScreenRoot" class="screen-root" picking-mode="Ignore">
 
-        <!-- TOP FIRST BROADCAST SCOREBOARD -->
-        <ui:VisualElement name="TopBarContainer" class="top-bar-container" picking-mode="Ignore">
-            <ui:VisualElement name="ScoreboardBar" class="scoreboard-bar">
+        <!-- ====================================================================== -->
+        <!-- SCREEN 1: MAIN MENU (MoSim full-bleed live arena + bottom-left stack)  -->
+        <!-- ====================================================================== -->
+        <ui:VisualElement name="MainMenuLayer" class="full-layer main-menu-layer" picking-mode="Ignore">
 
-                <!-- Left: Red Alliance Live Score & Breakdown -->
-                <ui:VisualElement class="alliance-wing">
-                    <ui:VisualElement class="red-stripe" />
-                    <ui:VisualElement class="score-main-col">
-                        <ui:Label text="RED ALLIANCE · 19705" class="caption-label red-team-caption" />
-                        <ui:Label name="ScoreValue" text="0" class="score-value" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="breakdown-grid">
-                        <ui:VisualElement class="mini-stat">
-                            <ui:Label text="HIVE" class="mini-stat-label" />
-                            <ui:Label name="StatHive" text="0" class="mini-stat-val mini-stat-val--gold" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="mini-stat">
-                            <ui:Label text="CELL" class="mini-stat-label" />
-                            <ui:Label name="StatCell" text="0" class="mini-stat-val" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="mini-stat">
-                            <ui:Label text="GARDEN" class="mini-stat-label" />
-                            <ui:Label name="StatGarden" text="0" class="mini-stat-val" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="mini-stat">
-                            <ui:Label text="PARK" class="mini-stat-label" />
-                            <ui:Label name="StatPark" text="--" class="mini-stat-val" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
+            <!-- Top-right utility icon row & gamepad indicator -->
+            <ui:VisualElement class="main-top-bar" picking-mode="Ignore">
+                <ui:VisualElement name="MainTitleWatermark" class="main-brand-pill" picking-mode="Ignore">
+                    <ui:VisualElement class="brand-dot-red" />
+                    <ui:Label text="FTC BIOBUZZ · TEAM 19705 VESPA" class="main-brand-text" />
                 </ui:VisualElement>
 
-                <!-- Center: Official TeleOp Clock & Stage -->
-                <ui:VisualElement class="clock-core">
-                    <ui:Label name="StagePill" text="TELEOP 2:00" class="stage-pill" />
-                    <ui:Label name="ClockText" text="2:00" class="clock-text" />
-                    <ui:VisualElement class="clock-progress-track">
-                        <ui:VisualElement name="ClockProgressFill" class="clock-progress-fill" />
+                <ui:VisualElement class="main-top-icons">
+                    <ui:VisualElement name="GamepadStatusPill" class="gamepad-pill">
+                        <ui:VisualElement class="svg-icon icon-gamepad" />
+                        <ui:Label name="GamepadStatusText" text="键盘 / PS5 就绪" class="gamepad-pill-text" />
                     </ui:VisualElement>
-                </ui:VisualElement>
-
-                <!-- Right: Best Score & Quick Actions -->
-                <ui:VisualElement class="actions-wing">
-                    <ui:VisualElement name="BestBadge" class="best-badge">
-                        <ui:VisualElement class="svg-icon icon-trophy" />
-                        <ui:Label name="BestScoreText" text="BEST 0" class="best-badge-text" />
-                    </ui:VisualElement>
-                    <ui:Button name="BtnReset" class="hud-btn">
-                        <ui:VisualElement class="svg-icon icon-reset" />
-                        <ui:Label text="重置 R" style="margin-left: 6px; color: #F8FAFC;" />
+                    <ui:Button name="BtnTopScores" class="icon-circle-btn" tooltip="历史成绩">
+                        <ui:VisualElement class="svg-icon-md icon-trophy-white" />
                     </ui:Button>
-                    <ui:Button name="BtnMenu" text="模式 Esc" class="hud-btn" />
+                    <ui:Button name="BtnTopSettings" class="icon-circle-btn" tooltip="键位与设置">
+                        <ui:VisualElement class="svg-icon-md icon-settings" />
+                    </ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Bottom row: Left typographic menu rail + Right version string -->
+            <ui:VisualElement class="main-bottom-row" picking-mode="Ignore">
+
+                <!-- Root Menu Stack (Play / Scores / Settings / Quit) -->
+                <ui:VisualElement name="MainRootMenu" class="mosim-menu-stack">
+                    <ui:Button name="BtnMainPlay" text="开始游戏  Play" class="mosim-menu-item mosim-menu-item--selected" />
+                    <ui:Button name="BtnMainScores" text="历史成绩  Scores" class="mosim-menu-item" />
+                    <ui:Button name="BtnMainSettings" text="键位设置  Settings" class="mosim-menu-item" />
+                    <ui:Button name="BtnMainQuit" text="退出模拟  Quit" class="mosim-menu-item" />
                 </ui:VisualElement>
 
+                <!-- Play Sub-Menu Stack (Free Practice / 2:00 TeleOp Timed Challenge / Back) -->
+                <ui:VisualElement name="MainPlaySubmenu" class="mosim-menu-stack hidden">
+                    <ui:Label text="开始游戏  Play" class="mosim-submenu-header" />
+                    <ui:Button name="BtnSubFreePractice" text="自由练习  Free Practice" class="mosim-menu-item mosim-menu-item--selected" />
+                    <ui:Button name="BtnSubTimedChallenge" text="计时挑战  2:00 TeleOp" class="mosim-menu-item" />
+                    <ui:Button name="BtnSubBack" text="返回  Back" class="mosim-menu-item" />
+                </ui:VisualElement>
+
+                <ui:Label text="v1.0 · BIOBUZZ" class="version-stamp" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- BOTTOM ROW: ROBOT TELEMETRY (LEFT) & CAMERA / CONTROLS (RIGHT) -->
-        <ui:VisualElement name="BottomRow" class="bottom-row" picking-mode="Ignore">
+        <!-- ====================================================================== -->
+        <!-- SCREEN 2: MATCH SETUP (MoSim robot showcase + Tips/Robots + Settings)  -->
+        <!-- ====================================================================== -->
+        <ui:VisualElement name="MatchSetupLayer" class="full-layer setup-layer hidden" picking-mode="Ignore">
 
-            <ui:VisualElement name="TelemetryCard" class="telemetry-card">
-                <ui:VisualElement class="telemetry-header">
-                    <ui:Label text="VESPA 19705 实时遥测" class="caption-label" />
-                    <ui:Label name="HopperCountText" text="4 / 4" class="caption-label" style="color: #F4B41A;" />
+            <!-- Left Column: Back button at top, Tips & Robots cards anchored at bottom -->
+            <ui:VisualElement class="setup-left-col" picking-mode="Ignore">
+                <ui:VisualElement class="setup-back-row" picking-mode="Ignore">
+                    <ui:Button name="BtnSetupBack" class="mosim-blue-btn setup-back-btn">
+                        <ui:VisualElement class="svg-icon icon-arrow-left" />
+                        <ui:Label text="返回  Back" class="mosim-blue-btn-label" />
+                    </ui:Button>
                 </ui:VisualElement>
 
-                <ui:VisualElement class="hopper-row">
-                    <ui:Label text="POLLEN 弹仓" class="hopper-label" />
-                    <ui:VisualElement class="hopper-slots">
-                        <ui:VisualElement name="HopperSlot0" class="hopper-slot hopper-slot--filled" />
-                        <ui:VisualElement name="HopperSlot1" class="hopper-slot hopper-slot--filled" />
-                        <ui:VisualElement name="HopperSlot2" class="hopper-slot hopper-slot--filled" />
-                        <ui:VisualElement name="HopperSlot3" class="hopper-slot hopper-slot--filled" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-
-                <ui:VisualElement class="status-chips-row">
-                    <ui:Label name="ChipDriveMode" text="无头 FIELD" class="status-chip status-chip--active" />
-                    <ui:Label name="ChipAimMode" text="自瞄 AUTO" class="status-chip status-chip--active" />
-                    <ui:Label name="ChipScoop" text="花铲 收起" class="status-chip" />
-                    <ui:Label name="ChipSlow" text="慢速" class="status-chip hidden" />
-                </ui:VisualElement>
-            </ui:VisualElement>
-
-            <ui:VisualElement name="CameraControlsCard" class="camera-controls-card">
-                <ui:VisualElement class="camera-pills-row">
-                    <ui:VisualElement class="svg-icon icon-camera" style="margin-right: 4px;" />
-                    <ui:Button name="CamRedDriver" text="红方司机" class="cam-btn cam-btn--active" />
-                    <ui:Button name="CamBroadcast" text="转播" class="cam-btn" />
-                    <ui:Button name="CamTopDown" text="俯视" class="cam-btn" />
-                    <ui:Button name="CamFollow" text="跟车" class="cam-btn" />
-                    <ui:Button name="CamFree" text="自由" class="cam-btn" />
-                </ui:VisualElement>
-                <ui:Label text="L2 吸球 · R2 发射 · ○ 花铲 · L1 吐球 · R1 慢速 · △ 坐标系 · Esc 切换模式" class="keybind-hint" />
-            </ui:VisualElement>
-
-        </ui:VisualElement>
-
-        <!-- CENTER FLOATING OVERLAYS: COUNTDOWN & +20 HIVE TIP TOAST -->
-        <ui:VisualElement class="center-overlay-layer" picking-mode="Ignore">
-            <ui:VisualElement name="HiveTipToast" class="tip-toast hidden" picking-mode="Ignore">
-                <ui:Label name="HiveTipToastText" text="+20  HIVE TIP!" class="tip-toast-text" />
-            </ui:VisualElement>
-
-            <ui:VisualElement name="CountdownBadge" class="countdown-badge hidden" picking-mode="Ignore">
-                <ui:Label text="TELEOP 计时挑战准备" class="countdown-sub" />
-                <ui:Label name="CountdownNum" text="3" class="countdown-num" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-
-        <!-- MODAL 1: MODE SELECT OVERLAY -->
-        <ui:VisualElement name="ModeSelectModal" class="modal-backdrop">
-            <ui:VisualElement class="modal-card">
-                <ui:VisualElement class="modal-header">
-                    <ui:VisualElement class="brand-block">
-                        <ui:Label text="FIRST TECH CHALLENGE · 2026-2027 BIOBUZZ" class="brand-kicker" />
-                        <ui:Label text="选择训练模式" class="modal-title" />
-                    </ui:VisualElement>
-                    <ui:Label text="TEAM 19705 · VESPA" class="robot-tag" />
-                </ui:VisualElement>
-
-                <ui:VisualElement class="mode-cards-row">
-                    <!-- Free Practice Card -->
-                    <ui:Button name="BtnFreePractice" class="mode-card mode-card-left">
-                        <ui:VisualElement class="mode-card-head">
-                            <ui:VisualElement class="mode-icon-box">
-                                <ui:VisualElement class="svg-icon-lg icon-play" />
+                <ui:VisualElement class="setup-bottom-cards">
+                    <!-- Quick Tips Panel (mirrors MoSim Tutorial strip) -->
+                    <ui:VisualElement class="mosim-card setup-tips-card">
+                        <ui:VisualElement class="mosim-card-header">
+                            <ui:Label text="操作要点  Quick Tips" class="mosim-card-title" />
+                            <ui:Label text="PS5 DualSense / 键盘" class="mosim-card-subtitle" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="mosim-header-divider" />
+                        <ui:VisualElement class="tips-grid">
+                            <ui:VisualElement class="tip-tile tip-tile-gap">
+                                <ui:Label text="L2 / Space" class="tip-tile-key" />
+                                <ui:Label text="滚轮物理吸球" class="tip-tile-head" />
+                                <ui:Label text="接触 Pollen 卷入弹仓（上限 4 颗），大球 Nectar 自动从上部通道排出" class="tip-tile-body" />
                             </ui:VisualElement>
+                            <ui:VisualElement class="tip-tile tip-tile-gap">
+                                <ui:Label text="R2 / K / Enter" class="tip-tile-key" />
+                                <ui:Label text="360° 炮台发射" class="tip-tile-head" />
+                                <ui:Label text="按住同步推动滚轮补球，自动解算弹道投向红方高位 Cell" class="tip-tile-body" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="tip-tile tip-tile-gap">
+                                <ui:Label text="○ / U  花铲" class="tip-tile-key" />
+                                <ui:Label text="顺墙铲出花粉" class="tip-tile-head" />
+                                <ui:Label text="放下花铲贴近 Flower 底部斜坡，配合 L2 完整吸清 4 颗 Pollen" class="tip-tile-body" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="tip-tile">
+                                <ui:Label text="8P 或 3P+3N" class="tip-tile-key" />
+                                <ui:Label text="Hive 翻转 +20" class="tip-tile-head" />
+                                <ui:Label text="翻转红方 Hive 实时 +20 分；2:00 结束结算 Cell +2 / Garden +1 / Park +5" class="tip-tile-body" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- Robots Panel (mirrors MoSim Robots tray) -->
+                    <ui:VisualElement class="mosim-card setup-robots-card">
+                        <ui:VisualElement class="mosim-card-header">
+                            <ui:Label text="参赛机型  Robots" class="mosim-card-title" />
+                            <ui:VisualElement class="robots-header-actions">
+                                <ui:Label text="FTC BIOBUZZ 2026-27" class="mosim-dark-pill" />
+                                <ui:Button name="BtnSetupKeybinds" text="完整键位  Keybinds" class="mosim-mini-blue-btn" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="mosim-header-divider" />
+                        <ui:VisualElement class="robot-tray-row">
+                            <ui:VisualElement class="robot-tile robot-tile--selected">
+                                <ui:Label text="19705" class="robot-tile-num" />
+                                <ui:Label text="WXYZ · VESPA" class="robot-tile-name" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="robot-spec-summary">
+                                <ui:Label text="Team 19705 WXYZ · VESPA Gen-1（红方联盟）" class="robot-spec-title" />
+                                <ui:Label text="麦轮底盘 461 RPM (2.28 m/s) · 接触式硅胶滚轮吸球 · 顺墙自动回缩花铲 · 上部 Nectar 通道 · 360° 自动瞄准炮台" class="robot-spec-desc" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Right Column: Match Settings Card (mirrors MoSim Match Settings) -->
+            <ui:VisualElement class="setup-right-col">
+                <ui:VisualElement class="mosim-card match-settings-card">
+                    <ui:Label text="比赛设置  Match Settings" class="mosim-card-title mosim-card-title--center" />
+                    <ui:VisualElement class="mosim-header-divider" />
+
+                    <ui:VisualElement class="settings-rows-list">
+                        <ui:VisualElement class="mosim-setting-row">
+                            <ui:Label text="游戏模式  Mode" class="mosim-row-label" />
+                            <ui:Button name="BtnSetupModeCycle" text="自由练习 Free" class="mosim-dropdown-btn" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="mosim-setting-row">
+                            <ui:Label text="初始视角  Camera" class="mosim-row-label" />
+                            <ui:Button name="BtnSetupCamCycle" text="红方驾驶台" class="mosim-dropdown-btn" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="mosim-setting-row">
+                            <ui:Label text="操控系  Drive" class="mosim-row-label" />
+                            <ui:Button name="BtnSetupDriveCycle" text="无头场地系" class="mosim-dropdown-btn" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="mosim-setting-row">
+                            <ui:Label text="自动瞄准  Auto-Aim" class="mosim-row-label" />
+                            <ui:Button name="BtnSetupAimToggle" class="mosim-toggle-track mosim-toggle-track--on">
+                                <ui:VisualElement name="SetupAimKnob" class="mosim-toggle-knob" />
+                            </ui:Button>
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="mosim-setting-row">
+                            <ui:Label text="驾驶台视场角  FOV" class="mosim-row-label" />
+                            <ui:VisualElement class="slider-wrap">
+                                <ui:Slider name="SliderSetupFov" low-value="45" high-value="75" value="58" class="mosim-slider" />
+                                <ui:Label name="ValSetupFov" text="58" class="slider-val-pill" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="mosim-info-box">
+                            <ui:Label name="SetupModeRuleTitle" text="自由练习模式" class="mosim-info-title" />
+                            <ui:Label name="SetupModeRuleDesc" text="无时间限制，实时统计 Hive 翻转得分，随时按 R 秒复全场，适合专项练习走位、花铲与连发节奏。" class="mosim-info-desc" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="mosim-setting-row mosim-setting-row--best">
+                            <ui:Label text="2:00 计时最佳纪录" class="mosim-row-label" />
+                            <ui:Label name="SetupBestScoreLabel" text="0 分" class="mosim-best-pill" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:Button name="BtnSetupStart" text="开始比赛  Start" class="mosim-start-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- ====================================================================== -->
+        <!-- SCREEN 3: IN-GAME BROADCAST HUD + DOCKED PAUSE / SUMMARY               -->
+        <!-- ====================================================================== -->
+        <ui:VisualElement name="InGameHudLayer" class="full-layer ingame-layer hidden" picking-mode="Ignore">
+
+            <!-- Floating Center Overlays (3-2-1 Countdown & +20 Hive Tip Toast) -->
+            <ui:VisualElement class="center-overlay-layer" picking-mode="Ignore">
+                <ui:VisualElement name="HiveTipToast" class="tip-toast hidden" picking-mode="Ignore">
+                    <ui:Label name="HiveTipToastText" text="+20  HIVE TIP!" class="tip-toast-text" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="CountdownBadge" class="countdown-badge hidden" picking-mode="Ignore">
+                    <ui:Label text="2:00 TELEOP 准备发车" class="countdown-sub" />
+                    <ui:VisualElement class="mosim-header-divider" />
+                    <ui:Label name="CountdownNum" text="3" class="countdown-num" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Bottom Broadcast Dock (Exact MoSim bottom-center scoreboard + docked Pause/Summary) -->
+            <ui:VisualElement name="BroadcastDock" class="broadcast-dock" picking-mode="Ignore">
+
+                <!-- DOCKED PAUSE MENU (1:1 mirror of MoSim Game Paused above scoreboard) -->
+                <ui:VisualElement name="PausePanel" class="docked-panel hidden">
+                    <ui:Label text="Game Paused  ·  游戏暂停" class="docked-panel-title" />
+                    <ui:VisualElement class="mosim-header-divider" />
+                    <ui:VisualElement class="pause-btn-stack">
+                        <ui:Button name="BtnPauseResume" text="继续游戏  Resume" class="pause-btn pause-btn--primary" />
+                        <ui:Button name="BtnPauseRestart" text="重新开始  Restart Match" class="pause-btn" />
+                        <ui:Button name="BtnPauseSettings" text="键位与设置  Open Settings" class="pause-btn" />
+                        <ui:Button name="BtnPauseScores" text="历史成绩  View Scores" class="pause-btn" />
+                        <ui:Button name="BtnPauseSetup" text="返回比赛设置  Return to Setup" class="pause-btn" />
+                        <ui:Button name="BtnPauseMainMenu" text="返回主菜单  Main Menu" class="pause-btn" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- DOCKED POST-MATCH SUMMARY (2:00 Timed Challenge End) -->
+                <ui:VisualElement name="SummaryPanel" class="docked-panel hidden">
+                    <ui:Label text="Match Complete  ·  2:00 手动计时挑战结束" class="docked-panel-title" />
+                    <ui:VisualElement class="mosim-header-divider" />
+
+                    <ui:VisualElement class="summary-body">
+                        <ui:VisualElement class="summary-hero-bar">
                             <ui:VisualElement>
-                                <ui:Label text="自由练习" class="mode-card-title" />
-                                <ui:Label text="FREE PRACTICE" class="mode-card-en" />
+                                <ui:Label text="官方最终得分  FINAL SCORE" class="summary-caption" />
+                                <ui:Label name="SummaryNewBest" text="NEW BEST RECORD!" class="new-best-pill hidden" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="summary-score-right">
+                                <ui:Label name="SummaryTotalScore" text="0" class="summary-total-num" />
+                                <ui:Label name="SummaryBestScore" text="历史最高 BEST: 0" class="summary-caption" />
                             </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:Label text="无倒计时限制，保留实时记分与 Hive 翻转计数。适合反复磨练麦轮走位、花铲铲球、滚轮卷球与自动瞄准手感，随时按 R 秒复全场。" class="mode-card-desc" />
-                        <ui:VisualElement class="mode-card-footer">
-                            <ui:Label text="无限时长 · 随时复位" class="mode-pill" />
-                            <ui:Label text="开始练习 →" class="mode-cta" />
-                        </ui:VisualElement>
-                    </ui:Button>
 
-                    <!-- Timed Challenge (TeleOp 2:00) Card -->
-                    <ui:Button name="BtnTimedChallenge" class="mode-card mode-card--timed mode-card-right">
-                        <ui:VisualElement class="mode-card-head">
-                            <ui:VisualElement class="mode-icon-box mode-icon-box--gold">
-                                <ui:VisualElement class="svg-icon-lg icon-timer" />
+                        <ui:VisualElement class="summary-breakdown-grid">
+                            <ui:VisualElement class="summary-row">
+                                <ui:Label text="Hive 翻转（+20 分/次）" class="summary-row-label" />
+                                <ui:Label name="SummaryHiveRow" text="0 次 · +0" class="summary-row-val summary-row-val--gold" />
                             </ui:VisualElement>
-                            <ui:VisualElement>
-                                <ui:Label text="计时挑战（手动阶段）" class="mode-card-title" />
-                                <ui:Label text="TELEOP TIMED CHALLENGE" class="mode-card-en" />
+                            <ui:VisualElement class="summary-row">
+                                <ui:Label text="高位 Cell 存球（+2 分/颗）" class="summary-row-label" />
+                                <ui:Label name="SummaryCellRow" text="0 颗 · +0" class="summary-row-val" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="summary-row">
+                                <ui:Label text="红方 Garden 存球（+1 分/颗）" class="summary-row-label" />
+                                <ui:Label name="SummaryGardenRow" text="0 颗 · +0" class="summary-row-val" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="summary-row">
+                                <ui:Label text="Loading Zone Park（+5 分）" class="summary-row-label" />
+                                <ui:Label name="SummaryParkRow" text="未停靠 · +0" class="summary-row-val" />
                             </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:Label text="严格采用 BIOBUZZ 官方 2:00 手动阶段时长（3 秒发车倒数、1:00 解锁提示、最后 30 秒 Endgame 冲刺），完整统计 Hive 翻转、Cell、Garden 与 Park 得分并记录最高分。" class="mode-card-desc" />
-                        <ui:VisualElement class="mode-card-footer">
-                            <ui:Label name="ModeBestPill" text="2:00 TELEOP · BEST 0" class="mode-pill mode-pill--gold" />
-                            <ui:Label text="开始挑战 →" class="mode-cta" style="color: #F4B41A;" />
+
+                        <ui:VisualElement class="summary-actions-row">
+                            <ui:Button name="BtnSummaryPlayAgain" text="再来一局  Play Again" class="pause-btn pause-btn--primary summary-act-btn" />
+                            <ui:Button name="BtnSummarySetup" text="比赛设置  Setup" class="pause-btn summary-act-btn" />
+                            <ui:Button name="BtnSummaryMainMenu" text="主菜单  Menu" class="pause-btn summary-act-btn-last" />
                         </ui:VisualElement>
-                    </ui:Button>
+                    </ui:VisualElement>
                 </ui:VisualElement>
 
-                <ui:VisualElement class="modal-footer-bar">
-                    <ui:Label text="PS5 DualSense / 键盘同步支持 · 左摇杆平移 · 右摇杆转向 · L2 吸球 · R2 发射 · ○ 花铲" class="footer-controls-note" />
-                    <ui:Button name="BtnResume" text="返回当前场地" class="secondary-btn hidden" />
+                <!-- FIRST / MoSim OFFICIAL BROADCAST SCOREBOARD BAR -->
+                <ui:VisualElement name="ScoreboardBar" class="scoreboard-shell">
+                    <!-- Top thin dark title bar -->
+                    <ui:VisualElement class="scoreboard-header-strip">
+                        <ui:VisualElement class="sb-brand-left">
+                            <ui:Label text="19705" class="sb-brand-red" />
+                            <ui:Label text="VESPA" class="sb-brand-blue" />
+                        </ui:VisualElement>
+                        <ui:Label name="ScoreboardTitle" text="BioBuzz Simulator · 自由练习" class="sb-center-title" />
+                        <ui:Label text="v1.0" class="sb-version-right" />
+                    </ui:VisualElement>
+
+                    <!-- Main Blue / White Clock / Red Bar -->
+                    <ui:VisualElement class="scoreboard-main-strip">
+                        <!-- Blue Wing (Left): Drive/Scoop indicator + Hopper dots + Blue Score -->
+                        <ui:VisualElement class="sb-blue-wing">
+                            <ui:VisualElement name="IndDriveScoop" class="sb-gold-badge">
+                                <ui:Label name="IndDriveScoopText" text="无头" class="sb-gold-badge-text" />
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="sb-inset-box sb-inset-box--blue">
+                                <ui:VisualElement class="sb-hopper-dots">
+                                    <ui:VisualElement name="HopperDot0" class="sb-dot sb-dot--filled" />
+                                    <ui:VisualElement name="HopperDot1" class="sb-dot sb-dot--filled" />
+                                    <ui:VisualElement name="HopperDot2" class="sb-dot sb-dot--filled" />
+                                    <ui:VisualElement name="HopperDot3" class="sb-dot sb-dot--filled" />
+                                </ui:VisualElement>
+                                <ui:Label name="HudHopperCount" text="4/4" class="sb-inset-num" />
+                            </ui:VisualElement>
+
+                            <ui:Label name="BlueScoreValue" text="0" class="sb-big-score sb-big-score--right" />
+                        </ui:VisualElement>
+
+                        <!-- Center Pure White Clock Block -->
+                        <ui:VisualElement class="sb-clock-box">
+                            <ui:VisualElement class="sb-progress-track">
+                                <ui:VisualElement name="ClockProgressFill" class="sb-progress-fill" />
+                            </ui:VisualElement>
+                            <ui:Label name="ClockText" text="2:00" class="sb-clock-text" />
+                        </ui:VisualElement>
+
+                        <!-- Red Wing (Right): Red Live Score + Hive Tip Badge + Auto-Aim indicator -->
+                        <ui:VisualElement class="sb-red-wing">
+                            <ui:Label name="RedScoreValue" text="0" class="sb-big-score sb-big-score--left" />
+
+                            <ui:VisualElement class="sb-inset-box sb-inset-box--red">
+                                <ui:Label name="HudTipCount" text="0" class="sb-inset-num sb-inset-num--tip" />
+                                <ui:VisualElement class="sb-white-icon-tile">
+                                    <ui:VisualElement class="svg-icon icon-balls-red" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+
+                            <ui:VisualElement name="IndAutoAim" class="sb-gold-badge">
+                                <ui:Label name="IndAutoAimText" text="自瞄" class="sb-gold-badge-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- Bottom white mini sub-tab directly beneath clock (mirrors MoSim 2/6 | 06) -->
+                    <ui:VisualElement class="sb-subtab-row" picking-mode="Ignore">
+                        <ui:VisualElement class="sb-subtab">
+                            <ui:Label name="SubtabStageText" text="TELEOP" class="sb-subtab-left" />
+                            <ui:Label name="SubtabEomText" text="EOM +10" class="sb-subtab-right" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+            </ui:VisualElement>
+
+            <!-- Bottom-Right Corner FPS & subtle Esc hint (mirrors MoSim FPS: 61) -->
+            <ui:VisualElement class="corner-fps-block" picking-mode="Ignore">
+                <ui:Label text="Esc 暂停 · R 复位 · 1-6 视角" class="corner-hint-text" />
+                <ui:Label name="FpsLabel" text="FPS: 60" class="corner-fps-text" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- ====================================================================== -->
+        <!-- OVERLAY 4: SETTINGS (1:1 mirror of MoSim tabbed Settings window)       -->
+        <!-- ====================================================================== -->
+        <ui:VisualElement name="SettingsOverlay" class="full-layer overlay-center hidden">
+            <ui:VisualElement class="tabbed-window">
+                <!-- Folder Tab Bar -->
+                <ui:VisualElement class="tab-bar-row">
+                    <ui:Button name="BtnSettingsBack" class="mosim-blue-btn tab-back-btn">
+                        <ui:VisualElement class="svg-icon icon-arrow-left" />
+                        <ui:Label text="返回  Back" class="mosim-blue-btn-label" />
+                    </ui:Button>
+                    <ui:Button name="TabControls" text="操控设置  Controls" class="mosim-tab-btn mosim-tab-btn--active" />
+                    <ui:Button name="TabKeybinds" text="按键说明  Keybinds" class="mosim-tab-btn" />
+                    <ui:Button name="TabDisplay" text="画面视角  Display" class="mosim-tab-btn mosim-tab-btn--last" />
+                </ui:VisualElement>
+
+                <!-- Midnight-Navy Window Body -->
+                <ui:VisualElement class="tabbed-body">
+
+                    <!-- Tab 1: Controls -->
+                    <ui:VisualElement name="PaneControls" class="tab-pane">
+                        <ui:Label text="操控与辅助  Driving &amp; Turret" class="pane-section-title" />
+                        <ui:VisualElement class="two-col-grid">
+                            <ui:VisualElement class="grid-col-left">
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="操控坐标系  Drive Mode" class="mosim-row-label" />
+                                    <ui:Button name="BtnSetDriveMode" text="无头场地系" class="mosim-dropdown-btn" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="慢速模式倍率  Slow Speed" class="mosim-row-label" />
+                                    <ui:VisualElement class="slider-wrap">
+                                        <ui:Slider name="SliderSlowSpeed" low-value="20" high-value="70" value="38" class="mosim-slider" />
+                                        <ui:Label name="ValSlowSpeed" text="38%" class="slider-val-pill" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="grid-col-right">
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="炮台自动瞄准  Auto-Aim" class="mosim-row-label" />
+                                    <ui:Button name="BtnSetAutoAim" class="mosim-toggle-track mosim-toggle-track--on">
+                                        <ui:VisualElement name="SetAimKnob" class="mosim-toggle-knob" />
+                                    </ui:Button>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="摇杆死区  Stick Deadzone" class="mosim-row-label" />
+                                    <ui:VisualElement class="slider-wrap">
+                                        <ui:Slider name="SliderDeadzone" low-value="2" high-value="25" value="8" class="mosim-slider" />
+                                        <ui:Label name="ValDeadzone" text="0.08" class="slider-val-pill" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- Tab 2: Keybinds -->
+                    <ui:VisualElement name="PaneKeybinds" class="tab-pane hidden">
+                        <ui:Label text="PS5 DualSense 手柄 &amp; 键盘对照表" class="pane-section-title" />
+                        <ui:VisualElement class="two-col-grid">
+                            <ui:VisualElement class="grid-col-left">
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="麦轮全向平移" class="mosim-row-label" />
+                                    <ui:Label text="左摇杆  /  W A S D" class="keybind-pill" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="车身旋转" class="mosim-row-label" />
+                                    <ui:Label text="右摇杆  /  Q E 或 ← →" class="keybind-pill" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="硅胶滚轮吸球" class="mosim-row-label" />
+                                    <ui:Label text="L2  /  Space" class="keybind-pill" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="发射 Pollen + 滚轮推球" class="mosim-row-label" />
+                                    <ui:Label text="R2  /  K 或 Enter" class="keybind-pill" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="放下 / 收起花铲" class="mosim-row-label" />
+                                    <ui:Label text="○ 键  /  U" class="keybind-pill" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="grid-col-right">
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="反转吐球 Outtake" class="mosim-row-label" />
+                                    <ui:Label text="L1  /  J" class="keybind-pill" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="精细慢速模式" class="mosim-row-label" />
+                                    <ui:Label text="R1  /  Left Shift" class="keybind-pill" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="切换无头 / 车头坐标系" class="mosim-row-label" />
+                                    <ui:Label text="△ 键  /  F" class="keybind-pill" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="炮台自瞄开关" class="mosim-row-label" />
+                                    <ui:Label text="□ 键  /  T" class="keybind-pill" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="视角 / 重置 / 暂停" class="mosim-row-label" />
+                                    <ui:Label text="1-6 视角 · R 重置 · Esc 暂停" class="keybind-pill" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- Tab 3: Display & Camera -->
+                    <ui:VisualElement name="PaneDisplay" class="tab-pane hidden">
+                        <ui:Label text="画面与视角  Display &amp; Camera" class="pane-section-title" />
+                        <ui:VisualElement class="two-col-grid">
+                            <ui:VisualElement class="grid-col-left">
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="默认开场视角  Camera" class="mosim-row-label" />
+                                    <ui:Button name="BtnSetDefaultCam" text="红方驾驶台" class="mosim-dropdown-btn" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="驾驶台视场角  FOV" class="mosim-row-label" />
+                                    <ui:VisualElement class="slider-wrap">
+                                        <ui:Slider name="SliderFov" low-value="45" high-value="75" value="58" class="mosim-slider" />
+                                        <ui:Label name="ValFov" text="58" class="slider-val-pill" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="grid-col-right">
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="显示右下角 FPS" class="mosim-row-label" />
+                                    <ui:Button name="BtnSetShowFps" class="mosim-toggle-track mosim-toggle-track--on">
+                                        <ui:VisualElement name="SetFpsKnob" class="mosim-toggle-knob" />
+                                    </ui:Button>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- Bottom-right Reset button (exact MoSim Settings footer) -->
+                    <ui:VisualElement class="tabbed-footer">
+                        <ui:Button name="BtnSettingsReset" class="mosim-blue-btn">
+                            <ui:Label text="恢复默认  Reset" class="mosim-blue-btn-label" />
+                            <ui:VisualElement class="svg-icon icon-reset" style="margin-left: 8px;" />
+                        </ui:Button>
+                    </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- MODAL 2: TIMED CHALLENGE SUMMARY OVERLAY -->
-        <ui:VisualElement name="SummaryModal" class="modal-backdrop hidden">
-            <ui:VisualElement class="modal-card summary-card">
-                <ui:VisualElement class="modal-header">
-                    <ui:VisualElement class="brand-block">
-                        <ui:Label text="2:00 TELEOP TIMED CHALLENGE" class="brand-kicker" />
-                        <ui:Label text="计时挑战结束" class="modal-title" />
-                    </ui:VisualElement>
-                    <ui:Label text="RED ALLIANCE" class="robot-tag" />
-                </ui:VisualElement>
-
-                <ui:VisualElement class="summary-hero">
-                    <ui:VisualElement>
-                        <ui:Label text="最终得分 / FINAL SCORE" class="caption-label" />
-                        <ui:Label name="SummaryNewBest" text="NEW BEST RECORD!" class="new-best-pill hidden" />
-                    </ui:VisualElement>
-                    <ui:VisualElement style="align-items: flex-end;">
-                        <ui:Label name="SummaryTotalScore" text="0" class="summary-total-value" />
-                        <ui:Label name="SummaryBestScore" text="历史最高 BEST: 0" class="caption-label" />
+        <!-- ====================================================================== -->
+        <!-- OVERLAY 5: SCORES / LEADERBOARD (MoSim tabbed window aesthetic)        -->
+        <!-- ====================================================================== -->
+        <ui:VisualElement name="ScoresOverlay" class="full-layer overlay-center hidden">
+            <ui:VisualElement class="tabbed-window">
+                <ui:VisualElement class="tab-bar-row">
+                    <ui:Button name="BtnScoresBack" class="mosim-blue-btn tab-back-btn">
+                        <ui:VisualElement class="svg-icon icon-arrow-left" />
+                        <ui:Label text="返回  Back" class="mosim-blue-btn-label" />
+                    </ui:Button>
+                    <ui:VisualElement class="mosim-tab-btn mosim-tab-btn--active mosim-tab-btn--single">
+                        <ui:Label text="历史成绩  2:00 TeleOp Scores" class="scores-tab-title" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
-                <ui:VisualElement class="summary-rows">
-                    <ui:VisualElement class="summary-row">
-                        <ui:Label text="Hive 翻转次数（20 分/次）" class="summary-row-label" />
-                        <ui:Label name="SummaryHiveRow" text="0 次 · 0 分" class="summary-row-val" />
+                <ui:VisualElement class="tabbed-body">
+                    <ui:VisualElement class="scores-kpi-row">
+                        <ui:VisualElement class="score-kpi-card score-kpi-gap">
+                            <ui:Label text="2:00 计时最高分  BEST SCORE" class="score-kpi-label" />
+                            <ui:Label name="ScoresBestVal" text="0" class="score-kpi-val score-kpi-val--gold" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="score-kpi-card score-kpi-gap">
+                            <ui:Label text="单局最多 Hive 翻转  MAX TIPS" class="score-kpi-label" />
+                            <ui:Label name="ScoresMaxTipsVal" text="0" class="score-kpi-val" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="score-kpi-card">
+                            <ui:Label text="已完成场次  MATCHES" class="score-kpi-label" />
+                            <ui:Label name="ScoresMatchesVal" text="0" class="score-kpi-val" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement class="summary-row">
-                        <ui:Label text="高位 Cell 存球（2 分/颗）" class="summary-row-label" />
-                        <ui:Label name="SummaryCellRow" text="0 颗 · 0 分" class="summary-row-val" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="summary-row">
-                        <ui:Label text="红方 Garden 存球（1 分/颗）" class="summary-row-label" />
-                        <ui:Label name="SummaryGardenRow" text="0 颗 · 0 分" class="summary-row-val" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="summary-row">
-                        <ui:Label text="Loading Zone 停靠 Park（5 分）" class="summary-row-label" />
-                        <ui:Label name="SummaryParkRow" text="未停靠 · 0 分" class="summary-row-val" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
 
-                <ui:VisualElement class="summary-actions">
-                    <ui:Button name="BtnPlayAgain" text="再来一局 2:00" class="primary-btn" />
-                    <ui:Button name="BtnSwitchMode" text="切换游戏模式" class="secondary-btn" />
+                    <ui:Label text="Top 5 本地最佳记录  Local Leaderboard" class="pane-section-title" />
+                    <ui:VisualElement name="ScoresTableContainer" class="scores-table-list" />
+                    <ui:Label name="ScoresEmptyNote" text="暂无 2:00 计时挑战记录。前往「开始游戏 → 计时挑战」完成一局即可自动上榜！" class="scores-empty-note" />
+
+                    <ui:VisualElement class="tabbed-footer">
+                        <ui:Button name="BtnScoresClear" text="清空记录  Clear" class="mosim-blue-btn" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

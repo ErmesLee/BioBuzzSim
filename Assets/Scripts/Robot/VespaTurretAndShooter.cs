@@ -104,6 +104,7 @@ namespace BioBuzzSim.Robot
         public int PassingNectarCount => upperChannelNectars.Count;
         public int HeldCount => pollenHopper.Count;
         public bool IsAutoAimEnabled => autoAimEnabled;
+        public void SetAutoAim(bool enabled) => autoAimEnabled = enabled;
         public bool IsIntakeActive { get; private set; }
         public bool IsOuttakeActive { get; private set; }
         public bool IsScoopDeployed => scoopDeployed;

@@ -1,11 +1,12 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using BioBuzzSim.Robot;
 
 namespace BioBuzzSim.Field
 {
     /// <summary>
     /// Multi-angle competition arena camera rig supporting Driver Station, Broadcast,
-    /// Overhead, and Free Orbit views via keys 1-5 and mouse drag/scroll.
+    /// Overhead, Free Orbit, Robot Follow, Main Menu Showcase, and Robot Setup Showcase views.
     /// </summary>
     public class ArenaCameraRig : MonoBehaviour
     {
@@ -16,17 +17,20 @@ namespace BioBuzzSim.Field
             BlueDriverStation = 2,
             TopDown = 3,
             FreeOrbit = 4,
-            RobotFollow = 5
+            RobotFollow = 5,
+            MainMenuShowcase = 6,
+            RobotShowcase = 7
         }
 
         [Header("Current Mode")]
-        [SerializeField] private CameraPreset activePreset = CameraPreset.RedDriverStation;
+        [SerializeField] private CameraPreset activePreset = CameraPreset.MainMenuShowcase;
         [SerializeField] private Transform followTarget;
 
         [Header("Transition")]
         [SerializeField] private float positionSmoothTime = 0.25f;
         [SerializeField] private float rotationLerpSpeed = 8f;
         [SerializeField] private float fovLerpSpeed = 8f;
+        [SerializeField] private float driverStationFov = 58f;
 
         [Header("Free Orbit Settings")]
         [SerializeField] private Vector3 orbitTarget = new Vector3(0f, 0.55f, 0f);
@@ -54,7 +58,18 @@ namespace BioBuzzSim.Field
         private static readonly Vector3 TopDownPos = new Vector3(0f, 5.85f, -0.02f);
         private static readonly Vector3 TopDownLook = new Vector3(0f, 0f, 0f);
 
+        // Sweeping elevated gymnasium corner view matching MoSim's live main menu showcase
+        private static readonly Vector3 MainMenuPos = new Vector3(-3.55f, 2.86f, -4.42f);
+        private static readonly Vector3 MainMenuLook = new Vector3(0.14f, 0.30f, 0.08f);
+
         public CameraPreset ActivePreset => activePreset;
+        public bool InputLocked { get; set; }
+
+        public float DriverStationFov
+        {
+            get => driverStationFov;
+            set => driverStationFov = Mathf.Clamp(value, 45f, 75f);
+        }
 
         public void SetPreset(CameraPreset preset)
         {
@@ -64,20 +79,25 @@ namespace BioBuzzSim.Field
         private void Awake()
         {
             cachedCamera = GetComponent<Camera>();
+            ResolveFollowTarget();
         }
 
         private void Start()
         {
+            ResolveFollowTarget();
             SnapToPreset(activePreset);
         }
 
         private void Update()
         {
-            HandleKeyboardShortcuts();
-
-            if (activePreset == CameraPreset.FreeOrbit)
+            if (!InputLocked)
             {
-                HandleFreeOrbitInput();
+                HandleKeyboardShortcuts();
+
+                if (activePreset == CameraPreset.FreeOrbit)
+                {
+                    HandleFreeOrbitInput();
+                }
             }
 
             GetTargetPose(activePreset, out Vector3 targetPos, out Quaternion targetRot, out float targetFov);
@@ -96,6 +116,7 @@ namespace BioBuzzSim.Field
             {
                 cachedCamera = GetComponent<Camera>();
             }
+            ResolveFollowTarget();
             GetTargetPose(preset, out Vector3 pos, out Quaternion rot, out float fov);
             transform.position = pos;
             transform.rotation = rot;
@@ -104,6 +125,16 @@ namespace BioBuzzSim.Field
                 cachedCamera.fieldOfView = fov;
             }
             positionVelocity = Vector3.zero;
+        }
+
+        private void ResolveFollowTarget()
+        {
+            if (followTarget != null) return;
+            VespaDrivetrainController drive = FindAnyObjectByType<VespaDrivetrainController>();
+            if (drive != null)
+            {
+                followTarget = drive.transform;
+            }
         }
 
         private void HandleKeyboardShortcuts()
@@ -166,16 +197,48 @@ namespace BioBuzzSim.Field
         {
             switch (preset)
             {
+                case CameraPreset.MainMenuShowcase:
+                {
+                    float sway = Mathf.Sin(Time.unscaledTime * 0.22f);
+                    float lift = Mathf.Cos(Time.unscaledTime * 0.16f);
+                    position = MainMenuPos + new Vector3(sway * 0.24f, lift * 0.08f, -sway * 0.16f);
+                    rotation = Quaternion.LookRotation(MainMenuLook - position, Vector3.up);
+                    fov = 44f;
+                    break;
+                }
+
+                case CameraPreset.RobotShowcase:
+                {
+                    ResolveFollowTarget();
+                    if (followTarget != null)
+                    {
+                        Vector3 anchor = followTarget.position;
+                        // Position camera at a heroic 3/4 angle so the entire VESPA 19705 robot
+                        // sits completely unobstructed above the Quick Tips card and beside Match Settings.
+                        position = anchor + new Vector3(1.12f, 0.78f, -1.20f);
+                        Vector3 lookPoint = anchor + new Vector3(0.26f, -0.06f, -0.14f);
+                        rotation = Quaternion.LookRotation(lookPoint - position, Vector3.up);
+                        fov = 40f;
+                    }
+                    else
+                    {
+                        position = BroadcastPos;
+                        rotation = Quaternion.LookRotation(BroadcastLook - BroadcastPos, Vector3.up);
+                        fov = 42f;
+                    }
+                    break;
+                }
+
                 case CameraPreset.RedDriverStation:
                     position = RedDriverPos;
                     rotation = Quaternion.LookRotation(RedDriverLook - RedDriverPos, Vector3.up);
-                    fov = 58f;
+                    fov = driverStationFov;
                     break;
 
                 case CameraPreset.BlueDriverStation:
                     position = BlueDriverPos;
                     rotation = Quaternion.LookRotation(BlueDriverLook - BlueDriverPos, Vector3.up);
-                    fov = 58f;
+                    fov = driverStationFov;
                     break;
 
                 case CameraPreset.TopDown:
@@ -192,6 +255,7 @@ namespace BioBuzzSim.Field
                     break;
 
                 case CameraPreset.RobotFollow:
+                    ResolveFollowTarget();
                     if (followTarget != null)
                     {
                         position = followTarget.position - followTarget.forward * 1.45f + Vector3.up * 0.92f;
@@ -202,7 +266,7 @@ namespace BioBuzzSim.Field
                     {
                         position = RedDriverPos;
                         rotation = Quaternion.LookRotation(RedDriverLook - RedDriverPos, Vector3.up);
-                        fov = 58f;
+                        fov = driverStationFov;
                     }
                     break;
 

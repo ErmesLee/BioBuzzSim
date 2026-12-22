@@ -7,8 +7,8 @@ using BioBuzzSim.Robot;
 namespace BioBuzzSim.Game
 {
     /// <summary>
-    /// Manages BIOBUZZ simulator game modes (Free Practice & Official 2:00 TeleOp Timed Challenge),
-    /// match lifecycle, robot input gating, live official Red Alliance scoring, and local best-score records.
+    /// Manages FTC BIOBUZZ simulator lifecycle, game modes (Free Practice & Official 2:00 TeleOp Timed Challenge),
+    /// MoSim-inspired screen phases, live official scoring, settings persistence, and local score history.
     /// </summary>
     public class BioBuzzMatchManager : MonoBehaviour
     {
@@ -20,10 +20,12 @@ namespace BioBuzzSim.Game
 
         public enum MatchPhase
         {
-            ModeSelect = 0,
-            Countdown = 1,
-            Playing = 2,
-            Finished = 3
+            MainMenu = 0,
+            MatchSetup = 1,
+            Countdown = 2,
+            Playing = 3,
+            Paused = 4,
+            Finished = 5
         }
 
         public enum TeleOpStage
@@ -35,7 +37,22 @@ namespace BioBuzzSim.Game
             TimeUp = 4
         }
 
+        public struct ScoreRecord
+        {
+            public int FinalScore;
+            public int HiveTips;
+            public int EndOfMatchBonus;
+            public string Timestamp;
+        }
+
         private const string BestScorePrefsKey = "BioBuzzSim_BestTeleOpScore";
+        private const string BestTipsPrefsKey = "BioBuzzSim_BestHiveTips";
+        private const string MatchesCountPrefsKey = "BioBuzzSim_MatchesCompleted";
+        private const string HistoryPrefsKey = "BioBuzzSim_ScoreHistoryV1";
+        private const string ShowFpsPrefsKey = "BioBuzzSim_ShowFps";
+        private const string CameraFovPrefsKey = "BioBuzzSim_DriverFov";
+        private const string PreferredCamPrefsKey = "BioBuzzSim_PreferredCam";
+
         private const float HalfField = 1.8288f; // 6 ft
         private const float TileSize = 0.6096f;  // 24 in
 
@@ -48,6 +65,7 @@ namespace BioBuzzSim.Game
         [SerializeField] private VespaDrivetrainController robotDrive;
         [SerializeField] private VespaTurretAndShooter robotShooter;
         [SerializeField] private HivePivotBalancer redHive;
+        [SerializeField] private HivePivotBalancer blueHive;
         [SerializeField] private ArenaCameraRig cameraRig;
 
         [Header("Optional Sound Hooks")]
@@ -60,36 +78,50 @@ namespace BioBuzzSim.Game
         [SerializeField] private AudioClip matchEndSfx;
 
         private readonly List<Rigidbody> scoringBalls = new List<Rigidbody>();
+        private readonly List<ScoreRecord> scoreHistory = new List<ScoreRecord>();
 
         private float countdownRemaining;
         private int lastCountdownWhole;
         private float elapsedMatchTime;
         private float remainingMatchTime;
-        private int lastKnownTipCount;
+        private int lastKnownRedTipCount;
         private bool endgameAlertFired;
         private float nextScoreEvalTime;
 
         public GameMode CurrentMode { get; private set; } = GameMode.FreePractice;
-        public MatchPhase CurrentPhase { get; private set; } = MatchPhase.ModeSelect;
+        public MatchPhase CurrentPhase { get; private set; } = MatchPhase.MainMenu;
+        public ArenaCameraRig.CameraPreset PreferredCameraPreset { get; private set; } = ArenaCameraRig.CameraPreset.RedDriverStation;
+        public bool ShowFps { get; private set; } = true;
 
         public float ElapsedSeconds => elapsedMatchTime;
         public float RemainingSeconds => remainingMatchTime;
         public float CountdownRemaining => countdownRemaining;
         public float TeleOpDuration => teleOpDurationSeconds;
 
-        // Live BIOBUZZ official Red Alliance score breakdown
+        // Live official BIOBUZZ scoring:
+        // During active play, LiveScore reflects instant Hive Tip points (+20 each, starting cleanly at 0).
+        // End-of-match pieces (Cell +2, Garden +1, Park +5) are tracked live as EndOfMatchBonus and
+        // added into TotalScore at 0:00 (matching official FTC BIOBUZZ scoring rules).
         public int HiveTipCount { get; private set; }
         public int HiveTipPoints => HiveTipCount * 20;
+        public int BlueHiveTipCount { get; private set; }
+        public int BlueLiveScore => BlueHiveTipCount * 20;
         public int RaisedCellBallCount { get; private set; }
         public int RaisedCellPoints => RaisedCellBallCount * 2;
         public int RedGardenBallCount { get; private set; }
         public int RedGardenPoints => RedGardenBallCount;
         public bool IsRobotParked { get; private set; }
         public int ParkPoints => IsRobotParked ? 5 : 0;
-        public int TotalScore => HiveTipPoints + RaisedCellPoints + RedGardenPoints + ParkPoints;
+
+        public int LiveScore => HiveTipPoints;
+        public int EndOfMatchBonus => RaisedCellPoints + RedGardenPoints + ParkPoints;
+        public int TotalScore => LiveScore + EndOfMatchBonus;
 
         public int BestTimedScore { get; private set; }
+        public int BestHiveTips { get; private set; }
+        public int MatchesCompleted { get; private set; }
         public bool IsNewBestScore { get; private set; }
+        public IReadOnlyList<ScoreRecord> ScoreHistory => scoreHistory;
 
         public VespaDrivetrainController RobotDrive => robotDrive;
         public VespaTurretAndShooter RobotShooter => robotShooter;
@@ -114,14 +146,15 @@ namespace BioBuzzSim.Game
 
         private void Awake()
         {
-            BestTimedScore = PlayerPrefs.GetInt(BestScorePrefsKey, 0);
+            LoadPreferences();
             ResolveSceneReferences();
         }
 
         private void Start()
         {
             CacheScoringBalls();
-            ShowModeSelect();
+            ApplySavedCameraSettings();
+            ShowMainMenu(snapCamera: true);
         }
 
         private void Update()
@@ -174,32 +207,64 @@ namespace BioBuzzSim.Game
             }
         }
 
-        public void ShowModeSelect()
+        public void ShowMainMenu(bool snapCamera = false)
         {
-            PlayUiClick();
-            CurrentPhase = MatchPhase.ModeSelect;
-            SetRobotInputLocked(true);
+            if (!snapCamera) PlayUiClick();
+            CurrentPhase = MatchPhase.MainMenu;
+            SetGameplayInputLocked(true);
+
+            if (cameraRig != null)
+            {
+                if (snapCamera) cameraRig.SnapToPreset(ArenaCameraRig.CameraPreset.MainMenuShowcase);
+                else cameraRig.SetPreset(ArenaCameraRig.CameraPreset.MainMenuShowcase);
+            }
+
             OnPhaseChanged?.Invoke(CurrentPhase);
         }
 
-        public void ResumeFromMenu()
+        public void ShowMatchSetup(GameMode? mode = null)
         {
             PlayUiClick();
-            if (CurrentMode == GameMode.TimedChallenge && remainingMatchTime <= 0f)
+            if (mode.HasValue)
+            {
+                CurrentMode = mode.Value;
+            }
+
+            ResetMatchStateAndField(applyDriverCamera: false);
+            CurrentPhase = MatchPhase.MatchSetup;
+            SetGameplayInputLocked(true);
+
+            if (cameraRig != null)
+            {
+                cameraRig.SetPreset(ArenaCameraRig.CameraPreset.RobotShowcase);
+            }
+
+            OnPhaseChanged?.Invoke(CurrentPhase);
+        }
+
+        public void SetSelectedMode(GameMode mode)
+        {
+            PlayUiClick();
+            CurrentMode = mode;
+        }
+
+        public void StartSelectedMatch()
+        {
+            if (CurrentMode == GameMode.TimedChallenge)
             {
                 StartTimedChallenge();
-                return;
             }
-            CurrentPhase = MatchPhase.Playing;
-            SetRobotInputLocked(false);
-            OnPhaseChanged?.Invoke(CurrentPhase);
+            else
+            {
+                StartFreePractice();
+            }
         }
 
         public void StartFreePractice()
         {
             PlayUiClick();
             CurrentMode = GameMode.FreePractice;
-            ResetMatchStateAndField();
+            ResetMatchStateAndField(applyDriverCamera: true);
             BeginActivePlay();
         }
 
@@ -207,12 +272,41 @@ namespace BioBuzzSim.Game
         {
             PlayUiClick();
             CurrentMode = GameMode.TimedChallenge;
-            ResetMatchStateAndField();
+            ResetMatchStateAndField(applyDriverCamera: true);
 
             CurrentPhase = MatchPhase.Countdown;
             countdownRemaining = countdownSeconds;
             lastCountdownWhole = Mathf.CeilToInt(countdownSeconds) + 1;
-            SetRobotInputLocked(true);
+            SetGameplayInputLocked(true);
+            OnPhaseChanged?.Invoke(CurrentPhase);
+        }
+
+        public void PauseMatch()
+        {
+            if (CurrentPhase != MatchPhase.Playing && CurrentPhase != MatchPhase.Countdown)
+            {
+                return;
+            }
+            PlayUiClick();
+            CurrentPhase = MatchPhase.Paused;
+            SetGameplayInputLocked(true);
+            OnPhaseChanged?.Invoke(CurrentPhase);
+        }
+
+        public void ResumeMatch()
+        {
+            if (CurrentPhase != MatchPhase.Paused)
+            {
+                return;
+            }
+            PlayUiClick();
+            if (CurrentMode == GameMode.TimedChallenge && remainingMatchTime <= 0f)
+            {
+                StartTimedChallenge();
+                return;
+            }
+            CurrentPhase = MatchPhase.Playing;
+            SetGameplayInputLocked(false);
             OnPhaseChanged?.Invoke(CurrentPhase);
         }
 
@@ -236,8 +330,86 @@ namespace BioBuzzSim.Game
                 StartTimedChallenge();
                 return;
             }
-            ResetMatchStateAndField();
+            ResetMatchStateAndField(applyDriverCamera: false);
             EvaluateLiveScore();
+        }
+
+        public void SetPreferredCameraPreset(ArenaCameraRig.CameraPreset preset)
+        {
+            PlayUiClick();
+            PreferredCameraPreset = preset;
+            PlayerPrefs.SetInt(PreferredCamPrefsKey, (int)preset);
+            PlayerPrefs.Save();
+
+            if (CurrentPhase == MatchPhase.Playing && cameraRig != null)
+            {
+                cameraRig.SetPreset(preset);
+            }
+        }
+
+        public void SetDriverStationFov(float fov)
+        {
+            float clamped = Mathf.Clamp(fov, 45f, 75f);
+            if (cameraRig != null)
+            {
+                cameraRig.DriverStationFov = clamped;
+            }
+            PlayerPrefs.SetFloat(CameraFovPrefsKey, clamped);
+            PlayerPrefs.Save();
+        }
+
+        public void SetShowFps(bool enabled)
+        {
+            ShowFps = enabled;
+            PlayerPrefs.SetInt(ShowFpsPrefsKey, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        public void ResetSettingsToDefaults()
+        {
+            PlayUiClick();
+            PreferredCameraPreset = ArenaCameraRig.CameraPreset.RedDriverStation;
+            ShowFps = true;
+            if (cameraRig != null) cameraRig.DriverStationFov = 58f;
+            if (robotDrive != null)
+            {
+                robotDrive.SetFieldCentric(true);
+                robotDrive.SlowModeMultiplier = 0.38f;
+                robotDrive.StickDeadzone = 0.08f;
+            }
+            if (robotShooter != null)
+            {
+                robotShooter.SetAutoAim(true);
+            }
+
+            PlayerPrefs.SetInt(PreferredCamPrefsKey, (int)PreferredCameraPreset);
+            PlayerPrefs.SetFloat(CameraFovPrefsKey, 58f);
+            PlayerPrefs.SetInt(ShowFpsPrefsKey, 1);
+            PlayerPrefs.Save();
+        }
+
+        public void ClearScoreHistory()
+        {
+            PlayUiClick();
+            BestTimedScore = 0;
+            BestHiveTips = 0;
+            MatchesCompleted = 0;
+            scoreHistory.Clear();
+            PlayerPrefs.DeleteKey(BestScorePrefsKey);
+            PlayerPrefs.DeleteKey(BestTipsPrefsKey);
+            PlayerPrefs.DeleteKey(MatchesCountPrefsKey);
+            PlayerPrefs.DeleteKey(HistoryPrefsKey);
+            PlayerPrefs.Save();
+        }
+
+        public void QuitApplication()
+        {
+            PlayUiClick();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         public void PlayUiClick()
@@ -254,58 +426,61 @@ namespace BioBuzzSim.Game
             }
         }
 
-        /// <summary>
-        /// Helper allowing clean state inspection or instant summary preview in tests.
-        /// </summary>
-        public void SetStateForReview(GameMode mode, MatchPhase phase, float remainingSec, int simulatedTips)
-        {
-            CurrentMode = mode;
-            CurrentPhase = phase;
-            remainingMatchTime = Mathf.Clamp(remainingSec, 0f, teleOpDurationSeconds);
-            elapsedMatchTime = teleOpDurationSeconds - remainingMatchTime;
-            HiveTipCount = Mathf.Max(0, simulatedTips);
-            lastKnownTipCount = HiveTipCount;
-            EvaluateLiveScore();
-            if (simulatedTips > HiveTipCount) HiveTipCount = simulatedTips;
-            SetRobotInputLocked(phase != MatchPhase.Playing);
-            OnPhaseChanged?.Invoke(CurrentPhase);
-        }
-
         private void BeginActivePlay()
         {
             CurrentPhase = MatchPhase.Playing;
-            SetRobotInputLocked(false);
+            SetGameplayInputLocked(false);
             PlaySfx(matchStartSfx);
             EvaluateLiveScore();
             OnPhaseChanged?.Invoke(CurrentPhase);
         }
 
-        private void FinishTimedMatch()
+        public void FinishTimedMatch()
         {
             EvaluateLiveScore();
             CurrentPhase = MatchPhase.Finished;
             remainingMatchTime = 0f;
-            SetRobotInputLocked(true);
+            SetGameplayInputLocked(true);
 
-            IsNewBestScore = TotalScore > BestTimedScore;
+            int finalScore = TotalScore;
+            IsNewBestScore = finalScore > BestTimedScore;
             if (IsNewBestScore)
             {
-                BestTimedScore = TotalScore;
+                BestTimedScore = finalScore;
                 PlayerPrefs.SetInt(BestScorePrefsKey, BestTimedScore);
-                PlayerPrefs.Save();
             }
+
+            if (HiveTipCount > BestHiveTips)
+            {
+                BestHiveTips = HiveTipCount;
+                PlayerPrefs.SetInt(BestTipsPrefsKey, BestHiveTips);
+            }
+
+            MatchesCompleted++;
+            PlayerPrefs.SetInt(MatchesCountPrefsKey, MatchesCompleted);
+
+            RecordScoreEntry(new ScoreRecord
+            {
+                FinalScore = finalScore,
+                HiveTips = HiveTipCount,
+                EndOfMatchBonus = EndOfMatchBonus,
+                Timestamp = DateTime.Now.ToString("MM-dd HH:mm")
+            });
+
+            PlayerPrefs.Save();
 
             PlaySfx(matchEndSfx);
             OnPhaseChanged?.Invoke(CurrentPhase);
             OnMatchFinished?.Invoke();
         }
 
-        private void ResetMatchStateAndField()
+        private void ResetMatchStateAndField(bool applyDriverCamera)
         {
             elapsedMatchTime = 0f;
             remainingMatchTime = teleOpDurationSeconds;
             HiveTipCount = 0;
-            lastKnownTipCount = 0;
+            BlueHiveTipCount = 0;
+            lastKnownRedTipCount = 0;
             RaisedCellBallCount = 0;
             RedGardenBallCount = 0;
             IsRobotParked = false;
@@ -317,20 +492,20 @@ namespace BioBuzzSim.Game
                 fieldResetController.ResetField();
             }
 
-            if (cameraRig != null)
+            if (applyDriverCamera && cameraRig != null)
             {
-                cameraRig.SetPreset(ArenaCameraRig.CameraPreset.RedDriverStation);
+                cameraRig.SetPreset(PreferredCameraPreset);
             }
         }
 
         private void EvaluateLiveScore()
         {
-            // 1. Red Hive Tips (20 pts each) + Raised Cell balls (2 pts each)
+            // 1. Red Hive Tips (+20 pts each) + Raised Cell balls (+2 pts each end-of-match)
             if (redHive != null)
             {
-                if (redHive.TipCount > lastKnownTipCount)
+                if (redHive.TipCount > lastKnownRedTipCount)
                 {
-                    lastKnownTipCount = redHive.TipCount;
+                    lastKnownRedTipCount = redHive.TipCount;
                     HiveTipCount = redHive.TipCount;
                     PlaySfx(hiveTipSfx);
                     OnHiveTipScored?.Invoke(HiveTipCount);
@@ -343,7 +518,12 @@ namespace BioBuzzSim.Game
                 RaisedCellBallCount = redHive.RaisedBallCount;
             }
 
-            // 2. Red Garden (Tile A1: x in [-1.8288, -1.2192], z in [-1.8288, -1.2192]) = 1 pt per ball
+            if (blueHive != null)
+            {
+                BlueHiveTipCount = blueHive.TipCount;
+            }
+
+            // 2. Red Garden (Tile A1: x in [-1.8288, -1.2192], z in [-1.8288, -1.2192]) = +1 pt/ball end-of-match
             float gardenMinX = -HalfField;
             float gardenMaxX = -HalfField + TileSize;
             float gardenMinZ = -HalfField;
@@ -364,23 +544,24 @@ namespace BioBuzzSim.Game
             }
             RedGardenBallCount = gardenCount;
 
-            // 3. Red Loading Zone Park (Tile A5: x in [-1.8288, -1.2192], z in [+0.6096, +1.2192]) = 5 pts (partial overlap counts!)
+            // 3. Red Loading Zone Park (Tile A5: x in [-1.8288, -1.2192], z in [+0.6096, +1.2192]) = +5 pts end-of-match
             if (robotDrive != null)
             {
                 Vector3 rp = robotDrive.transform.position;
-                float pad = 0.18f; // Partial overlap with 35x43 cm chassis counts as Parked
+                float pad = 0.18f;
                 float loadMinX = -HalfField - pad;
                 float loadMaxX = -HalfField + TileSize + pad;
-                float loadMinZ = -HalfField + TileSize * 4f - pad; // Tile row 5 (0-indexed 4)
+                float loadMinZ = -HalfField + TileSize * 4f - pad;
                 float loadMaxZ = -HalfField + TileSize * 5f + pad;
                 IsRobotParked = rp.x >= loadMinX && rp.x <= loadMaxX && rp.z >= loadMinZ && rp.z <= loadMaxZ;
             }
         }
 
-        private void SetRobotInputLocked(bool locked)
+        private void SetGameplayInputLocked(bool locked)
         {
             if (robotDrive != null) robotDrive.InputLocked = locked;
             if (robotShooter != null) robotShooter.InputLocked = locked;
+            if (cameraRig != null) cameraRig.InputLocked = locked;
         }
 
         private void ResolveSceneReferences()
@@ -390,17 +571,11 @@ namespace BioBuzzSim.Game
             if (!robotShooter) robotShooter = FindAnyObjectByType<VespaTurretAndShooter>();
             if (!cameraRig) cameraRig = FindAnyObjectByType<ArenaCameraRig>();
 
-            if (!redHive)
+            HivePivotBalancer[] hives = FindObjectsByType<HivePivotBalancer>();
+            for (int i = 0; i < hives.Length; i++)
             {
-                HivePivotBalancer[] hives = FindObjectsByType<HivePivotBalancer>();
-                for (int i = 0; i < hives.Length; i++)
-                {
-                    if (hives[i].IsRedAlliance)
-                    {
-                        redHive = hives[i];
-                        break;
-                    }
-                }
+                if (hives[i].IsRedAlliance && !redHive) redHive = hives[i];
+                else if (!hives[i].IsRedAlliance && !blueHive) blueHive = hives[i];
             }
         }
 
@@ -416,6 +591,71 @@ namespace BioBuzzSim.Game
                     scoringBalls.Add(all[i]);
                 }
             }
+        }
+
+        private void LoadPreferences()
+        {
+            BestTimedScore = PlayerPrefs.GetInt(BestScorePrefsKey, 0);
+            BestHiveTips = PlayerPrefs.GetInt(BestTipsPrefsKey, 0);
+            MatchesCompleted = PlayerPrefs.GetInt(MatchesCountPrefsKey, 0);
+            ShowFps = PlayerPrefs.GetInt(ShowFpsPrefsKey, 1) != 0;
+
+            int savedCam = PlayerPrefs.GetInt(PreferredCamPrefsKey, (int)ArenaCameraRig.CameraPreset.RedDriverStation);
+            if (savedCam >= 0 && savedCam <= (int)ArenaCameraRig.CameraPreset.RobotFollow)
+            {
+                PreferredCameraPreset = (ArenaCameraRig.CameraPreset)savedCam;
+            }
+
+            scoreHistory.Clear();
+            string raw = PlayerPrefs.GetString(HistoryPrefsKey, string.Empty);
+            if (!string.IsNullOrEmpty(raw))
+            {
+                string[] entries = raw.Split(';');
+                for (int i = 0; i < entries.Length; i++)
+                {
+                    string[] parts = entries[i].Split('|');
+                    if (parts.Length == 4 &&
+                        int.TryParse(parts[0], out int score) &&
+                        int.TryParse(parts[1], out int tips) &&
+                        int.TryParse(parts[2], out int eom))
+                    {
+                        scoreHistory.Add(new ScoreRecord
+                        {
+                            FinalScore = score,
+                            HiveTips = tips,
+                            EndOfMatchBonus = eom,
+                            Timestamp = parts[3]
+                        });
+                    }
+                }
+            }
+        }
+
+        private void ApplySavedCameraSettings()
+        {
+            if (cameraRig != null)
+            {
+                float savedFov = PlayerPrefs.GetFloat(CameraFovPrefsKey, 58f);
+                cameraRig.DriverStationFov = savedFov;
+            }
+        }
+
+        private void RecordScoreEntry(ScoreRecord record)
+        {
+            scoreHistory.Add(record);
+            scoreHistory.Sort((a, b) => b.FinalScore.CompareTo(a.FinalScore));
+            if (scoreHistory.Count > 5)
+            {
+                scoreHistory.RemoveRange(5, scoreHistory.Count - 5);
+            }
+
+            string[] serialized = new string[scoreHistory.Count];
+            for (int i = 0; i < scoreHistory.Count; i++)
+            {
+                ScoreRecord r = scoreHistory[i];
+                serialized[i] = $"{r.FinalScore}|{r.HiveTips}|{r.EndOfMatchBonus}|{r.Timestamp}";
+            }
+            PlayerPrefs.SetString(HistoryPrefsKey, string.Join(";", serialized));
         }
 
         private void PlaySfx(AudioClip clip)

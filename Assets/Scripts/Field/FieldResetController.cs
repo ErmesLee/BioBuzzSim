@@ -33,7 +33,18 @@ namespace BioBuzzSim.Field
             Keyboard kb = Keyboard.current;
             if (kb != null && kb.rKey.wasPressedThisFrame)
             {
-                ResetField();
+                var mgr = FindAnyObjectByType<BioBuzzSim.Game.BioBuzzMatchManager>();
+                if (mgr != null)
+                {
+                    if (mgr.CurrentPhase == BioBuzzSim.Game.BioBuzzMatchManager.MatchPhase.Playing)
+                    {
+                        mgr.ResetFieldInPlace();
+                    }
+                }
+                else
+                {
+                    ResetField();
+                }
             }
         }
 

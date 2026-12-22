@@ -37,6 +37,23 @@ namespace BioBuzzSim.Robot
         public Vector3 HorizontalVelocity => currentHorizontalVel;
         public bool InputLocked { get; set; }
 
+        public float SlowModeMultiplier
+        {
+            get => slowModeMultiplier;
+            set => slowModeMultiplier = Mathf.Clamp(value, 0.20f, 0.70f);
+        }
+
+        public float StickDeadzone
+        {
+            get => stickDeadzone;
+            set => stickDeadzone = Mathf.Clamp(value, 0.02f, 0.25f);
+        }
+
+        public void SetFieldCentric(bool enabled)
+        {
+            fieldCentric = enabled;
+        }
+
         private void Awake()
         {
             rb = GetComponent<Rigidbody>();
