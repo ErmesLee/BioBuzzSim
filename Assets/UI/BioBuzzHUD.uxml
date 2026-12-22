@@ -48,7 +48,7 @@
                     <ui:Button name="BtnSubBack" text="返回  Back" class="mosim-menu-item" />
                 </ui:VisualElement>
 
-                <ui:Label text="v1.0 · BIOBUZZ" class="version-stamp" picking-mode="Ignore" />
+                <ui:Label text="v0.1 Beta · BIOBUZZ" class="version-stamp" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -263,7 +263,7 @@
                             <ui:Label text="VESPA" class="sb-brand-blue" />
                         </ui:VisualElement>
                         <ui:Label name="ScoreboardTitle" text="BioBuzz Simulator · 自由练习" class="sb-center-title" />
-                        <ui:Label text="v1.0" class="sb-version-right" />
+                        <ui:Label text="v0.1" class="sb-version-right" />
                     </ui:VisualElement>
 
                     <!-- Main Blue / White Clock / Red Bar -->
