@@ -27,6 +27,8 @@ namespace BioBuzzSim.Robot
         [Header("Articulated CAD Transforms")]
         [SerializeField] private Transform turret360Transform;
         [SerializeField] private Transform flowerScoopTransform;
+        [SerializeField] private Transform scoopServoHornTransform;
+        [SerializeField] private Transform scoopLinkageRodTransform;
         [SerializeField] private Transform intakeRollerTransform;
         [SerializeField] private Transform intakeZoneOrigin;
         [SerializeField] private Transform launchMuzzle;
@@ -100,6 +102,22 @@ namespace BioBuzzSim.Robot
         // Exact CAD fallback axle position if intakeRollerTransform is unset (Unity local meters)
         private static readonly Vector3 DefaultRollerLocalPos = new Vector3(0f, 0.0965f, 0.1678f);
 
+        // Exact 4-bar linkage geometry measured directly from Team 19705 VESPA CAD (Unity local YZ plane):
+        //   O_servo : Servo output spline center (DDJ-STDLOW-GEAR6)
+        //   P_A0    : Horn-to-coupler pin at scoopAngle = 0 deg (32 mm 1900 Series Servo Arm)
+        //   P_B0    : Coupler-to-scoop-arm pin at scoopAngle = 0 deg (Part 54 -> Part 50)
+        //   O_scoop : FlowerScoop hinge shaft center (Part 61)
+        private static readonly Vector2 LinkageOServoYZ = new Vector2(0.11848f, 0.05376f);
+        private static readonly Vector2 LinkagePA0YZ = new Vector2(0.14740f, 0.03750f);
+        private static readonly Vector2 LinkagePB0YZ = new Vector2(0.11800f, 0.12950f);
+        private static readonly Vector2 LinkageOScoopYZ = new Vector2(0.08780f, 0.13775f);
+        private static readonly float LinkageLHorn = Vector2.Distance(LinkageOServoYZ, LinkagePA0YZ);
+        private static readonly float LinkageLRod = Vector2.Distance(LinkagePA0YZ, LinkagePB0YZ);
+        private static readonly float LinkageHornPhi0Deg = Mathf.Atan2(LinkagePA0YZ.y - LinkageOServoYZ.y, LinkagePA0YZ.x - LinkageOServoYZ.x) * Mathf.Rad2Deg;
+        private static readonly float LinkageRodPhi0Deg = Mathf.Atan2(LinkagePB0YZ.y - LinkagePA0YZ.y, LinkagePB0YZ.x - LinkagePA0YZ.x) * Mathf.Rad2Deg;
+        private float linkageRodLocalX = -0.16898f;
+        private readonly Collider[] scoopOverlapBuffer = new Collider[24];
+
         public int HeldPollenCount => pollenHopper.Count;
         public int PassingNectarCount => upperChannelNectars.Count;
         public int HeldCount => pollenHopper.Count;
@@ -114,7 +132,31 @@ namespace BioBuzzSim.Robot
         private void Awake()
         {
             chassisRb = GetComponent<Rigidbody>();
+            ResolveArticulatedLinkageTransforms();
             SetupTrajectoryLine();
+        }
+
+        private void ResolveArticulatedLinkageTransforms()
+        {
+            if (scoopServoHornTransform == null || scoopLinkageRodTransform == null)
+            {
+                Transform[] children = GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < children.Length; i++)
+                {
+                    if (scoopServoHornTransform == null && children[i].name == "ScoopServoHorn")
+                    {
+                        scoopServoHornTransform = children[i];
+                    }
+                    else if (scoopLinkageRodTransform == null && children[i].name == "ScoopLinkageRod")
+                    {
+                        scoopLinkageRodTransform = children[i];
+                    }
+                }
+            }
+            if (scoopLinkageRodTransform != null)
+            {
+                linkageRodLocalX = scoopLinkageRodTransform.localPosition.x;
+            }
         }
 
         private void Start()
@@ -748,48 +790,222 @@ namespace BioBuzzSim.Robot
         {
             if (flowerScoopTransform == null) return;
 
-            float targetDeg = 0f;
+            float desiredDeg = 0f;
             if (scoopDeployed)
             {
-                targetDeg = scoopDeployedAngleDeg;
+                desiredDeg = scoopDeployedAngleDeg;
 
-                // Simulate Team 19705's real string-and-spring compliant Flower Scoop:
-                // when the lowered scoop meets the Flower's back uprights or perimeter wall,
-                // it smoothly yields/retracts upward, tilting the ramp downhill into the spinning
-                // silicone intake rollers so even the last single Pollen rolls straight in!
-                // Full-width BoxCast matching the 17 cm scoop blade so it reliably detects both
-                // Flower back uprights (PeanutUpright_L/R at +-4.5 cm) and field walls!
+                // Simulate Team 19705's compliant Flower Scoop yield against Flower back walls so
+                // the ramp tilts gently downhill into the spinning rollers to clear even the last Pollen.
                 Vector3 castOrigin = transform.TransformPoint(new Vector3(0f, 0.055f, 0.140f));
                 Vector3 halfExtents = new Vector3(0.085f, 0.025f, 0.005f);
                 RaycastHit[] hits = Physics.BoxCastAll(castOrigin, halfExtents, transform.forward, transform.rotation, 0.20f);
-                float nearestWallDist = float.MaxValue;
+                float nearestFlowerBackDist = float.MaxValue;
                 for (int i = 0; i < hits.Length; i++)
                 {
                     Collider col = hits[i].collider;
                     if (col == null) continue;
-                    if (col.attachedRigidbody == chassisRb) continue;
-                    if (col.attachedRigidbody != null) continue; // Ignore dynamic balls
+                    if (col.attachedRigidbody == chassisRb || col.attachedRigidbody != null) continue;
                     string n = col.gameObject.name;
-                    if (n.StartsWith("BottomRimCol_")) continue;
-
-                    if (hits[i].distance < nearestWallDist)
+                    if (IsFlowerBackObstacle(n))
                     {
-                        nearestWallDist = hits[i].distance;
+                        if (hits[i].distance < nearestFlowerBackDist)
+                        {
+                            nearestFlowerBackDist = hits[i].distance;
+                        }
                     }
                 }
 
-                if (nearestWallDist < 0.164f)
+                if (nearestFlowerBackDist < 0.164f)
                 {
-                    // Stay flat at 88 deg while sliding under the ball; once the tip reaches the
-                    // Flower back uprights (dist ~0.14 m), yield past horizontal (77.6 deg) down to ~63 deg
-                    // (-14 deg downhill) so even the lonely 4th ball rolls straight into the spinning rollers!
-                    float t = Mathf.InverseLerp(0.164f, 0.132f, nearestWallDist);
-                    targetDeg = Mathf.Lerp(scoopDeployedAngleDeg, scoopWallRetractAngleDeg, t);
+                    float t = Mathf.InverseLerp(0.164f, 0.132f, nearestFlowerBackDist);
+                    desiredDeg = Mathf.Lerp(scoopDeployedAngleDeg, scoopWallRetractAngleDeg, t);
                 }
             }
 
-            scoopAngleDeg = Mathf.MoveTowards(scoopAngleDeg, targetDeg, scoopMoveSpeedDeg * Time.deltaTime);
+            // Anti-clipping & anti-hugging protection against static field structures
+            // (Hive A-Frame legs/footbars, Perimeter Walls, Trays):
+            // 1. If the robot drove into a rigid obstacle while deployed and the current scoop pose
+            //    intersects a structural bar, smoothly lift the scoop upward until clear!
+            if (scoopAngleDeg > 1f && IsScoopPoseBlockedBySolidStructure(scoopAngleDeg))
+            {
+                float clearDeg = 0f;
+                for (float cand = scoopAngleDeg - 3f; cand >= 0f; cand -= 3f)
+                {
+                    if (!IsScoopPoseBlockedBySolidStructure(cand))
+                    {
+                        clearDeg = cand;
+                        break;
+                    }
+                }
+                scoopAngleDeg = Mathf.MoveTowards(scoopAngleDeg, clearDeg, 780f * Time.deltaTime);
+            }
+            else if (desiredDeg > scoopAngleDeg)
+            {
+                // 2. When deploying downward, sweep in small angular sub-steps and stop immediately
+                //    before touching any Hive frame / wall so the scoop NEVER teleports behind a bar!
+                float targetStep = Mathf.MoveTowards(scoopAngleDeg, desiredDeg, scoopMoveSpeedDeg * Time.deltaTime);
+                float safeDeg = scoopAngleDeg;
+                const float subStepDeg = 3f;
+                float probe = scoopAngleDeg + subStepDeg;
+                while (probe < targetStep)
+                {
+                    if (IsScoopPoseBlockedBySolidStructure(probe))
+                    {
+                        targetStep = safeDeg;
+                        break;
+                    }
+                    safeDeg = probe;
+                    probe += subStepDeg;
+                }
+                if (targetStep > safeDeg && IsScoopPoseBlockedBySolidStructure(targetStep))
+                {
+                    targetStep = safeDeg;
+                }
+                scoopAngleDeg = targetStep;
+            }
+            else
+            {
+                // Retracting upward toward 0 deg (always safe / releases any tight contact)
+                scoopAngleDeg = Mathf.MoveTowards(scoopAngleDeg, desiredDeg, scoopMoveSpeedDeg * Time.deltaTime);
+            }
+
             flowerScoopTransform.localRotation = Quaternion.Euler(scoopAngleDeg, 0f, 0f);
+            UpdateScoopFourBarLinkage(scoopAngleDeg);
+        }
+
+        private static bool IsFlowerBackObstacle(string objName)
+        {
+            return objName.StartsWith("PeanutUpright_") ||
+                   objName.StartsWith("FlowerBackPlate") ||
+                   objName.StartsWith("FlowerLowerSide");
+        }
+
+        private static bool IsIgnorableForScoopGuard(Collider col, Rigidbody selfRb)
+        {
+            if (col == null || col.isTrigger) return true;
+            if (col.attachedRigidbody == selfRb) return true;
+            string n = col.gameObject.name;
+            if (n.StartsWith("Pollen_") || n.StartsWith("Nectar_")) return true;
+            if (n.StartsWith("BottomRimCol_")) return true;
+            if (n.Contains("FoamTile") || n.StartsWith("Tile_") || n.Contains("Floor")) return true;
+            if (col.transform.parent != null && col.transform.parent.name.Contains("FoamTile")) return true;
+            if (IsFlowerBackObstacle(n)) return true;
+            return false;
+        }
+
+        private bool IsScoopPoseBlockedBySolidStructure(float candidateDeg)
+        {
+            if (flowerScoopTransform == null || flowerScoopTransform.parent == null) return false;
+
+            Transform visualRoot = flowerScoopTransform.parent;
+            Vector3 pivotWorld = visualRoot.TransformPoint(flowerScoopTransform.localPosition);
+            Quaternion scoopWorldRot = visualRoot.rotation * Quaternion.Euler(candidateDeg, 0f, 0f);
+
+            // Volume A: Scoop blade + side guides (matches PhysicalBlade + GuideL/R with safety padding)
+            Quaternion bladeRot = scoopWorldRot * Quaternion.Euler(12.4f, 0f, 0f);
+            Vector3 bladeCenter = pivotWorld + scoopWorldRot * new Vector3(0f, 0.1135f, 0.056f);
+            if (HasSolidObstacleOverlap(bladeCenter, new Vector3(0.095f, 0.036f, 0.026f), bladeRot))
+            {
+                return true;
+            }
+
+            // Volume B: Inner arm bridge between hinge and blade (prevents hugging/trapping a Hive leg!)
+            Vector3 armCenter = pivotWorld + scoopWorldRot * new Vector3(0f, 0.064f, 0.042f);
+            if (HasSolidObstacleOverlap(armCenter, new Vector3(0.110f, 0.044f, 0.026f), scoopWorldRot))
+            {
+                return true;
+            }
+
+            // Volume C: Outer side arms (Part 50 at X = +-0.162 m)
+            Vector3 outerLeft = pivotWorld + scoopWorldRot * new Vector3(-0.162f, 0.072f, 0.036f);
+            Vector3 outerRight = pivotWorld + scoopWorldRot * new Vector3(+0.162f, 0.072f, 0.036f);
+            Vector3 outerHalf = new Vector3(0.012f, 0.068f, 0.024f);
+            if (HasSolidObstacleOverlap(outerLeft, outerHalf, scoopWorldRot) ||
+                HasSolidObstacleOverlap(outerRight, outerHalf, scoopWorldRot))
+            {
+                return true;
+            }
+
+            // Volume D: Front intake throat & footbar guard (Z = [+0.07, +0.23], Y = [0.008, 0.100]):
+            // Stays cleanly below the Flower's upper green cage pipes (Y >= 0.125 m) while catching
+            // Hive FrameFootBar (0..0.032), FrameFoot (0..0.090), FrameLeg (0.021..1.01), and walls!
+            if (candidateDeg > 12f)
+            {
+                Vector3 throatCenter = transform.TransformPoint(new Vector3(0f, 0.054f, 0.150f));
+                if (HasSolidObstacleOverlap(throatCenter, new Vector3(0.155f, 0.046f, 0.080f), transform.rotation))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool HasSolidObstacleOverlap(Vector3 worldCenter, Vector3 halfExtents, Quaternion worldRot)
+        {
+            int count = Physics.OverlapBoxNonAlloc(worldCenter, halfExtents, scoopOverlapBuffer, worldRot, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (!IsIgnorableForScoopGuard(scoopOverlapBuffer[i], chassisRb))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void UpdateScoopFourBarLinkage(float currentScoopDeg)
+        {
+            if (scoopServoHornTransform == null && scoopLinkageRodTransform == null) return;
+
+            // 1. Compute Scoop Arm Pin B in robot local YZ plane after rotating by currentScoopDeg around +X
+            float rad = currentScoopDeg * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(rad);
+            float sin = Mathf.Sin(rad);
+            Vector2 rArm0 = LinkagePB0YZ - LinkageOScoopYZ;
+            Vector2 pB = LinkageOScoopYZ + new Vector2(
+                rArm0.x * cos - rArm0.y * sin,
+                rArm0.x * sin + rArm0.y * cos);
+
+            // 2. Exact 2-circle intersection in YZ plane:
+            //    Circle 1: center O_servo, radius L_horn
+            //    Circle 2: center pB,      radius L_rod
+            Vector2 dVec = pB - LinkageOServoYZ;
+            float d = dVec.magnitude;
+            float minReach = Mathf.Abs(LinkageLRod - LinkageLHorn) + 0.0005f;
+            float maxReach = (LinkageLRod + LinkageLHorn) - 0.0005f;
+            float clampedD = Mathf.Clamp(d, minReach, maxReach);
+
+            float a = (LinkageLHorn * LinkageLHorn - LinkageLRod * LinkageLRod + clampedD * clampedD) / (2f * clampedD);
+            float hSq = Mathf.Max(0f, LinkageLHorn * LinkageLHorn - a * a);
+            float h = Mathf.Sqrt(hSq);
+
+            Vector2 u = d > 1e-5f ? (dVec / d) : Vector2.up;
+            // Perpendicular pointing toward +Y (upper branch matching stowed CAD pose PA0!)
+            Vector2 perp = new Vector2(u.y, -u.x);
+            if (perp.x < 0f) perp = -perp;
+
+            Vector2 pA = LinkageOServoYZ + u * a + perp * h;
+
+            // 3. Apply exact rotation to Servo Horn (pivoted on servo gear spline)
+            if (scoopServoHornTransform != null)
+            {
+                Vector2 hornDir = pA - LinkageOServoYZ;
+                float hornPhiDeg = Mathf.Atan2(hornDir.y, hornDir.x) * Mathf.Rad2Deg;
+                float deltaHornDeg = Mathf.DeltaAngle(LinkageHornPhi0Deg, hornPhiDeg);
+                scoopServoHornTransform.localRotation = Quaternion.Euler(deltaHornDeg, 0f, 0f);
+            }
+
+            // 4. Pin Coupler Rod origin onto Horn Tip pA and aim cleanly onto Scoop Arm Pin pB
+            if (scoopLinkageRodTransform != null)
+            {
+                scoopLinkageRodTransform.localPosition = new Vector3(linkageRodLocalX, pA.x, pA.y);
+                Vector2 rodDir = pB - pA;
+                float rodPhiDeg = Mathf.Atan2(rodDir.y, rodDir.x) * Mathf.Rad2Deg;
+                float deltaRodDeg = Mathf.DeltaAngle(LinkageRodPhi0Deg, rodPhiDeg);
+                scoopLinkageRodTransform.localRotation = Quaternion.Euler(deltaRodDeg, 0f, 0f);
+            }
         }
 
         public void ReleaseAllBallsForReset()
@@ -821,6 +1037,7 @@ namespace BioBuzzSim.Robot
             {
                 flowerScoopTransform.localRotation = Quaternion.identity;
             }
+            UpdateScoopFourBarLinkage(0f);
             nextIntakeTime = 0f;
             nextOuttakeTime = 0f;
             nextFireTime = 0f;

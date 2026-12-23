@@ -161,6 +161,8 @@ MonoBehaviour:
   scoringCellTarget: {fileID: 0}
   turret360Transform: {fileID: 1827955340206143896}
   flowerScoopTransform: {fileID: 8545454710372203268}
+  scoopServoHornTransform: {fileID: 3468541619475069050}
+  scoopLinkageRodTransform: {fileID: 739707966697657508}
   intakeRollerTransform: {fileID: 4832025045447846553}
   intakeZoneOrigin: {fileID: 8583961128177134813}
   launchMuzzle: {fileID: 6751679921170421380}
@@ -175,11 +177,13 @@ MonoBehaviour:
   rollerPullMaxSpeed: 2.4
   throatCaptureMaxZ: 0.125
   throatCaptureMinZ: 0.02
-  nectarKickForwardSpeed: 2.65
-  nectarKickUpSpeed: 1.15
+  nectarChannelDuration: 0.26
+  nectarUpperExitSpeed: 2.85
+  nectarUpperExitLift: 0.95
   outtakeSpeed: 2.6
   transferBeltSpeed: 1.85
   scoopDeployedAngleDeg: 88
+  scoopWallRetractAngleDeg: 55
   scoopMoveSpeedDeg: 320
   autoAimEnabled: 1
   turretMaxYawSpeedDeg: 540
@@ -509,6 +513,11 @@ PrefabInstance:
       addedObject: {fileID: 989255099752873940}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: -165420130613596397, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+--- !u!4 &739707966697657508 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 596238708466821994, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+  m_PrefabInstance: {fileID: 145728756874149838}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1827955340206143896 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1971319045353965142, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
@@ -517,6 +526,11 @@ Transform:
 --- !u!4 &2554731386868268564 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2409849256129593818, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
+  m_PrefabInstance: {fileID: 145728756874149838}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &3468541619475069050 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3613865685168605108, guid: da14cb021c01d8d4c9d3ee268d8cc21c, type: 3}
   m_PrefabInstance: {fileID: 145728756874149838}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &4832025045447846553 stripped

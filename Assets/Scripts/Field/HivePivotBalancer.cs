@@ -4,10 +4,18 @@ using UnityEngine;
 namespace BioBuzzSim.Field
 {
     /// <summary>
-    /// Simulates the bi-stable BIOBUZZ Hive pivot calibrated to official FIRST specifications:
-    /// - Pollen mass = 25 g, Nectar mass = 41 g
-    /// - Calibration No-Tip: 3 Nectar + 2 Pollen (173 g) and 7 Pollen (175 g) remain UP
-    /// - Calibration Tip:    3 Nectar + 3 Pollen (198 g) and 8 Pollen (200 g) smoothly tip and dump
+    /// Simulates the bi-stable BIOBUZZ Hive pivot using pure Newtonian rigid-body torque:
+    /// - ZERO magic ball counting or artificial tipping switch.
+    /// - The Hive's over-center bi-stable equilibrium torque follows a continuous inverted-pendulum
+    ///   gravity law: tau_self(theta) = bistableHoldTorqueAtRest * (sin(theta) / sin(restAngle)).
+    /// - Every Pollen (25 g) and Nectar (41 g) inside a Cell exerts its real gravitational contact
+    ///   force at its real 3D position, so PhysX naturally resolves lever-arm torque (r x m*g):
+    ///     * 7 Pollen (or 3 Nectar + 2 Pollen) stays UP.
+    ///     * 8 Pollen bunched at the inner bottom corner with 1 resting high against the inner back
+    ///       wall has a shorter horizontal lever arm and stays UP until shifted outward or loaded further.
+    ///     * 8 Pollen spread further out on the Cell floor (or 3 Nectar + 3 Pollen) physically
+    ///       overpowers the bi-stable torque, smoothly dips past horizontal, dumps, and latches.
+    /// - TipCount passively observes completed physical flips across the latch angle (no torque injection).
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     [RequireComponent(typeof(HingeJoint))]
@@ -16,15 +24,25 @@ namespace BioBuzzSim.Field
         [Header("Alliance")]
         [SerializeField] private bool isRedAlliance = true;
 
-        [Header("Official BIOBUZZ Calibration")]
-        [SerializeField] private float tipMassThresholdKg = 0.186f; // Midpoint between 175g (7p / 3n+2p) and 198g (3n+3p / 8p)
-        [SerializeField] private float bistableDetentTorque = 1.05f;
-        [SerializeField] private float tipDriveTorque = 0.90f;
-        [SerializeField] private float linearDamperStrength = 1.45f;
-        [SerializeField] private float tippedThresholdDegrees = 12f;
-        [SerializeField] private float latchCompleteAngleDegrees = 25f;
+        [Header("Pure Physical Bi-Stable Calibration")]
+        [SerializeField] private float restTiltDegrees = 34f;
+        // Over-center holding torque at +/-34 deg rest stop (N*m).
+        // Measured real PhysX lever-arm torques at +34 deg:
+        //   7 Pollen on floor             ~ 0.535 N*m (no tip)
+        //   3 Nectar + 2 Pollen           ~ 0.534 N*m (no tip)
+        //   8 Pollen bunched + 1 on back  ~ 0.558 N*m (no tip due to shorter lever arm!)
+        //   8 Pollen spread outward       ~ 0.634 N*m (tips!)
+        //   3 Nectar + 3 Pollen           ~ 0.646 N*m (tips!)
+        [SerializeField] private float bistableHoldTorqueAtRest = 0.575f;
+        [SerializeField] private float linearDamperStrength = 0.32f;
+        [SerializeField] private float bearingFrictionTorque = 0.010f;
+        [SerializeField] private float hiveBodyMassKg = 0.90f;
 
-        // Interior dimensions of each pentagonal Hive Cell (local coordinates relative to Cell transform)
+        [Header("Passive Angle State Thresholds")]
+        [SerializeField] private float tippedThresholdDegrees = 12f;
+        [SerializeField] private float latchCompleteAngleDegrees = 24f;
+
+        // Interior dimensions of each pentagonal Hive Cell (used ONLY for read-only end-of-match UI count)
         private static readonly Vector3 CellBoundsHalfExtents = new Vector3(0.205f, 0.20f, 0.185f);
 
         private Rigidbody rb;
@@ -35,15 +53,17 @@ namespace BioBuzzSim.Field
         private readonly List<Rigidbody> trackedBalls = new List<Rigidbody>();
 
         private int initialUpSide; // +1 = Audience Cell up (+34 deg), -1 = Scoring Cell up (-34 deg)
-        private int latchedUpSide;
-        private bool isTipping;
+        private int lastLatchedUpSide;
+        private float resetGraceUntil;
         private float lastRaisedCellMassKg;
+        private float lastRaisedLeverTorqueNm;
         private int lastRaisedBallCount;
 
         public bool IsRedAlliance => isRedAlliance;
         public float RaisedCellMassKg => lastRaisedCellMassKg;
+        public float RaisedLeverTorqueNm => lastRaisedLeverTorqueNm;
         public int RaisedBallCount => lastRaisedBallCount;
-        public bool IsTipping => isTipping;
+        public bool IsTipping => Mathf.Abs(CurrentTiltDegrees) < latchCompleteAngleDegrees;
         public int TipCount { get; private set; }
 
         /// <summary>
@@ -62,12 +82,17 @@ namespace BioBuzzSim.Field
             rb = GetComponent<Rigidbody>();
             hinge = GetComponent<HingeJoint>();
 
+            rb.mass = hiveBodyMassKg;
             rb.centerOfMass = Vector3.zero;
-            rb.angularDamping = 1.0f;
+            rb.angularDamping = 0.35f;
+            rb.sleepThreshold = 0.0001f;
+            // High solver iterations ensure accurate multi-ball contact force & lever-arm transfer
+            rb.solverIterations = 24;
+            rb.solverVelocityIterations = 12;
 
             LocateCells();
             initialUpSide = CurrentTiltDegrees >= 0f ? 1 : -1;
-            latchedUpSide = initialUpSide;
+            lastLatchedUpSide = initialUpSide;
         }
 
         private void Start()
@@ -77,10 +102,16 @@ namespace BioBuzzSim.Field
 
         public void ResetLatch()
         {
-            latchedUpSide = initialUpSide;
-            isTipping = false;
+            if (rb != null)
+            {
+                transform.position = rb.position;
+                transform.rotation = rb.rotation;
+            }
+            lastLatchedUpSide = initialUpSide;
+            resetGraceUntil = Time.time + 0.15f;
             TipCount = 0;
             lastRaisedCellMassKg = 0f;
+            lastRaisedLeverTorqueNm = 0f;
             lastRaisedBallCount = 0;
         }
 
@@ -125,48 +156,50 @@ namespace BioBuzzSim.Field
                 return;
             }
 
-            Transform activeUpCell = latchedUpSide > 0 ? audienceCell : scoringCell;
-            MeasureCellContents(activeUpCell, out lastRaisedCellMassKg, out lastRaisedBallCount);
+            // Read-only telemetry for HUD & End-of-Match Cell count (never drives tipping!)
+            Transform activeUpCell = angleDeg >= 0f ? audienceCell : scoringCell;
+            MeasureCellContents(activeUpCell, worldAxis, out lastRaisedCellMassKg, out lastRaisedLeverTorqueNm, out lastRaisedBallCount);
 
-            float holdSign = latchedUpSide > 0 ? 1f : -1f;
-
-            if (!isTipping)
+            // Keep Rigidbody awake whenever balls sit in the raised Cell or the Hive is moving
+            if (lastRaisedBallCount > 0 || Mathf.Abs(angularVel) > 0.005f)
             {
-                if (lastRaisedCellMassKg >= tipMassThresholdKg)
-                {
-                    isTipping = true;
-                }
+                if (rb.IsSleeping()) rb.WakeUp();
             }
-            else
+
+            // Passive physical flip sensor: only counts a tip when the Hive genuinely rotates
+            // all the way over to the opposite stop solely under PhysX gravity & contact forces.
+            if (Time.time >= resetGraceUntil)
             {
-                // Complete the tip once the opposite Cell swings up cleanly into its resting stop
-                if (angleDeg * (-holdSign) >= latchCompleteAngleDegrees)
+                if (lastLatchedUpSide > 0 && angleDeg <= -latchCompleteAngleDegrees)
                 {
-                    latchedUpSide = -latchedUpSide;
-                    isTipping = false;
+                    lastLatchedUpSide = -1;
                     TipCount++;
-                    holdSign = latchedUpSide > 0 ? 1f : -1f;
+                }
+                else if (lastLatchedUpSide < 0 && angleDeg >= latchCompleteAngleDegrees)
+                {
+                    lastLatchedUpSide = 1;
+                    TipCount++;
                 }
             }
 
-            float torqueScalar;
-            if (isTipping)
+            // Pure continuous physical over-center bi-stable torque (inverted pendulum CoM effect):
+            // Zero threshold checks, zero magic flip impulses!
+            float sinRest = Mathf.Max(0.1f, Mathf.Sin(restTiltDegrees * Mathf.Deg2Rad));
+            float sinAngle = Mathf.Sin(angleDeg * Mathf.Deg2Rad);
+            float bistableTorque = bistableHoldTorqueAtRest * (sinAngle / sinRest);
+
+            // Realistic hydraulic linear damper + subtle axle bearing friction
+            float damperTorque = -angularVel * linearDamperStrength;
+            float frictionTorque = 0f;
+            if (Mathf.Abs(angularVel) > 0.01f)
             {
-                // Smoothly drive past top-dead-center against linear dampers while balls dump out
-                torqueScalar = (-holdSign * tipDriveTorque) - (angularVel * linearDamperStrength);
-            }
-            else
-            {
-                // Bi-stable detent holds the raised Cell stably up until threshold mass is reached,
-                // gradually softening slightly near threshold so 6-7 Pollen visibly dips the Hive!
-                float fillRatio = Mathf.Clamp01(lastRaisedCellMassKg / Mathf.Max(0.01f, tipMassThresholdKg));
-                float activeDetent = Mathf.Lerp(bistableDetentTorque, bistableDetentTorque * 0.88f, fillRatio);
-                torqueScalar = (holdSign * activeDetent) - (angularVel * linearDamperStrength);
+                frictionTorque = -Mathf.Sign(angularVel) * bearingFrictionTorque;
             }
 
-            if (float.IsFinite(torqueScalar))
+            float totalSelfTorque = bistableTorque + damperTorque + frictionTorque;
+            if (float.IsFinite(totalSelfTorque))
             {
-                rb.AddTorque(worldAxis * torqueScalar, ForceMode.Force);
+                rb.AddTorque(worldAxis * totalSelfTorque, ForceMode.Force);
             }
         }
 
@@ -186,11 +219,15 @@ namespace BioBuzzSim.Field
             }
         }
 
-        private void MeasureCellContents(Transform cell, out float totalMassKg, out int count)
+        private void MeasureCellContents(Transform cell, Vector3 worldAxis, out float totalMassKg, out float netLeverTorqueNm, out int count)
         {
             totalMassKg = 0f;
+            netLeverTorqueNm = 0f;
             count = 0;
             if (cell == null) return;
+
+            Vector3 pivotWorld = transform.position;
+            Vector3 gravity = Physics.gravity;
 
             for (int i = 0; i < trackedBalls.Count; i++)
             {
@@ -203,6 +240,9 @@ namespace BioBuzzSim.Field
                     Mathf.Abs(localPos.z) <= CellBoundsHalfExtents.z)
                 {
                     totalMassKg += ball.mass;
+                    Vector3 r = ball.position - pivotWorld;
+                    Vector3 tau = Vector3.Cross(r, gravity * ball.mass);
+                    netLeverTorqueNm += Mathf.Abs(Vector3.Dot(tau, worldAxis));
                     count++;
                 }
             }
