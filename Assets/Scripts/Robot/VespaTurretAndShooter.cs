@@ -263,29 +263,29 @@ namespace BioBuzzSim.Robot
         {
             Gamepad gp = GetActiveGamepad();
 
-            // Toggle Auto-Aim (matches VespaGoBildaTeleOp: gamepad1.a && !gamepad1.right_bumper -> PS5 Cross)
-            if ((gp != null && gp.buttonSouth.wasPressedThisFrame && !gp.rightShoulder.isPressed) ||
-                BioBuzzKeybinds.WasPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleAutoAim))
+            // Toggle Auto-Aim (rebindable PS5 + Keyboard; PS5 default: Cross)
+            if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleAutoAim))
             {
                 autoAimEnabled = !autoAimEnabled;
             }
 
-            // Flower Scoop Down / Up (matches VespaGoBildaTeleOp: D-Pad Down = flower.down(), D-Pad Up = flower.up())
-            if (gp != null)
+            // Flower Scoop Down / Up (rebindable PS5 + Keyboard; PS5 defaults: D-Pad Down / Up).
+            // If ScoopUp is unbound on both PS5 & Keyboard, ScoopDown acts as a convenient single-button toggle!
+            bool hasSeparateUp = BioBuzzKeybinds.GetGamepadBind(BioBuzzKeybinds.ActionId.ScoopUp) != BioBuzzKeybinds.GamepadBind.None ||
+                                 BioBuzzKeybinds.GetKey(BioBuzzKeybinds.ActionId.ScoopUp) != Key.None;
+            if (hasSeparateUp)
             {
-                if (gp.dpad.down.isPressed) scoopDeployed = true;
-                if (gp.dpad.up.isPressed) scoopDeployed = false;
+                if (BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.ScoopDown)) scoopDeployed = true;
+                if (BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.ScoopUp)) scoopDeployed = false;
             }
-            if (BioBuzzKeybinds.WasPressedThisFrame(BioBuzzKeybinds.ActionId.Scoop))
+            else if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ScoopDown))
             {
                 scoopDeployed = !scoopDeployed;
             }
 
-            // Outtake / Spit reverse rollers (matches VespaGoBildaTeleOp: LB / PS5 L1 highest priority)
-            bool outtakeHeld = (gp != null && gp.leftShoulder.isPressed) ||
-                               BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.Outtake);
-            bool outtakeTapped = (gp != null && gp.leftShoulder.wasPressedThisFrame) ||
-                                 BioBuzzKeybinds.WasPressedThisFrame(BioBuzzKeybinds.ActionId.Outtake);
+            // Outtake / Spit reverse rollers (rebindable PS5 + Keyboard; PS5 default: L1, highest priority)
+            bool outtakeHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Outtake);
+            bool outtakeTapped = BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.Outtake);
             IsOuttakeActive = outtakeHeld;
 
             if (outtakeHeld || outtakeTapped)
@@ -299,13 +299,11 @@ namespace BioBuzzSim.Robot
                 return;
             }
 
-            // Fire / Shoot Pollen ONLY out of 360 Turret (matches VespaGoBildaTeleOp: RT > 0.10 -> PS5 R2)
-            bool fireHeld = (gp != null && gp.rightTrigger.ReadValue() > 0.10f) ||
-                            BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.Fire);
+            // Fire / Shoot Pollen ONLY out of 360 Turret (rebindable PS5 + Keyboard; PS5 default: R2 > 0.10)
+            bool fireHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Fire, 0.10f);
 
-            // Intake: hold PS5 L2 (LT > 0.10) / custom keybind, OR hold Fire (R2) so shooting feeds remaining balls up
-            bool holdIntake = (gp != null && gp.leftTrigger.ReadValue() > 0.10f) ||
-                              BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.Intake);
+            // Intake: hold PS5 L2 (> 0.10) / custom bind, OR hold Fire so shooting feeds remaining balls up
+            bool holdIntake = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Intake, 0.10f);
             IsIntakeActive = holdIntake || intakeToggleOn || fireHeld;
 
             // Manual turret rotation when Auto-Aim is off (PS5 D-Pad Left/Right)

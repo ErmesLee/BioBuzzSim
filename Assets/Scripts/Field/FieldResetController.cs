@@ -30,7 +30,7 @@ namespace BioBuzzSim.Field
 
         private void Update()
         {
-            if (BioBuzzSim.Game.BioBuzzKeybinds.WasPressedThisFrame(BioBuzzSim.Game.BioBuzzKeybinds.ActionId.ResetField))
+            if (BioBuzzSim.Game.BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzSim.Game.BioBuzzKeybinds.ActionId.ResetField))
             {
                 var mgr = FindAnyObjectByType<BioBuzzSim.Game.BioBuzzMatchManager>();
                 if (mgr != null)

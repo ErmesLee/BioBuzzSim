@@ -401,11 +401,11 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- Tab 2: Keybinds (PS5 fixed + Interactive Rebindable Keyboard, empty by default) -->
+                    <!-- Tab 2: Keybinds (Both PS5 DualSense & Keyboard interactive rebindable; Keyboard empty by default) -->
                     <ui:VisualElement name="PaneKeybinds" class="tab-pane hidden">
                         <ui:VisualElement class="keybinds-header-row">
-                            <ui:Label text="按键设置  Keybinds（键盘默认全空，点击右侧按键框自定义）" class="pane-section-title" style="margin-bottom: 0;" />
-                            <ui:Label name="KeybindListenHint" text="提示：点击按钮后按任意键绑定 · Backspace 清空 · Esc 取消" class="keybind-subhint" />
+                            <ui:Label text="按键设置  Keybinds（PS5 手柄与键盘均可点击自定义）" class="pane-section-title" style="margin-bottom: 0;" />
+                            <ui:Label name="KeybindListenHint" text="左列=PS5 手柄 · 右列=键盘（默认空）· Backspace 清空 · Options/Esc 取消" class="keybind-subhint" />
                         </ui:VisualElement>
                         <ui:VisualElement class="two-col-grid">
                             <ui:VisualElement class="grid-col-left">
@@ -452,9 +452,16 @@
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="重置车头零点" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Button name="BtnGpBind_ZeroHeading" text="PS5 L3" class="rebind-btn rebind-btn--gp" />
+                                        <ui:Button name="BtnBind_ZeroHeading" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
                                     <ui:Label text="重置场地" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="暂停菜单" class="ps5-tag" />
+                                        <ui:Button name="BtnGpBind_ResetField" text="未设置" class="rebind-btn rebind-btn--gp rebind-btn--empty" />
                                         <ui:Button name="BtnBind_ResetField" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
@@ -464,49 +471,56 @@
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
                                     <ui:Label text="硅胶滚轮吸球" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 L2" class="ps5-tag" />
+                                        <ui:Button name="BtnGpBind_Intake" text="PS5 L2" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_Intake" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
                                     <ui:Label text="发射 Pollen + 推球" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 R2" class="ps5-tag" />
+                                        <ui:Button name="BtnGpBind_Fire" text="PS5 R2" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_Fire" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="放下 / 收起花铲" class="mosim-row-label" />
+                                    <ui:Label text="放下花铲" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 十字键 ↓/↑" class="ps5-tag" />
-                                        <ui:Button name="BtnBind_Scoop" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                        <ui:Button name="BtnGpBind_ScoopDown" text="PS5 十字键↓" class="rebind-btn rebind-btn--gp" />
+                                        <ui:Button name="BtnBind_ScoopDown" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="收起花铲" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Button name="BtnGpBind_ScoopUp" text="PS5 十字键↑" class="rebind-btn rebind-btn--gp" />
+                                        <ui:Button name="BtnBind_ScoopUp" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
                                     <ui:Label text="反转吐球 Outtake" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 L1" class="ps5-tag" />
+                                        <ui:Button name="BtnGpBind_Outtake" text="PS5 L1" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_Outtake" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
                                     <ui:Label text="精细慢速模式" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 R1" class="ps5-tag" />
+                                        <ui:Button name="BtnGpBind_SlowMode" text="PS5 R1" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_SlowMode" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
                                     <ui:Label text="切换无头 / 车头系" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 Create" class="ps5-tag" />
+                                        <ui:Button name="BtnGpBind_ToggleDriveMode" text="PS5 Create" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_ToggleDriveMode" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
                                     <ui:Label text="炮台自动瞄准" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 ×" class="ps5-tag" />
+                                        <ui:Button name="BtnGpBind_ToggleAutoAim" text="PS5 ×" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_ToggleAutoAim" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>

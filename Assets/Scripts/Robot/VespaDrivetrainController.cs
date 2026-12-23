@@ -181,19 +181,14 @@ namespace BioBuzzSim.Robot
 
         private void HandleModeToggles()
         {
-            Gamepad gp = Gamepad.current ?? (Gamepad.all.Count > 0 ? Gamepad.all[0] : null);
-
-            // Toggle Field / Robot Centric (matches VespaGoBildaTeleOp: gamepad1.back -> PS5 Create/Share)
-            bool toggleFieldCentric = (gp != null && gp.selectButton.wasPressedThisFrame) ||
-                                      BioBuzzKeybinds.WasPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleDriveMode);
-            if (toggleFieldCentric)
+            // Toggle Field / Robot Centric (rebindable PS5 + Keyboard; PS5 default: Create)
+            if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleDriveMode))
             {
                 fieldCentric = !fieldCentric;
             }
 
-            // L3 resets driver forward heading (matches VespaGoBildaTeleOp L3 pose/heading reset; Options strictly pauses)
-            bool zeroImu = (gp != null && gp.leftStickButton.wasPressedThisFrame && !gp.rightStickButton.isPressed);
-            if (zeroImu)
+            // Reset driver forward heading (rebindable PS5 + Keyboard; PS5 default: L3)
+            if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ZeroHeading))
             {
                 driverHeadingOffsetDeg = transform.eulerAngles.y;
             }
@@ -234,11 +229,6 @@ namespace BioBuzzSim.Robot
                         turn = curvedTurn;
                     }
                 }
-
-                if (gp.rightShoulder.isPressed)
-                {
-                    slow = true;
-                }
             }
 
             // Optional user-configured keyboard bindings (all default to empty / Key.None)
@@ -260,7 +250,8 @@ namespace BioBuzzSim.Robot
                 turn = kt;
             }
 
-            if (BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.SlowMode))
+            // Slow mode (rebindable PS5 + Keyboard; PS5 default: R1)
+            if (BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.SlowMode))
             {
                 slow = true;
             }

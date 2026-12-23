@@ -151,10 +151,20 @@ namespace BioBuzzSim.UI
         private Label valFov;
         private Button btnSetShowFps;
         private Button btnSettingsReset;
+        private enum RebindDevice
+        {
+            None = 0,
+            Keyboard = 1,
+            Gamepad = 2
+        }
+
         private Label keybindListenHint;
         private Label settingsGamepadHint;
         private readonly Dictionary<BioBuzzKeybinds.ActionId, Button> rebindButtons = new Dictionary<BioBuzzKeybinds.ActionId, Button>();
+        private readonly Dictionary<BioBuzzKeybinds.ActionId, Button> gpRebindButtons = new Dictionary<BioBuzzKeybinds.ActionId, Button>();
         private BioBuzzKeybinds.ActionId? listeningAction;
+        private RebindDevice listeningDevice = RebindDevice.None;
+        private int listeningStartFrame = -1;
 
         // Unified Gamepad (PS5 DualSense / XInput) + Arrow-Key UI navigation state
         private struct NavItem
@@ -446,10 +456,14 @@ namespace BioBuzzSim.UI
             settingsGamepadHint = root.Q<Label>("SettingsGamepadHint");
 
             rebindButtons.Clear();
+            gpRebindButtons.Clear();
             foreach (BioBuzzKeybinds.ActionId act in Enum.GetValues(typeof(BioBuzzKeybinds.ActionId)))
             {
                 var btn = root.Q<Button>($"BtnBind_{act}");
                 if (btn != null) rebindButtons[act] = btn;
+
+                var gpBtn = root.Q<Button>($"BtnGpBind_{act}");
+                if (gpBtn != null) gpRebindButtons[act] = gpBtn;
             }
 
             btnScoresBack = root.Q<Button>("BtnScoresBack");
@@ -497,6 +511,10 @@ namespace BioBuzzSim.UI
                 btnScoresBack, btnScoresClear, btnCreditsBack, btnCreditsClose
             });
             foreach (var kv in rebindButtons)
+            {
+                BindSingleHoverNavSync(kv.Value);
+            }
+            foreach (var kv in gpRebindButtons)
             {
                 BindSingleHoverNavSync(kv.Value);
             }
@@ -548,7 +566,12 @@ namespace BioBuzzSim.UI
             foreach (var kv in rebindButtons)
             {
                 BioBuzzKeybinds.ActionId act = kv.Key;
-                kv.Value.clicked += () => StartKeybindListening(act);
+                kv.Value.clicked += () => StartKeybindListening(act, RebindDevice.Keyboard);
+            }
+            foreach (var kv in gpRebindButtons)
+            {
+                BioBuzzKeybinds.ActionId act = kv.Key;
+                kv.Value.clicked += () => StartKeybindListening(act, RebindDevice.Gamepad);
             }
 
             if (sliderSlowSpeed != null)
@@ -927,20 +950,40 @@ namespace BioBuzzSim.UI
 
                 if (maxCol > 0)
                 {
-                    int targetCol = cur.Column < 0
-                        ? (dx > 0 ? maxCol : 0)
-                        : (cur.Column + dx + (maxCol + 1)) % (maxCol + 1);
-
+                    int colCount = maxCol + 1;
+                    int startCol = cur.Column < 0 ? (dx > 0 ? 0 : maxCol) : cur.Column;
                     int bestIdx = -1;
-                    int bestRowDist = int.MaxValue;
-                    for (int i = 0; i < count; i++)
+
+                    // First prefer another column on the EXACT SAME ROW in direction dx (smooth 4-column Keybinds flow!)
+                    for (int step = 1; step <= colCount; step++)
                     {
-                        if (activeNavItems[i].Column != targetCol) continue;
-                        int dist = Mathf.Abs(activeNavItems[i].Row - cur.Row);
-                        if (dist < bestRowDist)
+                        int candCol = (startCol + dx * step + colCount * 4) % colCount;
+                        if (candCol == cur.Column) continue;
+                        for (int i = 0; i < count; i++)
                         {
-                            bestRowDist = dist;
-                            bestIdx = i;
+                            if (activeNavItems[i].Column == candCol && activeNavItems[i].Row == cur.Row)
+                            {
+                                bestIdx = i;
+                                break;
+                            }
+                        }
+                        if (bestIdx >= 0) break;
+                    }
+
+                    // Fallback: closest row in the next available column in direction dx
+                    if (bestIdx < 0)
+                    {
+                        int targetCol = (startCol + dx + colCount) % colCount;
+                        int bestRowDist = int.MaxValue;
+                        for (int i = 0; i < count; i++)
+                        {
+                            if (activeNavItems[i].Column != targetCol) continue;
+                            int dist = Mathf.Abs(activeNavItems[i].Row - cur.Row);
+                            if (dist < bestRowDist)
+                            {
+                                bestRowDist = dist;
+                                bestIdx = i;
+                            }
                         }
                     }
 
@@ -1061,36 +1104,57 @@ namespace BioBuzzSim.UI
                         BioBuzzKeybinds.ActionId.MoveRight,
                         BioBuzzKeybinds.ActionId.TurnLeft,
                         BioBuzzKeybinds.ActionId.TurnRight,
+                        BioBuzzKeybinds.ActionId.ZeroHeading,
                         BioBuzzKeybinds.ActionId.ResetField
                     };
                     BioBuzzKeybinds.ActionId[] rightActs =
                     {
                         BioBuzzKeybinds.ActionId.Intake,
                         BioBuzzKeybinds.ActionId.Fire,
-                        BioBuzzKeybinds.ActionId.Scoop,
+                        BioBuzzKeybinds.ActionId.ScoopDown,
+                        BioBuzzKeybinds.ActionId.ScoopUp,
                         BioBuzzKeybinds.ActionId.Outtake,
                         BioBuzzKeybinds.ActionId.SlowMode,
                         BioBuzzKeybinds.ActionId.ToggleDriveMode,
                         BioBuzzKeybinds.ActionId.ToggleAutoAim
                     };
 
+                    // 4-column Keybinds grid: Col 0 = Left PS5, Col 1 = Left KB, Col 2 = Right PS5, Col 3 = Right KB
                     for (int r = 0; r < leftActs.Length; r++)
                     {
                         BioBuzzKeybinds.ActionId act = leftActs[r];
-                        if (rebindButtons.TryGetValue(act, out Button b))
+                        if (gpRebindButtons.TryGetValue(act, out Button gpBtn))
                         {
-                            AddNav(b, () => StartKeybindListening(act), col: 0, row: r, onClear: () => ClearSingleKeybind(act));
+                            AddNav(gpBtn, () => StartKeybindListening(act, RebindDevice.Gamepad), col: 0, row: r, onClear: () => ClearSingleGamepadBind(act));
+                        }
+                        if (rebindButtons.TryGetValue(act, out Button kbBtn))
+                        {
+                            AddNav(kbBtn, () => StartKeybindListening(act, RebindDevice.Keyboard), col: 1, row: r, onClear: () => ClearSingleKeybind(act));
                         }
                     }
                     for (int r = 0; r < rightActs.Length; r++)
                     {
                         BioBuzzKeybinds.ActionId act = rightActs[r];
-                        if (rebindButtons.TryGetValue(act, out Button b))
+                        if (gpRebindButtons.TryGetValue(act, out Button gpBtn))
                         {
-                            AddNav(b, () => StartKeybindListening(act), col: 1, row: r, onClear: () => ClearSingleKeybind(act));
+                            AddNav(gpBtn, () => StartKeybindListening(act, RebindDevice.Gamepad), col: 2, row: r, onClear: () => ClearSingleGamepadBind(act));
+                        }
+                        if (rebindButtons.TryGetValue(act, out Button kbBtn))
+                        {
+                            AddNav(kbBtn, () => StartKeybindListening(act, RebindDevice.Keyboard), col: 3, row: r, onClear: () => ClearSingleKeybind(act));
                         }
                     }
-                    AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 7, highlightRow: false);
+                    // Start focused on Right PS5 Intake (first PS5 rebindable action)
+                    for (int i = 0; i < activeNavItems.Count; i++)
+                    {
+                        if (activeNavItems[i].Column == 2 && activeNavItems[i].Row == 0)
+                        {
+                            defaultIdx = i;
+                            lastSettingsColumn = 2;
+                            break;
+                        }
+                    }
+                    AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 8, highlightRow: false);
                 }
                 else
                 {
@@ -1260,6 +1324,13 @@ namespace BioBuzzSim.UI
         private void ClearSingleKeybind(BioBuzzKeybinds.ActionId act)
         {
             BioBuzzKeybinds.SetKey(act, Key.None);
+            matchManager?.PlayUiClick();
+            RefreshKeybindButtons();
+        }
+
+        private void ClearSingleGamepadBind(BioBuzzKeybinds.ActionId act)
+        {
+            BioBuzzKeybinds.SetGamepadBind(act, BioBuzzKeybinds.GamepadBind.None);
             matchManager?.PlayUiClick();
             RefreshKeybindButtons();
         }
@@ -1693,48 +1764,73 @@ namespace BioBuzzSim.UI
             if (settingsGamepadHint != null)
             {
                 settingsGamepadHint.text = activeSettingsTab == SettingsTab.Keybinds
-                    ? "左摇杆 / 方向键 移动  ·  × 绑定键盘  ·  □ 清空键位  ·  ○ 返回  ·  L1 / R1 切页"
+                    ? "左摇杆 / 方向键 移动  ·  × 改键（支持 PS5 与键盘）  ·  □ 清空单键  ·  ○ 返回  ·  L1 / R1 切页"
                     : "左摇杆 / 方向键 移动  ·  × 确认 / 滑条左右调节  ·  ○ 返回  ·  L1 / R1 切页";
             }
 
             RefreshKeybindButtons();
         }
 
-        private void StartKeybindListening(BioBuzzKeybinds.ActionId action)
+        private void StartKeybindListening(BioBuzzKeybinds.ActionId action, RebindDevice device)
         {
             matchManager?.PlayUiClick();
             listeningAction = action;
+            listeningDevice = device;
+            listeningStartFrame = Time.frameCount;
             BioBuzzKeybinds.IsListeningForRebind = true;
-            if (settingsGamepadHint != null)
-            {
-                settingsGamepadHint.text = activeSettingsTab == SettingsTab.Keybinds
-                    ? "左摇杆 / 方向键 移动  ·  × 绑定键盘  ·  □ 清空键位  ·  ○ 返回  ·  L1 / R1 切页"
-                    : "左摇杆 / 方向键 移动  ·  × 确认 / 滑条左右调节  ·  ○ 返回  ·  L1 / R1 切页";
-            }
-
             RefreshKeybindButtons();
         }
 
         private void CancelKeybindListening()
         {
             listeningAction = null;
+            listeningDevice = RebindDevice.None;
+            listeningStartFrame = -1;
             BioBuzzKeybinds.IsListeningForRebind = false;
-            if (settingsGamepadHint != null)
-            {
-                settingsGamepadHint.text = activeSettingsTab == SettingsTab.Keybinds
-                    ? "左摇杆 / 方向键 移动  ·  × 绑定键盘  ·  □ 清空键位  ·  ○ 返回  ·  L1 / R1 切页"
-                    : "左摇杆 / 方向键 移动  ·  × 确认 / 滑条左右调节  ·  ○ 返回  ·  L1 / R1 切页";
-            }
-
             RefreshKeybindButtons();
         }
 
         private bool HandleKeybindCapture()
         {
-            if (!listeningAction.HasValue) return false;
-            Keyboard kb = Keyboard.current;
-            Gamepad gp = Gamepad.current;
+            if (!listeningAction.HasValue || listeningDevice == RebindDevice.None) return false;
 
+            // Skip capture on the exact frame listening began so pressing Cross to start PS5 rebinding
+            // does not immediately rebind the action to Cross!
+            if (Time.frameCount <= listeningStartFrame) return true;
+
+            Keyboard kb = Keyboard.current;
+            Gamepad gp = Gamepad.current ?? (Gamepad.all.Count > 0 ? Gamepad.all[0] : null);
+
+            if (listeningDevice == RebindDevice.Gamepad)
+            {
+                // Options or Esc cancels PS5 listening (so Circle & Square remain freely bindable!)
+                if ((kb != null && kb.escapeKey.wasPressedThisFrame) ||
+                    (gp != null && gp.startButton.wasPressedThisFrame))
+                {
+                    CancelKeybindListening();
+                    return true;
+                }
+
+                if (kb != null && (kb.backspaceKey.wasPressedThisFrame || kb.deleteKey.wasPressedThisFrame))
+                {
+                    BioBuzzKeybinds.SetGamepadBind(listeningAction.Value, BioBuzzKeybinds.GamepadBind.None);
+                    matchManager?.PlayUiClick();
+                    CancelKeybindListening();
+                    return true;
+                }
+
+                if (BioBuzzKeybinds.TryCapturePressedGamepadBind(out BioBuzzKeybinds.GamepadBind captured))
+                {
+                    BioBuzzKeybinds.SetGamepadBind(listeningAction.Value, captured);
+                    matchManager?.PlayUiClick();
+                    CancelKeybindListening();
+                    return true;
+                }
+
+                return true;
+            }
+
+            // Keyboard listening mode
             if ((kb != null && kb.escapeKey.wasPressedThisFrame) ||
                 (gp != null && gp.buttonEast.wasPressedThisFrame))
             {
@@ -1777,19 +1873,42 @@ namespace BioBuzzSim.UI
                 Button btn = kv.Value;
                 if (btn == null) continue;
 
-                bool isListening = listeningAction.HasValue && listeningAction.Value == act;
+                bool isListening = listeningDevice == RebindDevice.Keyboard && listeningAction.HasValue && listeningAction.Value == act;
                 Key bound = BioBuzzKeybinds.GetKey(act);
 
                 btn.EnableInClassList("rebind-btn--listening", isListening);
                 btn.EnableInClassList("rebind-btn--empty", !isListening && bound == Key.None);
-                btn.text = isListening ? "请按键..." : BioBuzzKeybinds.FormatKeyLabel(bound);
+                btn.text = isListening ? "按键盘键..." : BioBuzzKeybinds.FormatKeyLabel(bound);
+            }
+
+            foreach (var kv in gpRebindButtons)
+            {
+                BioBuzzKeybinds.ActionId act = kv.Key;
+                Button btn = kv.Value;
+                if (btn == null) continue;
+
+                bool isListening = listeningDevice == RebindDevice.Gamepad && listeningAction.HasValue && listeningAction.Value == act;
+                BioBuzzKeybinds.GamepadBind bound = BioBuzzKeybinds.GetGamepadBind(act);
+
+                btn.EnableInClassList("rebind-btn--listening", isListening);
+                btn.EnableInClassList("rebind-btn--empty", !isListening && bound == BioBuzzKeybinds.GamepadBind.None);
+                btn.text = isListening ? "按手柄键..." : BioBuzzKeybinds.FormatGamepadLabel(bound);
             }
 
             if (keybindListenHint != null)
             {
-                keybindListenHint.text = listeningAction.HasValue
-                    ? "正在监听键盘：请按任意键绑定 · Backspace 清空 · Esc 取消"
-                    : "提示：点击按钮后按任意键绑定 · Backspace 清空 · Esc 取消";
+                if (listeningDevice == RebindDevice.Gamepad)
+                {
+                    keybindListenHint.text = "正在监听 PS5 手柄：请按任意手柄按键绑定 · Options / Esc 取消 · Backspace 清空";
+                }
+                else if (listeningDevice == RebindDevice.Keyboard)
+                {
+                    keybindListenHint.text = "正在监听键盘：请按任意键盘按键绑定 · Backspace / □ 清空 · Esc / ○ 取消";
+                }
+                else
+                {
+                    keybindListenHint.text = "左列=PS5 手柄 · 右列=键盘（默认空）· Backspace / □ 清空 · 恢复默认重置";
+                }
             }
         }
 
