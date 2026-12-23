@@ -908,6 +908,84 @@
     margin-left: 10px;
 }
 
+.sb-inset-box--overload {
+    background-color: #B91C1C;
+    border-width: 2px;
+    border-color: #FACC15;
+}
+
+.sb-inset-box--overload-flash {
+    background-color: #EF4444;
+    border-width: 2px;
+    border-color: #FFFFFF;
+}
+
+.sb-dot--overload {
+    background-color: #FDE047;
+    border-width: 1.5px;
+    border-color: #FFFFFF;
+}
+
+.sb-card-badge {
+    margin-left: 10px;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: #111319;
+    background-color: #FACC15;
+}
+
+.sb-card-badge--foul {
+    background-color: #F97316;
+    color: #FFFFFF;
+}
+
+.sb-card-badge--yellow {
+    background-color: #FACC15;
+    color: #111319;
+}
+
+.sb-card-badge--red {
+    background-color: #DC2626;
+    color: #FFFFFF;
+}
+
+.referee-toast {
+    position: absolute;
+    top: 106px;
+    background-color: rgba(180, 83, 9, 0.96);
+    border-width: 2px;
+    border-color: #FDE047;
+    border-radius: 8px;
+    padding: 9px 24px;
+}
+
+.referee-toast--foul {
+    background-color: rgba(185, 28, 28, 0.96);
+    border-color: #FCA5A5;
+}
+
+.referee-toast--yellow {
+    background-color: #FACC15;
+    border-color: #111319;
+}
+
+.referee-toast--red {
+    background-color: #991B1B;
+    border-color: #FFFFFF;
+}
+
+.referee-toast-text {
+    font-size: 21px;
+    -unity-font-style: bold;
+    color: #FFFFFF;
+}
+
+.referee-toast--yellow .referee-toast-text {
+    color: #111319;
+}
+
 .sb-inset-box--red {
     background-color: var(--first-red-inset);
     padding-right: 4px;

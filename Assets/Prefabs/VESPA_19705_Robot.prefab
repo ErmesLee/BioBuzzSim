@@ -132,13 +132,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1741dd277d19a14cb0aca44f48cacca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BioBuzzSim.Robot.VespaDrivetrainController
-  maxForwardSpeed: 2.28
-  maxStrafeSpeed: 1.98
-  maxTurnSpeedDeg: 320
-  linearAccelRate: 11.5
-  linearDecelRate: 13.5
-  angularAccelRate: 28
-  angularDecelRate: 36
+  maxForwardSpeed: 1.42
+  maxStrafeSpeed: 1.28
+  maxTurnSpeedDeg: 225
+  linearAccelRate: 5.8
+  linearDecelRate: 7.2
+  angularAccelRate: 18
+  angularDecelRate: 24
   slowModeMultiplier: 0.38
   stickDeadzone: 0.08
   fieldCentric: 1
@@ -166,7 +166,7 @@ MonoBehaviour:
   intakeRollerTransform: {fileID: 4832025045447846553}
   intakeZoneOrigin: {fileID: 8583961128177134813}
   launchMuzzle: {fileID: 6751679921170421380}
-  maxTotalCapacity: 4
+  maxTotalCapacity: 6
   intakeCooldown: 0.18
   outtakeCooldown: 0.22
   rollerRadius: 0.0255

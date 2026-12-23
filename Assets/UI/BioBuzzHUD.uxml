@@ -82,7 +82,7 @@
                             <ui:VisualElement class="tip-tile tip-tile-gap">
                                 <ui:Label text="PS5  L2" class="tip-tile-key" />
                                 <ui:Label text="滚轮物理吸球" class="tip-tile-head" />
-                                <ui:Label text="接触 Pollen 卷入弹仓（上限 4 颗），大球 Nectar 自动从上部通道排出" class="tip-tile-body" />
+                                <ui:Label text="接触 Pollen 卷入弹仓（合规 4 颗，物理可塞至 6 颗但会触发 G407 超载判罚与红黄牌）；大球 Nectar 自动从上部排出" class="tip-tile-body" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tip-tile tip-tile-gap">
                                 <ui:Label text="PS5  R2" class="tip-tile-key" />
@@ -119,7 +119,7 @@
                             </ui:VisualElement>
                             <ui:VisualElement class="robot-spec-summary">
                                 <ui:Label text="Team 19705 WXYZ · VESPA Gen-1（红方联盟）" class="robot-spec-title" />
-                                <ui:Label text="麦轮底盘 461 RPM (2.28 m/s) · 接触式硅胶滚轮吸球 · 顺墙自动回缩花铲 · 上部 Nectar 通道 · 360° 自动瞄准炮台" class="robot-spec-desc" />
+                                <ui:Label text="实车程序标定麦轮 (1.42 m/s · L1 功分) · 接触式硅胶滚轮 (4 合规 / 6 物理超载) · 顺墙四连杆花铲 · 上部 Nectar 通道 · 自动瞄准炮台" class="robot-spec-desc" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
@@ -190,6 +190,10 @@
                     <ui:Label name="HiveTipToastText" text="+20  HIVE TIP!" class="tip-toast-text" />
                 </ui:VisualElement>
 
+                <ui:VisualElement name="RefereeToast" class="referee-toast hidden" picking-mode="Ignore">
+                    <ui:Label name="RefereeToastText" text="[警告] G407 超载持球 (5/4)" class="referee-toast-text" />
+                </ui:VisualElement>
+
                 <ui:VisualElement name="CountdownBadge" class="countdown-badge hidden" picking-mode="Ignore">
                     <ui:Label text="2:00 TELEOP 准备发车" class="countdown-sub" />
                     <ui:VisualElement class="mosim-header-divider" />
@@ -249,6 +253,10 @@
                                 <ui:Label text="Loading Zone Park（+5 分）" class="summary-row-label" />
                                 <ui:Label name="SummaryParkRow" text="未停靠 · +0" class="summary-row-val" />
                             </ui:VisualElement>
+                            <ui:VisualElement class="summary-row">
+                                <ui:Label text="G407 超载判罚 / 红黄牌" class="summary-row-label" />
+                                <ui:Label name="SummaryPenaltyRow" text="无犯规 · 干净完赛" class="summary-row-val" />
+                            </ui:VisualElement>
                         </ui:VisualElement>
 
                         <ui:VisualElement class="summary-actions-row">
@@ -266,6 +274,7 @@
                         <ui:VisualElement class="sb-brand-left">
                             <ui:Label text="19705" class="sb-brand-red" />
                             <ui:Label text="VESPA" class="sb-brand-blue" />
+                            <ui:Label name="RefereeCardBadge" text="黄牌" class="sb-card-badge hidden" />
                         </ui:VisualElement>
                         <ui:Label name="ScoreboardTitle" text="BioBuzz Simulator · 自由练习" class="sb-center-title" />
                         <ui:Label text="v0.1 · LGXXXXXX" class="sb-version-right" />
@@ -279,12 +288,14 @@
                                 <ui:Label name="IndDriveScoopText" text="无头" class="sb-gold-badge-text" />
                             </ui:VisualElement>
 
-                            <ui:VisualElement class="sb-inset-box sb-inset-box--blue">
+                            <ui:VisualElement name="HopperInsetBox" class="sb-inset-box sb-inset-box--blue">
                                 <ui:VisualElement class="sb-hopper-dots">
                                     <ui:VisualElement name="HopperDot0" class="sb-dot sb-dot--filled" />
                                     <ui:VisualElement name="HopperDot1" class="sb-dot sb-dot--filled" />
                                     <ui:VisualElement name="HopperDot2" class="sb-dot sb-dot--filled" />
                                     <ui:VisualElement name="HopperDot3" class="sb-dot sb-dot--filled" />
+                                    <ui:VisualElement name="HopperDot4" class="sb-dot sb-dot--overload hidden" />
+                                    <ui:VisualElement name="HopperDot5" class="sb-dot sb-dot--overload hidden" />
                                 </ui:VisualElement>
                                 <ui:Label name="HudHopperCount" text="4/4" class="sb-inset-num" />
                             </ui:VisualElement>

@@ -34,9 +34,11 @@ namespace BioBuzzSim.Robot
         [SerializeField] private Transform intakeZoneOrigin;
         [SerializeField] private Transform launchMuzzle;
 
-        [Header("Physical Silicone Roller Intake (Contact-Only)")]
-        [SerializeField] private int maxTotalCapacity = 4;
+        [Header("Physical Silicone Roller Intake (Contact-Only · CAD 408.8 mm Channel)")]
+        [SerializeField] private int legalPollenLimit = 4;               // Official FTC BIOBUZZ Rule G407 limit
+        [SerializeField] private int maxTotalCapacity = 6;               // Exact CAD physical capacity to closed block gate servo
         [SerializeField] private float intakeCooldown = 0.14f;
+        [SerializeField] private float overloadIntakeCooldown = 0.34f;   // Crowding delay when stuffing 5th/6th overload ball into throat
         [SerializeField] private float outtakeCooldown = 0.22f;
         [SerializeField] private float rollerRadius = 0.0255f;          // 50 mm silicone star roller
         [SerializeField] private float rollerHalfWidthX = 0.140f;       // 280 mm roller span
@@ -122,6 +124,9 @@ namespace BioBuzzSim.Robot
         public int HeldPollenCount => pollenHopper.Count;
         public int PassingNectarCount => upperChannelNectars.Count;
         public int HeldCount => pollenHopper.Count;
+        public int LegalPollenLimit => legalPollenLimit;
+        public int MaxPhysicalCapacity => maxTotalCapacity;
+        public bool IsOverloaded => pollenHopper.Count > legalPollenLimit;
         public bool IsAutoAimEnabled => autoAimEnabled;
         public void SetAutoAim(bool enabled) => autoAimEnabled = enabled;
         public bool IsIntakeActive { get; private set; }
@@ -359,7 +364,7 @@ namespace BioBuzzSim.Robot
                     localPos.y >= 0.01f && localPos.y <= 0.115f)
                 {
                     CapturePollenInHopper(ball, snapToSlot: false);
-                    nextIntakeTime = Time.time + intakeCooldown;
+                    nextIntakeTime = Time.time + (HeldCount >= legalPollenLimit ? overloadIntakeCooldown : intakeCooldown);
                     continue;
                 }
 
@@ -627,10 +632,24 @@ namespace BioBuzzSim.Robot
             });
         }
 
+        // Exact 6 single-file 71.1 mm Pollen slot positions measured directly from VESPA.glb CAD
+        // (408.8 mm corridor from closed Rack/block gate servo at slot 0 to front intake roller at slot 5):
+        //   0..3 = 4 legal slots (rear elevator -> mid chute -> disF sensor)
+        //   4..5 = 2 physical overload slots (sorting throat -> right behind front intake roller)
+        private static readonly Vector3[] CadChannelSlots =
+        {
+            new Vector3(0f, 0.115f, -0.157f), // #1: Directly underneath closed block gate servo (disB)
+            new Vector3(0f, 0.052f, -0.124f), // #2: Lower rear elevator turn
+            new Vector3(0f, 0.057f, -0.054f), // #3: Mid lower chute
+            new Vector3(0f, 0.104f,  0.000f), // #4: At front distance sensor disF (4/4 legal full)
+            new Vector3(0f, 0.095f,  0.071f), // #5: Overload 5/4 wedged in sorting throat
+            new Vector3(0f, 0.058f,  0.131f), // #6: Overload 6/4 physical max behind front intake roller
+        };
+
         private Vector3 GetPollenHopperSlotLocal(int index)
         {
-            float t = index / (float)Mathf.Max(1, maxTotalCapacity - 1);
-            return new Vector3(0f, Mathf.Lerp(0.22f, 0.075f, t), Mathf.Lerp(-0.085f, 0.070f, t));
+            int clamped = Mathf.Clamp(index, 0, CadChannelSlots.Length - 1);
+            return CadChannelSlots[clamped];
         }
 
         private bool IsInUpperNectarChannel(Rigidbody ball)
@@ -1129,7 +1148,8 @@ namespace BioBuzzSim.Robot
         private void PreloadInitialHopperBalls()
         {
             string prefix = isRedAlliance ? "Pollen_RedPreload_" : "Pollen_BluePreload_";
-            for (int i = 0; i < 4 && HeldCount < maxTotalCapacity; i++)
+            int preloadCap = Mathf.Min(legalPollenLimit, maxTotalCapacity);
+            for (int i = 0; i < preloadCap && HeldCount < preloadCap; i++)
             {
                 GameObject obj = GameObject.Find(prefix + i);
                 if (obj != null && obj.TryGetComponent(out Rigidbody rb))

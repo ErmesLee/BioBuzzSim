@@ -5,22 +5,24 @@ using BioBuzzSim.Game;
 namespace BioBuzzSim.Robot
 {
     /// <summary>
-    /// Realistic FTC Mecanum drivetrain controller tuned to Team 19705 VESPA specifications:
-    /// 10.2 kg mass, 41x35x40 cm footprint, 461 RPM wheel speed (~2.25 m/s top speed).
-    /// Supports both PS5 DualSense / standard Gamepad and Keyboard fallback simultaneously.
+    /// Realistic FTC Mecanum drivetrain controller calibrated directly from Team 19705 VESPA's
+    /// real TeleOp code (VespaDriveSubsystem.java + pedro/Constants.java):
+    ///   - Exact 4-wheel Mecanum L1 power normalization denominator = max(|rotY| + |rotX| + |rotate|, 1.0)
+    ///   - Real Pedro-calibrated forward velocity 55.88 in/s (1.42 m/s), lateral 1.28 m/s, yaw 225 deg/s
+    ///   - Smooth ZeroPowerBehavior.BRAKE acceleration/deceleration on EVA foam tiles.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public class VespaDrivetrainController : MonoBehaviour
     {
-        [Header("VESPA 19705 Drivetrain Specs")]
-        [SerializeField] private float maxForwardSpeed = 2.28f;      // m/s (~461 RPM on 96mm Mecanum)
-        [SerializeField] private float maxStrafeSpeed = 1.98f;       // m/s (Mecanum lateral efficiency)
-        [SerializeField] private float maxTurnSpeedDeg = 320f;       // deg/s
-        [SerializeField] private float linearAccelRate = 11.5f;      // m/s^2 responsive grip on EVA foam
-        [SerializeField] private float linearDecelRate = 13.5f;      // m/s^2 active motor braking
-        [SerializeField] private float angularAccelRate = 28f;       // rad/s^2 snappy Mecanum yaw response
-        [SerializeField] private float angularDecelRate = 36f;       // rad/s^2 active yaw braking
-        [SerializeField] private float slowModeMultiplier = 0.38f;   // R1 / Shift precision mode
+        [Header("VESPA 19705 Real-Code Calibrated Drivetrain Specs")]
+        [SerializeField] private float maxForwardSpeed = 1.42f;      // m/s (55.88 in/s from pedro/Constants.java)
+        [SerializeField] private float maxStrafeSpeed = 1.28f;       // m/s (Mecanum lateral efficiency)
+        [SerializeField] private float maxTurnSpeedDeg = 225f;       // deg/s (real 350x340mm wheelbase spin rate)
+        [SerializeField] private float linearAccelRate = 5.8f;       // m/s^2 realistic traction ramp on EVA foam
+        [SerializeField] private float linearDecelRate = 7.2f;       // m/s^2 DcMotor ZeroPowerBehavior.BRAKE
+        [SerializeField] private float angularAccelRate = 18f;       // rad/s^2
+        [SerializeField] private float angularDecelRate = 24f;       // rad/s^2
+        [SerializeField] private float slowModeMultiplier = 0.38f;   // R1 precision mode
         [SerializeField] private float stickDeadzone = 0.08f;
 
         [Header("Drive Mode")]
@@ -100,28 +102,42 @@ namespace BioBuzzSim.Robot
 
             float speedScale = slowHeld ? slowModeMultiplier : 1f;
 
-            // Compute desired world-space horizontal velocity
-            Vector3 desiredVel;
+            // Exact replica of VespaDriveSubsystem.driveFieldCentric / driveRobotCentric:
+            //   forward = -left_stick_y, strafe = left_stick_x, rotate = right_stick_x
+            //   rotX = strafe * cos(-h) - forward * sin(-h)
+            //   rotY = strafe * sin(-h) + forward * cos(-h)
+            //   denominator = max(|rotY| + |rotX| + |rotate|, 1.0)
+            //   lf = (rotY + rotX + rotate) / denominator, etc.
+            float forward = Mathf.Clamp(moveInput.y, -1f, 1f);
+            float strafe = Mathf.Clamp(moveInput.x, -1f, 1f);
+            float rotate = Mathf.Clamp(turnInput, -1f, 1f);
+
+            float rotY;
+            float rotX;
             if (fieldCentric)
             {
                 Quaternion driverFrame = Quaternion.Euler(0f, driverHeadingOffsetDeg, 0f);
                 Vector3 fieldForward = driverFrame * Vector3.forward;
                 Vector3 fieldRight = driverFrame * Vector3.right;
-                Vector3 worldDir = fieldForward * moveInput.y + fieldRight * moveInput.x;
-                if (worldDir.sqrMagnitude > 1f) worldDir.Normalize();
+                Vector3 fieldCmd = fieldForward * forward + fieldRight * strafe;
 
-                // Project onto robot local forward/right to apply realistic Mecanum strafe speed ratio
-                float localFwd = Vector3.Dot(worldDir, transform.forward);
-                float localRight = Vector3.Dot(worldDir, transform.right);
-                desiredVel = (transform.forward * (localFwd * maxForwardSpeed) +
-                              transform.right * (localRight * maxStrafeSpeed)) * speedScale;
+                // Project onto robot local forward (+Z) and right (+X), exact 2D rotation by -heading
+                rotY = Vector3.Dot(fieldCmd, transform.forward);
+                rotX = Vector3.Dot(fieldCmd, transform.right);
             }
             else
             {
-                Vector2 clamped = moveInput.sqrMagnitude > 1f ? moveInput.normalized : moveInput;
-                desiredVel = (transform.forward * (clamped.y * maxForwardSpeed) +
-                              transform.right * (clamped.x * maxStrafeSpeed)) * speedScale;
+                rotY = forward;
+                rotX = strafe;
             }
+
+            float denominator = Mathf.Max(Mathf.Abs(rotY) + Mathf.Abs(rotX) + Mathf.Abs(rotate), 1f);
+            float normFwd = rotY / denominator;
+            float normStrafe = rotX / denominator;
+            float normTurn = rotate / denominator;
+
+            Vector3 desiredVel = (transform.forward * (normFwd * maxForwardSpeed) +
+                                  transform.right * (normStrafe * maxStrafeSpeed)) * speedScale;
 
             Vector3 actualHoriz = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
             float accel = desiredVel.sqrMagnitude > 0.01f ? linearAccelRate : linearDecelRate;
@@ -129,8 +145,8 @@ namespace BioBuzzSim.Robot
 
             rb.linearVelocity = new Vector3(currentHorizontalVel.x, 0f, currentHorizontalVel.z);
 
-            // Smooth rotational control (integrated cleanly so floor contact cannot lock yaw at zero)
-            float targetYawRad = turnInput * maxTurnSpeedDeg * Mathf.Deg2Rad * speedScale;
+            // Smooth rotational control using the exact L1-normalized turn power from VespaDriveSubsystem
+            float targetYawRad = normTurn * maxTurnSpeedDeg * Mathf.Deg2Rad * speedScale;
             float angRate = Mathf.Abs(targetYawRad) > 0.01f ? angularAccelRate : angularDecelRate;
             currentYawRateRad = Mathf.MoveTowards(currentYawRateRad, targetYawRad, angRate * Time.fixedDeltaTime);
             rb.angularVelocity = new Vector3(0f, currentYawRateRad, 0f);
@@ -174,7 +190,8 @@ namespace BioBuzzSim.Robot
                 fieldCentric = !fieldCentric;
             }
 
-            bool zeroImu = (gp != null && gp.startButton.wasPressedThisFrame);
+            // Create/Share button zeroes driver field-centric heading (Options strictly toggles Pause UI)
+            bool zeroImu = (gp != null && gp.selectButton.wasPressedThisFrame);
             if (zeroImu)
             {
                 driverHeadingOffsetDeg = transform.eulerAngles.y;
@@ -252,10 +269,9 @@ namespace BioBuzzSim.Robot
         {
             float mag = input.magnitude;
             if (mag <= dz) return Vector2.zero;
+            // Linear scaling matching VespaGoBildaTeleOp.handleDrive direct stick mapping
             float scaled = Mathf.Clamp01((mag - dz) / (1f - dz));
-            // Gentle cubic-linear blend for crisp low-speed FTC precision
-            float curved = Mathf.Lerp(scaled, scaled * scaled, 0.35f);
-            return input.normalized * curved;
+            return input.normalized * scaled;
         }
 
         private static float ApplyScalarDeadzone(float val, float dz)
@@ -263,8 +279,7 @@ namespace BioBuzzSim.Robot
             float abs = Mathf.Abs(val);
             if (abs <= dz) return 0f;
             float scaled = Mathf.Clamp01((abs - dz) / (1f - dz));
-            float curved = Mathf.Lerp(scaled, scaled * scaled, 0.4f);
-            return Mathf.Sign(val) * curved;
+            return Mathf.Sign(val) * scaled;
         }
     }
 }

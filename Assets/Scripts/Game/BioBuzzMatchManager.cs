@@ -37,6 +37,14 @@ namespace BioBuzzSim.Game
             TimeUp = 4
         }
 
+        public enum RefereeAlertLevel
+        {
+            Warning = 0,
+            MajorFoul = 1,
+            YellowCard = 2,
+            RedCard = 3
+        }
+
         public struct ScoreRecord
         {
             public int FinalScore;
@@ -88,6 +96,19 @@ namespace BioBuzzSim.Game
         private bool endgameAlertFired;
         private float nextScoreEvalTime;
 
+        // Official FTC 2026-2027 BIOBUZZ Rule G407 (No more than 4 Scoring Elements) referee tracker
+        private const int MajorFoulPointValue = 20;
+        private const float OverloadGraceSeconds5 = 1.50f;
+        private const float OverloadGraceSeconds6 = 0.80f;
+        private const float ContinuousFoulIntervalSeconds = 3.00f;
+        private float overloadTimer;
+        private bool overloadWarningSent;
+        private bool foulIssuedThisEpisode;
+        private float nextContinuousFoulAt;
+        private float nextOverloadBeepTime;
+        private AudioClip proceduralAlarmClip;
+        private AudioClip proceduralWhistleClip;
+
         public GameMode CurrentMode { get; private set; } = GameMode.FreePractice;
         public MatchPhase CurrentPhase { get; private set; } = MatchPhase.MainMenu;
         public ArenaCameraRig.CameraPreset PreferredCameraPreset { get; private set; } = ArenaCameraRig.CameraPreset.RedDriverStation;
@@ -105,7 +126,13 @@ namespace BioBuzzSim.Game
         public int HiveTipCount { get; private set; }
         public int HiveTipPoints => HiveTipCount * 20;
         public int BlueHiveTipCount { get; private set; }
-        public int BlueLiveScore => BlueHiveTipCount * 20;
+        public int OpponentPenaltyPoints { get; private set; }
+        public int MajorFoulCount { get; private set; }
+        public int YellowCardCount { get; private set; }
+        public bool HasRedCard => YellowCardCount >= 2;
+        public bool IsOverloaded { get; private set; }
+        public float NextFoulRemainingSeconds { get; private set; }
+        public int BlueLiveScore => BlueHiveTipCount * 20 + OpponentPenaltyPoints;
         public int RaisedCellBallCount { get; private set; }
         public int RaisedCellPoints => RaisedCellBallCount * 2;
         public int RedGardenBallCount { get; private set; }
@@ -142,12 +169,14 @@ namespace BioBuzzSim.Game
 
         public event Action<MatchPhase> OnPhaseChanged;
         public event Action<int> OnHiveTipScored;
+        public event Action<RefereeAlertLevel, string> OnRefereeAlert;
         public event Action OnMatchFinished;
 
         private void Awake()
         {
             LoadPreferences();
             ResolveSceneReferences();
+            EnsureRefereeAudioReady();
         }
 
         private void Start()
@@ -199,6 +228,8 @@ namespace BioBuzzSim.Game
                     return;
                 }
             }
+
+            EvaluateRuleG407Overload(Time.deltaTime);
 
             if (Time.time >= nextScoreEvalTime)
             {
@@ -444,14 +475,14 @@ namespace BioBuzzSim.Game
             SetGameplayInputLocked(true);
 
             int finalScore = TotalScore;
-            IsNewBestScore = finalScore > BestTimedScore;
+            IsNewBestScore = !HasRedCard && finalScore > BestTimedScore;
             if (IsNewBestScore)
             {
                 BestTimedScore = finalScore;
                 PlayerPrefs.SetInt(BestScorePrefsKey, BestTimedScore);
             }
 
-            if (HiveTipCount > BestHiveTips)
+            if (!HasRedCard && HiveTipCount > BestHiveTips)
             {
                 BestHiveTips = HiveTipCount;
                 PlayerPrefs.SetInt(BestTipsPrefsKey, BestHiveTips);
@@ -481,6 +512,16 @@ namespace BioBuzzSim.Game
             remainingMatchTime = teleOpDurationSeconds;
             HiveTipCount = 0;
             BlueHiveTipCount = 0;
+            OpponentPenaltyPoints = 0;
+            MajorFoulCount = 0;
+            YellowCardCount = 0;
+            IsOverloaded = false;
+            overloadTimer = 0f;
+            overloadWarningSent = false;
+            foulIssuedThisEpisode = false;
+            nextContinuousFoulAt = 0f;
+            nextOverloadBeepTime = 0f;
+            NextFoulRemainingSeconds = 0f;
             lastKnownRedTipCount = 0;
             RaisedCellBallCount = 0;
             RedGardenBallCount = 0;
@@ -657,6 +698,156 @@ namespace BioBuzzSim.Game
                 serialized[i] = $"{r.FinalScore}|{r.HiveTips}|{r.EndOfMatchBonus}|{r.Timestamp}";
             }
             PlayerPrefs.SetString(HistoryPrefsKey, string.Join(";", serialized));
+        }
+
+        private void EvaluateRuleG407Overload(float dt)
+        {
+            if (robotShooter == null)
+            {
+                IsOverloaded = false;
+                NextFoulRemainingSeconds = 0f;
+                return;
+            }
+
+            int held = robotShooter.HeldPollenCount;
+            int limit = robotShooter.LegalPollenLimit;
+
+            if (held <= limit)
+            {
+                IsOverloaded = false;
+                overloadTimer = 0f;
+                overloadWarningSent = false;
+                foulIssuedThisEpisode = false;
+                nextContinuousFoulAt = 0f;
+                nextOverloadBeepTime = 0f;
+                NextFoulRemainingSeconds = 0f;
+                return;
+            }
+
+            IsOverloaded = true;
+            overloadTimer += dt;
+            bool isBlatantHoarding = held >= limit + 2; // 6/4 physical max stuffed into throat
+            float grace = isBlatantHoarding ? OverloadGraceSeconds6 : OverloadGraceSeconds5;
+
+            if (!overloadWarningSent)
+            {
+                overloadWarningSent = true;
+                PlaySfx(proceduralAlarmClip);
+                nextOverloadBeepTime = Time.time + 0.70f;
+                OnRefereeAlert?.Invoke(
+                    RefereeAlertLevel.Warning,
+                    $"[警告] G407 超载持球 ({held}/{limit})！请立即按 L1 吐球或发射！");
+            }
+            else if (!foulIssuedThisEpisode && Time.time >= nextOverloadBeepTime)
+            {
+                PlaySfx(proceduralAlarmClip);
+                nextOverloadBeepTime = Time.time + 0.70f;
+            }
+
+            if (!foulIssuedThisEpisode)
+            {
+                NextFoulRemainingSeconds = Mathf.Max(0f, grace - overloadTimer);
+                if (overloadTimer >= grace)
+                {
+                    foulIssuedThisEpisode = true;
+                    nextContinuousFoulAt = overloadTimer + ContinuousFoulIntervalSeconds;
+                    AssessG407MajorFoul(held, limit, isStrategic: isBlatantHoarding);
+                }
+            }
+            else
+            {
+                NextFoulRemainingSeconds = Mathf.Max(0f, nextContinuousFoulAt - overloadTimer);
+                if (overloadTimer >= nextContinuousFoulAt)
+                {
+                    nextContinuousFoulAt += ContinuousFoulIntervalSeconds;
+                    AssessG407MajorFoul(held, limit, isStrategic: isBlatantHoarding);
+                }
+            }
+        }
+
+        private void AssessG407MajorFoul(int held, int limit, bool isStrategic)
+        {
+            MajorFoulCount++;
+            OpponentPenaltyPoints += MajorFoulPointValue;
+            PlaySfx(proceduralWhistleClip);
+
+            bool shouldEscalateCard = (isStrategic || MajorFoulCount == 2) && YellowCardCount == 0;
+            bool shouldEscalateRed = ((isStrategic && YellowCardCount == 1) || MajorFoulCount >= 4) && YellowCardCount == 1;
+
+            if (shouldEscalateRed)
+            {
+                YellowCardCount = 2;
+                OnRefereeAlert?.Invoke(
+                    RefereeAlertLevel.RedCard,
+                    $"[红牌 DQ] RED CARD · 累计两张黄牌 (G407 {held}/{limit})！蓝盟 +{MajorFoulPointValue}");
+            }
+            else if (shouldEscalateCard)
+            {
+                YellowCardCount = 1;
+                OnRefereeAlert?.Invoke(
+                    RefereeAlertLevel.YellowCard,
+                    $"[黄牌] YELLOW CARD · 策略性超持 (G407 {held}/{limit})！蓝盟 +{MajorFoulPointValue}");
+            }
+            else
+            {
+                OnRefereeAlert?.Invoke(
+                    RefereeAlertLevel.MajorFoul,
+                    $"[大犯规] MAJOR FOUL (G407) · 超载判罚 ({held}/{limit}) 蓝盟 +{MajorFoulPointValue} 分！");
+            }
+        }
+
+        private void EnsureRefereeAudioReady()
+        {
+            if (sfxSource == null)
+            {
+                sfxSource = GetComponent<AudioSource>();
+                if (sfxSource == null)
+                {
+                    sfxSource = gameObject.AddComponent<AudioSource>();
+                    sfxSource.playOnAwake = false;
+                    sfxSource.spatialBlend = 0f;
+                    sfxSource.volume = 0.42f;
+                }
+            }
+
+            if (proceduralAlarmClip == null)
+            {
+                proceduralAlarmClip = BuildToneClip("G407_OverloadAlarm", 0.24f, 880f, 660f, dualPulse: true);
+            }
+            if (proceduralWhistleClip == null)
+            {
+                proceduralWhistleClip = BuildToneClip("G407_RefereeWhistle", 0.42f, 520f, 340f, dualPulse: false);
+            }
+        }
+
+        private static AudioClip BuildToneClip(string name, float durationSec, float freqA, float freqB, bool dualPulse)
+        {
+            const int sampleRate = 22050;
+            int samples = Mathf.Max(1, Mathf.RoundToInt(sampleRate * durationSec));
+            float[] data = new float[samples];
+            for (int i = 0; i < samples; i++)
+            {
+                float t = i / (float)sampleRate;
+                float u = i / (float)samples;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(u));
+                if (dualPulse)
+                {
+                    float f = u < 0.5f ? freqA : freqB;
+                    float subU = (u * 2f) % 1f;
+                    env = Mathf.Sin(Mathf.PI * subU);
+                    data[i] = Mathf.Sin(2f * Mathf.PI * f * t) * env * 0.45f;
+                }
+                else
+                {
+                    // Distinct referee buzzer/whistle dual-harmonic tone
+                    float f = Mathf.Lerp(freqA, freqB, u);
+                    float wave = 0.65f * Mathf.Sin(2f * Mathf.PI * f * t) + 0.35f * Mathf.Sin(2f * Mathf.PI * f * 2.02f * t);
+                    data[i] = wave * env * 0.55f;
+                }
+            }
+            AudioClip clip = AudioClip.Create(name, samples, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
         }
 
         private void PlaySfx(AudioClip clip)

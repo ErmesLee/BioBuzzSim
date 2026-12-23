@@ -102,14 +102,17 @@ namespace BioBuzzSim.UI
         private Label summaryCellRow;
         private Label summaryGardenRow;
         private Label summaryParkRow;
+        private Label summaryPenaltyRow;
         private Button btnSummaryPlayAgain;
         private Button btnSummarySetup;
         private Button btnSummaryMainMenu;
 
         private Label scoreboardTitle;
+        private Label refereeCardBadge;
         private VisualElement indDriveScoop;
         private Label indDriveScoopText;
-        private readonly VisualElement[] hopperDots = new VisualElement[4];
+        private VisualElement hopperInsetBox;
+        private readonly VisualElement[] hopperDots = new VisualElement[6];
         private Label hudHopperCount;
         private Label blueScoreValue;
         private VisualElement clockProgressFill;
@@ -124,6 +127,8 @@ namespace BioBuzzSim.UI
 
         private VisualElement hiveTipToast;
         private Label hiveTipToastText;
+        private VisualElement refereeToast;
+        private Label refereeToastText;
         private VisualElement countdownBadge;
         private Label countdownNumLabel;
 
@@ -200,8 +205,11 @@ namespace BioBuzzSim.UI
         private SettingsTab activeSettingsTab = SettingsTab.Controls;
 
         private float toastHideTime;
+        private float refereeToastHideTime;
         private float scorePulseEndTime;
+        private float blueScorePulseEndTime;
         private int lastDisplayedRedScore = -1;
+        private int lastDisplayedBlueScore = -1;
         private float fpsAccum;
         private int fpsFrames;
         private float nextFpsUpdateTime;
@@ -226,6 +234,7 @@ namespace BioBuzzSim.UI
             {
                 matchManager.OnPhaseChanged += HandlePhaseChanged;
                 matchManager.OnHiveTipScored += HandleHiveTipScored;
+                matchManager.OnRefereeAlert += HandleRefereeAlert;
                 matchManager.OnMatchFinished += HandleMatchFinished;
             }
         }
@@ -241,6 +250,7 @@ namespace BioBuzzSim.UI
             {
                 matchManager.OnPhaseChanged -= HandlePhaseChanged;
                 matchManager.OnHiveTipScored -= HandleHiveTipScored;
+                matchManager.OnRefereeAlert -= HandleRefereeAlert;
                 matchManager.OnMatchFinished -= HandleMatchFinished;
             }
         }
@@ -381,14 +391,17 @@ namespace BioBuzzSim.UI
             summaryCellRow = root.Q<Label>("SummaryCellRow");
             summaryGardenRow = root.Q<Label>("SummaryGardenRow");
             summaryParkRow = root.Q<Label>("SummaryParkRow");
+            summaryPenaltyRow = root.Q<Label>("SummaryPenaltyRow");
             btnSummaryPlayAgain = root.Q<Button>("BtnSummaryPlayAgain");
             btnSummarySetup = root.Q<Button>("BtnSummarySetup");
             btnSummaryMainMenu = root.Q<Button>("BtnSummaryMainMenu");
 
             scoreboardTitle = root.Q<Label>("ScoreboardTitle");
+            refereeCardBadge = root.Q<Label>("RefereeCardBadge");
             indDriveScoop = root.Q<VisualElement>("IndDriveScoop");
             indDriveScoopText = root.Q<Label>("IndDriveScoopText");
-            for (int i = 0; i < 4; i++)
+            hopperInsetBox = root.Q<VisualElement>("HopperInsetBox");
+            for (int i = 0; i < 6; i++)
             {
                 hopperDots[i] = root.Q<VisualElement>($"HopperDot{i}");
             }
@@ -406,6 +419,8 @@ namespace BioBuzzSim.UI
 
             hiveTipToast = root.Q<VisualElement>("HiveTipToast");
             hiveTipToastText = root.Q<Label>("HiveTipToastText");
+            refereeToast = root.Q<VisualElement>("RefereeToast");
+            refereeToastText = root.Q<Label>("RefereeToastText");
             countdownBadge = root.Q<VisualElement>("CountdownBadge");
             countdownNumLabel = root.Q<Label>("CountdownNum");
 
@@ -686,9 +701,10 @@ namespace BioBuzzSim.UI
             Keyboard kb = Keyboard.current;
             Gamepad gp = Gamepad.current;
 
-            bool escPressed = (kb != null && kb.escapeKey.wasPressedThisFrame) ||
-                              (gp != null && (gp.startButton.wasPressedThisFrame || gp.selectButton.wasPressedThisFrame));
-            if (!escPressed) return;
+            // Strictly Options (startButton) on PS5/Gamepad or Esc on Keyboard toggles Pause UI while driving
+            bool pauseOrEscPressed = (kb != null && kb.escapeKey.wasPressedThisFrame) ||
+                                     (gp != null && gp.startButton.wasPressedThisFrame);
+            if (!pauseOrEscPressed) return;
 
             CancelOrBackUi(allowPauseDuringPlay: true);
         }
@@ -740,6 +756,16 @@ namespace BioBuzzSim.UI
 
         private void HandleGamepadAndKeyboardNavigation()
         {
+            // Strictly lock all UI navigation while actively driving (Playing/Countdown with no overlay);
+            // the player must press Options / Esc to open the Pause UI before navigating menus.
+            if (activeOverlay == OverlayMode.None && matchManager != null &&
+                (matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.Playing ||
+                 matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.Countdown))
+            {
+                heldNavDir = Vector2Int.zero;
+                return;
+            }
+
             if (activeNavItems.Count == 0)
             {
                 heldNavDir = Vector2Int.zero;
@@ -1244,8 +1270,27 @@ namespace BioBuzzSim.UI
             if (phase == BioBuzzMatchManager.MatchPhase.Playing || phase == BioBuzzMatchManager.MatchPhase.Countdown)
             {
                 lastDisplayedRedScore = -1;
+                lastDisplayedBlueScore = -1;
+                Root?.focusController?.focusedElement?.Blur();
+                refereeToast?.AddToClassList("hidden");
             }
             RefreshAllUI();
+        }
+
+        private void HandleRefereeAlert(BioBuzzMatchManager.RefereeAlertLevel level, string message)
+        {
+            if (refereeToast == null) return;
+            if (refereeToastText != null) refereeToastText.text = message;
+
+            refereeToast.RemoveFromClassList("hidden");
+            refereeToast.EnableInClassList("referee-toast--foul", level == BioBuzzMatchManager.RefereeAlertLevel.MajorFoul);
+            refereeToast.EnableInClassList("referee-toast--yellow", level == BioBuzzMatchManager.RefereeAlertLevel.YellowCard);
+            refereeToast.EnableInClassList("referee-toast--red", level == BioBuzzMatchManager.RefereeAlertLevel.RedCard);
+
+            float dur = level == BioBuzzMatchManager.RefereeAlertLevel.Warning ? 1.8f
+                      : level == BioBuzzMatchManager.RefereeAlertLevel.MajorFoul ? 2.6f
+                      : 3.6f;
+            refereeToastHideTime = Time.time + dur;
         }
 
         private void HandleHiveTipScored(int tipCount)
@@ -1396,8 +1441,50 @@ namespace BioBuzzSim.UI
                 }
             }
 
-            if (blueScoreValue != null) blueScoreValue.text = matchManager.BlueLiveScore.ToString();
+            int blueLive = matchManager.BlueLiveScore;
+            if (blueScoreValue != null)
+            {
+                if (blueLive != lastDisplayedBlueScore)
+                {
+                    blueScoreValue.text = blueLive.ToString();
+                    if (lastDisplayedBlueScore >= 0 && blueLive > lastDisplayedBlueScore)
+                    {
+                        blueScorePulseEndTime = Time.time + 0.45f;
+                        blueScoreValue.AddToClassList("sb-big-score--pulse");
+                    }
+                    lastDisplayedBlueScore = blueLive;
+                }
+                if (Time.time > blueScorePulseEndTime)
+                {
+                    blueScoreValue.RemoveFromClassList("sb-big-score--pulse");
+                }
+            }
             if (hudTipCount != null) hudTipCount.text = matchManager.HiveTipCount.ToString();
+
+            // Scoreboard top-strip official G407 foul / Yellow Card / Red Card badge
+            if (refereeCardBadge != null)
+            {
+                bool showBadge = matchManager.HasRedCard || matchManager.YellowCardCount > 0 || matchManager.MajorFoulCount > 0;
+                SetVisible(refereeCardBadge, showBadge);
+                if (showBadge)
+                {
+                    if (matchManager.HasRedCard)
+                    {
+                        refereeCardBadge.text = $"红牌 DQ · 蓝+{matchManager.OpponentPenaltyPoints}";
+                    }
+                    else if (matchManager.YellowCardCount > 0)
+                    {
+                        refereeCardBadge.text = $"黄牌 · 蓝+{matchManager.OpponentPenaltyPoints}";
+                    }
+                    else
+                    {
+                        refereeCardBadge.text = $"G407 蓝+{matchManager.OpponentPenaltyPoints}";
+                    }
+                    refereeCardBadge.EnableInClassList("sb-card-badge--red", matchManager.HasRedCard);
+                    refereeCardBadge.EnableInClassList("sb-card-badge--yellow", !matchManager.HasRedCard && matchManager.YellowCardCount > 0);
+                    refereeCardBadge.EnableInClassList("sb-card-badge--foul", !matchManager.HasRedCard && matchManager.YellowCardCount == 0);
+                }
+            }
 
             // Clock & progress stripe
             if (clockText != null)
@@ -1454,10 +1541,28 @@ namespace BioBuzzSim.UI
             if (shooter != null)
             {
                 int held = shooter.HeldPollenCount;
-                if (hudHopperCount != null) hudHopperCount.text = $"{held}/4";
+                int legal = shooter.LegalPollenLimit;
+                bool overloaded = held > legal;
+
+                if (hudHopperCount != null)
+                {
+                    hudHopperCount.text = overloaded
+                        ? (held >= legal + 2 ? $"{held}/{legal} !!" : $"{held}/{legal} !")
+                        : $"{held}/{legal}";
+                }
+
                 for (int i = 0; i < 4; i++)
                 {
                     hopperDots[i]?.EnableInClassList("sb-dot--filled", i < held);
+                }
+                SetVisible(hopperDots[4], held >= 5);
+                SetVisible(hopperDots[5], held >= 6);
+
+                if (hopperInsetBox != null)
+                {
+                    bool flashOn = overloaded && Mathf.Sin(Time.unscaledTime * 12f) > 0f;
+                    hopperInsetBox.EnableInClassList("sb-inset-box--overload", overloaded && !flashOn);
+                    hopperInsetBox.EnableInClassList("sb-inset-box--overload-flash", flashOn);
                 }
 
                 if (indAutoAim != null && indAutoAimText != null)
@@ -1497,12 +1602,17 @@ namespace BioBuzzSim.UI
             {
                 hiveTipToast.AddToClassList("hidden");
             }
+
+            if (refereeToast != null && !refereeToast.ClassListContains("hidden") && Time.time >= refereeToastHideTime)
+            {
+                refereeToast.AddToClassList("hidden");
+            }
         }
 
         private void RefreshSummaryPanel()
         {
             if (matchManager == null) return;
-            if (summaryTotalScore != null) summaryTotalScore.text = matchManager.TotalScore.ToString();
+            if (summaryTotalScore != null) summaryTotalScore.text = matchManager.HasRedCard ? "DQ" : matchManager.TotalScore.ToString();
             if (summaryBestScore != null) summaryBestScore.text = $"历史最高 BEST: {matchManager.BestTimedScore}";
             if (summaryNewBest != null) SetVisible(summaryNewBest, matchManager.IsNewBestScore);
 
@@ -1510,6 +1620,25 @@ namespace BioBuzzSim.UI
             if (summaryCellRow != null) summaryCellRow.text = $"{matchManager.RaisedCellBallCount} 颗 · +{matchManager.RaisedCellPoints}";
             if (summaryGardenRow != null) summaryGardenRow.text = $"{matchManager.RedGardenBallCount} 颗 · +{matchManager.RedGardenPoints}";
             if (summaryParkRow != null) summaryParkRow.text = matchManager.IsRobotParked ? "已停靠 · +5" : "未停靠 · +0";
+            if (summaryPenaltyRow != null)
+            {
+                if (matchManager.HasRedCard)
+                {
+                    summaryPenaltyRow.text = $"{matchManager.MajorFoulCount} 次大犯规 (蓝盟 +{matchManager.OpponentPenaltyPoints}) · 红牌 DQ";
+                }
+                else if (matchManager.YellowCardCount > 0)
+                {
+                    summaryPenaltyRow.text = $"{matchManager.MajorFoulCount} 次大犯规 (蓝盟 +{matchManager.OpponentPenaltyPoints}) · 黄牌";
+                }
+                else if (matchManager.MajorFoulCount > 0)
+                {
+                    summaryPenaltyRow.text = $"{matchManager.MajorFoulCount} 次大犯规 (蓝盟 +{matchManager.OpponentPenaltyPoints})";
+                }
+                else
+                {
+                    summaryPenaltyRow.text = "无犯规 · 干净完赛";
+                }
+            }
         }
 
         private void RefreshSettingsOverlay()
