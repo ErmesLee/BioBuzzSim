@@ -119,7 +119,7 @@
                             </ui:VisualElement>
                             <ui:VisualElement class="robot-spec-summary">
                                 <ui:Label text="Team 19705 WXYZ · VESPA Gen-1（红方联盟）" class="robot-spec-title" />
-                                <ui:Label text="实车程序标定麦轮 (1.42 m/s · L1 功分) · 接触式硅胶滚轮 (4 合规 / 6 物理超载) · 顺墙四连杆花铲 · 上部 Nectar 通道 · 自动瞄准炮台" class="robot-spec-desc" />
+                                <ui:Label text="实车标定麦轮 (461.5 RPM · 13:1 两级皮带 · 2.06 m/s L1 功分) · 接触式滚轮 (4 合规 / 6 超载) · 顺墙四连杆花铲 · 自动瞄准炮台" class="robot-spec-desc" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>

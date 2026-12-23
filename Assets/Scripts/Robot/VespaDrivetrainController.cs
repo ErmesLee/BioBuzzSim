@@ -14,14 +14,14 @@ namespace BioBuzzSim.Robot
     [RequireComponent(typeof(Rigidbody))]
     public class VespaDrivetrainController : MonoBehaviour
     {
-        [Header("VESPA 19705 Real-Code Calibrated Drivetrain Specs")]
-        [SerializeField] private float maxForwardSpeed = 1.42f;      // m/s (55.88 in/s from pedro/Constants.java)
-        [SerializeField] private float maxStrafeSpeed = 1.28f;       // m/s (Mecanum lateral efficiency)
-        [SerializeField] private float maxTurnSpeedDeg = 225f;       // deg/s (real 350x340mm wheelbase spin rate)
-        [SerializeField] private float linearAccelRate = 5.8f;       // m/s^2 realistic traction ramp on EVA foam
-        [SerializeField] private float linearDecelRate = 7.2f;       // m/s^2 DcMotor ZeroPowerBehavior.BRAKE
-        [SerializeField] private float angularAccelRate = 18f;       // rad/s^2
-        [SerializeField] private float angularDecelRate = 24f;       // rad/s^2
+        [Header("VESPA 19705 Real-Code & CAD Calibrated Drivetrain Specs")]
+        [SerializeField] private float maxForwardSpeed = 2.06f;      // m/s (81.24 in/s = 1/coast_kV; 89% of 461.5 RPM CAD free speed 2.32 m/s)
+        [SerializeField] private float maxStrafeSpeed = 1.80f;       // m/s (~87% Mecanum lateral efficiency on 96mm wheels)
+        [SerializeField] private float maxTurnSpeedDeg = 285f;       // deg/s (real 350x340mm wheelbase loaded spin rate)
+        [SerializeField] private float linearAccelRate = 8.2f;       // m/s^2 4-motor 13:1 traction ramp on EVA foam
+        [SerializeField] private float linearDecelRate = 10.5f;      // m/s^2 DcMotor ZeroPowerBehavior.BRAKE
+        [SerializeField] private float angularAccelRate = 24f;       // rad/s^2
+        [SerializeField] private float angularDecelRate = 30f;       // rad/s^2
         [SerializeField] private float slowModeMultiplier = 0.38f;   // R1 precision mode
         [SerializeField] private float stickDeadzone = 0.08f;
 
