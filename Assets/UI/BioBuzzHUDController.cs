@@ -1149,6 +1149,7 @@ namespace BioBuzzSim.UI
                         BioBuzzKeybinds.ActionId.MoveRight,
                         BioBuzzKeybinds.ActionId.TurnLeft,
                         BioBuzzKeybinds.ActionId.TurnRight,
+                        BioBuzzKeybinds.ActionId.ResetDefaultHeading,
                         BioBuzzKeybinds.ActionId.ZeroHeading,
                         BioBuzzKeybinds.ActionId.ResetField
                     };
@@ -1199,7 +1200,7 @@ namespace BioBuzzSim.UI
                             break;
                         }
                     }
-                    AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 8, highlightRow: false);
+                    AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 9, highlightRow: false);
                 }
                 else if (activeSettingsTab == SettingsTab.Display)
                 {

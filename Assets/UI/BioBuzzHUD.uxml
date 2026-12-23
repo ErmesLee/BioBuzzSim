@@ -453,9 +453,16 @@
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="重置车头零点" class="mosim-row-label" />
+                                    <ui:Label text="恢复默认零点+自瞄" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Button name="BtnGpBind_ZeroHeading" text="PS5 L3" class="rebind-btn rebind-btn--gp" />
+                                        <ui:Button name="BtnGpBind_ResetDefaultHeading" text="PS5 L3" class="rebind-btn rebind-btn--gp" />
+                                        <ui:Button name="BtnBind_ResetDefaultHeading" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="当前车头设为零点" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Button name="BtnGpBind_ZeroHeading" text="未设置" class="rebind-btn rebind-btn--gp rebind-btn--empty" />
                                         <ui:Button name="BtnBind_ZeroHeading" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>

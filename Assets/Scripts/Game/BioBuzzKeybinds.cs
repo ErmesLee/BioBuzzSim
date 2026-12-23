@@ -32,7 +32,8 @@ namespace BioBuzzSim.Game
             ToggleAutoAim = 12,
             ResetField = 13,
             ScoopUp = 14,
-            ZeroHeading = 15
+            ZeroHeading = 15,
+            ResetDefaultHeading = 16
         }
 
         public enum GamepadBind
@@ -56,7 +57,7 @@ namespace BioBuzzSim.Game
         }
 
         private const string KbPrefsPrefix = "BioBuzzSim_KB_v1_";
-        private const string GpPrefsPrefix = "BioBuzzSim_GP_v1_";
+        private const string GpPrefsPrefix = "BioBuzzSim_GP_v2_";
 
         private static readonly Dictionary<ActionId, Key> kbBindings = new Dictionary<ActionId, Key>();
         private static readonly Dictionary<ActionId, GamepadBind> gpBindings = new Dictionary<ActionId, GamepadBind>();
@@ -76,7 +77,8 @@ namespace BioBuzzSim.Game
                 case ActionId.SlowMode: return GamepadBind.R1;
                 case ActionId.ToggleDriveMode: return GamepadBind.Create;
                 case ActionId.ToggleAutoAim: return GamepadBind.Cross;
-                case ActionId.ZeroHeading: return GamepadBind.L3;
+                case ActionId.ResetDefaultHeading: return GamepadBind.L3;
+                case ActionId.ZeroHeading: return GamepadBind.None;
                 case ActionId.ResetField: return GamepadBind.None;
                 default: return GamepadBind.None;
             }

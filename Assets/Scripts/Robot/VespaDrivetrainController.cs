@@ -32,6 +32,7 @@ namespace BioBuzzSim.Robot
 
         private Rigidbody rb;
         private BioBuzzAudioManager audioManager;
+        private VespaTurretAndShooter robotShooter;
         private Vector3 currentHorizontalVel;
         private float currentYawRateRad;
         private Vector3 initialPosition;
@@ -196,12 +197,33 @@ namespace BioBuzzSim.Robot
                 audioManager?.PlayToggle(fieldCentric);
             }
 
-            // Reset driver forward heading (rebindable PS5 + Keyboard; PS5 default: L3)
+            // 1:1 with Team 19705 VespaGoBildaTeleOp.java L320-345:
+            // L3 alone (ignored if R3 is also held) restores default field-centric alignment
+            // and re-enables turret Auto-Aim without setting a rotated chassis heading as forward.
+            if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ResetDefaultHeading) && !IsRightStickButtonHeld())
+            {
+                driverHeadingOffsetDeg = initialDriverHeadingOffsetDeg;
+                if (robotShooter == null) robotShooter = GetComponent<VespaTurretAndShooter>();
+                robotShooter?.SetAutoAim(true);
+                audioManager?.PlayToggle(true);
+            }
+
+            // Optional custom bind (default None): calibrate current chassis facing as field-centric forward
             if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ZeroHeading))
             {
                 driverHeadingOffsetDeg = transform.eulerAngles.y;
                 audioManager?.PlayToggle(true);
             }
+        }
+
+        private static bool IsRightStickButtonHeld()
+        {
+            var pads = Gamepad.all;
+            for (int i = 0; i < pads.Count; i++)
+            {
+                if (pads[i] != null && pads[i].rightStickButton.isPressed) return true;
+            }
+            return false;
         }
 
         private void ReadDriveInputs(out Vector2 move, out float turn, out bool slow)
