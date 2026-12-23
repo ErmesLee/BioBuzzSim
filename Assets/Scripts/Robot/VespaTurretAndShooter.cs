@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using BioBuzzSim.Audio;
 using BioBuzzSim.Field;
 using BioBuzzSim.Game;
 
@@ -95,6 +96,7 @@ namespace BioBuzzSim.Robot
 
         private Rigidbody chassisRb;
         private LineRenderer trajectoryLine;
+        private BioBuzzAudioManager audioManager;
 
         private float nextIntakeTime;
         private float nextOuttakeTime;
@@ -117,6 +119,7 @@ namespace BioBuzzSim.Robot
         private float backDebounceTimer;
         private float bothBallsConfirmTimer;
         private bool confirmedBallsFull;
+        private bool suppressNextFullLockChime;
 
         private Vector3 lastSolvedLaunchVel = Vector3.up * 4f;
         private bool hasValidBallisticSolution;
@@ -206,6 +209,7 @@ namespace BioBuzzSim.Robot
 
         private void Start()
         {
+            audioManager = FindAnyObjectByType<BioBuzzAudioManager>();
             CacheFieldBalls();
             IgnoreFlowerBottomRimCollisions();
             PreloadInitialHopperBalls();
@@ -273,11 +277,27 @@ namespace BioBuzzSim.Robot
             {
                 bothBallsConfirmTimer = 0f;
                 confirmedBallsFull = false;
+                if (pollenHopper.Count < legalPollenLimit)
+                {
+                    suppressNextFullLockChime = false;
+                }
                 return;
             }
 
+            bool wasConfirmedFull = confirmedBallsFull;
             bothBallsConfirmTimer += dt;
             confirmedBallsFull = bothBallsConfirmTimer >= fullConfirmDurationSeconds;
+            if (!wasConfirmedFull && confirmedBallsFull)
+            {
+                if (suppressNextFullLockChime)
+                {
+                    suppressNextFullLockChime = false;
+                }
+                else
+                {
+                    EnsureAudioManager()?.PlayHopperFullLock();
+                }
+            }
         }
 
         private bool UpdateSensorDebounce(bool raw, ref bool lastRaw, bool stable, ref float timer, float dt)
@@ -344,10 +364,12 @@ namespace BioBuzzSim.Robot
             if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleAutoAim))
             {
                 autoAimEnabled = !autoAimEnabled;
+                EnsureAudioManager()?.PlayToggle(autoAimEnabled);
             }
 
             // Flower Scoop Down / Up (rebindable PS5 + Keyboard; PS5 defaults: D-Pad Down / Up).
             // If ScoopUp is unbound on both PS5 & Keyboard, ScoopDown acts as a convenient single-button toggle!
+            bool prevScoopDeployed = scoopDeployed;
             bool hasSeparateUp = BioBuzzKeybinds.GetGamepadBind(BioBuzzKeybinds.ActionId.ScoopUp) != BioBuzzKeybinds.GamepadBind.None ||
                                  BioBuzzKeybinds.GetKey(BioBuzzKeybinds.ActionId.ScoopUp) != Key.None;
             if (hasSeparateUp)
@@ -358,6 +380,10 @@ namespace BioBuzzSim.Robot
             else if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ScoopDown))
             {
                 scoopDeployed = !scoopDeployed;
+            }
+            if (scoopDeployed != prevScoopDeployed)
+            {
+                EnsureAudioManager()?.PlayScoopServo(scoopDeployed);
             }
 
             // Outtake / Spit reverse rollers (rebindable PS5 + Keyboard; PS5 default: L1, highest priority)
@@ -372,7 +398,7 @@ namespace BioBuzzSim.Robot
                 IsFullAutoReverseActive = false;
                 if (pollenHopper.Count > 0 && Time.time >= nextOuttakeTime)
                 {
-                    EjectPollenFront(outtakeSpeed);
+                    EjectPollenFront(outtakeSpeed, gentleAutoReject: false);
                     nextOuttakeTime = Time.time + outtakeCooldown;
                 }
                 return;
@@ -414,7 +440,7 @@ namespace BioBuzzSim.Robot
                     IsFullAutoReverseActive = true;
                     if (pollenHopper.Count > legalPollenLimit && Time.time >= nextFullAutoRejectTime)
                     {
-                        EjectPollenFront(1.55f);
+                        EjectPollenFront(1.55f, gentleAutoReject: true);
                         nextFullAutoRejectTime = Time.time + fullAutoRejectCooldown;
                     }
                 }
@@ -764,6 +790,11 @@ namespace BioBuzzSim.Robot
                 Ball = ballRb,
                 LocalPos = startLocal
             });
+
+            if (!snapToSlot)
+            {
+                EnsureAudioManager()?.PlayPollenPickup(pollenHopper.Count);
+            }
         }
 
         // Exact 6 non-overlapping 71.12 mm Pollen positions solved directly from VESPA.glb YZ CAD mesh slice:
@@ -811,6 +842,7 @@ namespace BioBuzzSim.Robot
                 StartTime = Time.time,
                 EntryLocalPos = clampedEntry
             });
+            EnsureAudioManager()?.PlayNectarPass();
         }
 
         private static Vector3 EvalUpperNectarChannelLocal(Vector3 entryLocal, float t)
@@ -866,9 +898,10 @@ namespace BioBuzzSim.Robot
             Vector3 spinAxis = Vector3.Cross(Vector3.up, lastSolvedLaunchVel.normalized);
             ball.angularVelocity = spinAxis * 22f;
             reintakeLockoutUntil[ball] = Time.time + 0.45f;
+            EnsureAudioManager()?.PlayPollenLaunch();
         }
 
-        private void EjectPollenFront(float ejectSpeed)
+        private void EjectPollenFront(float ejectSpeed, bool gentleAutoReject = false)
         {
             if (pollenHopper.Count == 0) return;
 
@@ -890,6 +923,7 @@ namespace BioBuzzSim.Robot
             ball.angularVelocity = transform.right * 24f;
             reintakeLockoutUntil[ball] = Time.time + 0.55f;
             nextIntakeTime = Time.time + 0.25f;
+            EnsureAudioManager()?.PlayPollenSpit(gentleAutoReject);
         }
 
         private void UpdateHeldBallPositions()
@@ -1285,11 +1319,21 @@ namespace BioBuzzSim.Robot
             backDebounceTimer = 0f;
             bothBallsConfirmTimer = 0f;
             confirmedBallsFull = false;
+            suppressNextFullLockChime = false;
         }
 
         public void ReloadPreloadBalls()
         {
             PreloadInitialHopperBalls();
+        }
+
+        private BioBuzzAudioManager EnsureAudioManager()
+        {
+            if (audioManager == null)
+            {
+                audioManager = FindAnyObjectByType<BioBuzzAudioManager>();
+            }
+            return audioManager;
         }
 
         private void PreloadInitialHopperBalls()
@@ -1304,6 +1348,7 @@ namespace BioBuzzSim.Robot
                     CapturePollenInHopper(rb, snapToSlot: true);
                 }
             }
+            suppressNextFullLockChime = HeldCount >= legalPollenLimit;
         }
 
         private void SetupTrajectoryLine()

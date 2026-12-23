@@ -359,7 +359,7 @@
                     </ui:Button>
                     <ui:Button name="TabControls" text="操控设置  Controls" class="mosim-tab-btn mosim-tab-btn--active" />
                     <ui:Button name="TabKeybinds" text="按键设置  Keybinds" class="mosim-tab-btn" />
-                    <ui:Button name="TabDisplay" text="画面视角  Display" class="mosim-tab-btn" />
+                    <ui:Button name="TabDisplay" text="画面音效  Display" class="mosim-tab-btn" />
                     <ui:Button name="TabChangelog" text="更新日志  Changelog" class="mosim-tab-btn mosim-tab-btn--last" />
                 </ui:VisualElement>
 
@@ -529,9 +529,9 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- Tab 3: Display & Camera -->
+                    <!-- Tab 3: Display & Audio -->
                     <ui:VisualElement name="PaneDisplay" class="tab-pane hidden">
-                        <ui:Label text="画面与视角  Display &amp; Camera" class="pane-section-title" />
+                        <ui:Label text="画面与音效  Display &amp; Audio" class="pane-section-title" />
                         <ui:VisualElement class="two-col-grid">
                             <ui:VisualElement class="grid-col-left">
                                 <ui:VisualElement class="mosim-setting-row">
@@ -553,6 +553,13 @@
                                     <ui:Button name="BtnSetShowFps" class="mosim-toggle-track mosim-toggle-track--on">
                                         <ui:VisualElement name="SetFpsKnob" class="mosim-toggle-knob" />
                                     </ui:Button>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label text="主音量  Master Volume" class="mosim-row-label" />
+                                    <ui:VisualElement class="slider-wrap">
+                                        <ui:Slider name="SliderVolume" low-value="0" high-value="100" value="80" class="mosim-slider" />
+                                        <ui:Label name="ValVolume" text="80%" class="slider-val-pill" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>

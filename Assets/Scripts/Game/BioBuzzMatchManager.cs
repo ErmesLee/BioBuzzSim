@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using BioBuzzSim.Audio;
 using BioBuzzSim.Field;
 using BioBuzzSim.Robot;
 
@@ -106,8 +107,7 @@ namespace BioBuzzSim.Game
         private bool foulIssuedThisEpisode;
         private float nextContinuousFoulAt;
         private float nextOverloadBeepTime;
-        private AudioClip proceduralAlarmClip;
-        private AudioClip proceduralWhistleClip;
+        private BioBuzzAudioManager audioManager;
 
         public GameMode CurrentMode { get; private set; } = GameMode.FreePractice;
         public MatchPhase CurrentPhase { get; private set; } = MatchPhase.MainMenu;
@@ -154,6 +154,8 @@ namespace BioBuzzSim.Game
         public VespaTurretAndShooter RobotShooter => robotShooter;
         public ArenaCameraRig CameraRig => cameraRig;
         public HivePivotBalancer RedHive => redHive;
+        public BioBuzzAudioManager AudioManager => audioManager;
+        public float MasterVolume => audioManager != null ? audioManager.MasterVolume : 0.80f;
 
         public TeleOpStage CurrentTeleOpStage
         {
@@ -176,7 +178,7 @@ namespace BioBuzzSim.Game
         {
             LoadPreferences();
             ResolveSceneReferences();
-            EnsureRefereeAudioReady();
+            EnsureAudioManagerReady();
         }
 
         private void Start()
@@ -195,7 +197,7 @@ namespace BioBuzzSim.Game
                 if (whole != lastCountdownWhole && whole > 0)
                 {
                     lastCountdownWhole = whole;
-                    PlaySfx(countdownBeepSfx);
+                    audioManager?.PlayCountdownBeep(countdownBeepSfx);
                 }
 
                 if (countdownRemaining <= 0f)
@@ -219,7 +221,7 @@ namespace BioBuzzSim.Game
                 if (!endgameAlertFired && remainingMatchTime <= 30f && remainingMatchTime > 0f)
                 {
                     endgameAlertFired = true;
-                    PlaySfx(endgameWarningSfx);
+                    audioManager?.PlayEndgameWarning(endgameWarningSfx);
                 }
 
                 if (remainingMatchTime <= 0f)
@@ -396,11 +398,17 @@ namespace BioBuzzSim.Game
             PlayerPrefs.Save();
         }
 
+        public void SetMasterVolume(float volume01)
+        {
+            audioManager?.SetMasterVolume(volume01);
+        }
+
         public void ResetSettingsToDefaults()
         {
             PlayUiClick();
             PreferredCameraPreset = ArenaCameraRig.CameraPreset.RedDriverStation;
             ShowFps = true;
+            audioManager?.SetMasterVolume(0.80f);
             if (cameraRig != null) cameraRig.DriverStationFov = 58f;
             if (robotDrive != null)
             {
@@ -446,7 +454,17 @@ namespace BioBuzzSim.Game
 
         public void PlayUiClick()
         {
-            PlaySfx(uiClickSfx);
+            audioManager?.PlayUiClick(uiClickSfx);
+        }
+
+        public void PlayUiConfirm()
+        {
+            audioManager?.PlayUiConfirm();
+        }
+
+        public void PlayUiBack()
+        {
+            audioManager?.PlayUiBack();
         }
 
         public void SetCameraPreset(ArenaCameraRig.CameraPreset preset)
@@ -462,7 +480,7 @@ namespace BioBuzzSim.Game
         {
             CurrentPhase = MatchPhase.Playing;
             SetGameplayInputLocked(false);
-            PlaySfx(matchStartSfx);
+            audioManager?.PlayMatchStart(matchStartSfx);
             EvaluateLiveScore();
             OnPhaseChanged?.Invoke(CurrentPhase);
         }
@@ -501,7 +519,7 @@ namespace BioBuzzSim.Game
 
             PlayerPrefs.Save();
 
-            PlaySfx(matchEndSfx);
+            audioManager?.PlayMatchEnd(matchEndSfx);
             OnPhaseChanged?.Invoke(CurrentPhase);
             OnMatchFinished?.Invoke();
         }
@@ -531,6 +549,7 @@ namespace BioBuzzSim.Game
 
             if (fieldResetController != null)
             {
+                audioManager?.SuppressBallImpactsBriefly(0.65f);
                 fieldResetController.ResetField();
             }
 
@@ -549,7 +568,7 @@ namespace BioBuzzSim.Game
                 {
                     lastKnownRedTipCount = redHive.TipCount;
                     HiveTipCount = redHive.TipCount;
-                    PlaySfx(hiveTipSfx);
+                    audioManager?.PlayHiveTip(hiveTipSfx);
                     OnHiveTipScored?.Invoke(HiveTipCount);
                 }
                 else
@@ -732,7 +751,7 @@ namespace BioBuzzSim.Game
             if (!overloadWarningSent)
             {
                 overloadWarningSent = true;
-                PlaySfx(proceduralAlarmClip);
+                audioManager?.PlayRefereeAlarm();
                 nextOverloadBeepTime = Time.time + 0.70f;
                 OnRefereeAlert?.Invoke(
                     RefereeAlertLevel.Warning,
@@ -740,7 +759,7 @@ namespace BioBuzzSim.Game
             }
             else if (!foulIssuedThisEpisode && Time.time >= nextOverloadBeepTime)
             {
-                PlaySfx(proceduralAlarmClip);
+                audioManager?.PlayRefereeAlarm();
                 nextOverloadBeepTime = Time.time + 0.70f;
             }
 
@@ -769,7 +788,7 @@ namespace BioBuzzSim.Game
         {
             MajorFoulCount++;
             OpponentPenaltyPoints += MajorFoulPointValue;
-            PlaySfx(proceduralWhistleClip);
+            audioManager?.PlayRefereeWhistle();
 
             bool shouldEscalateCard = (isStrategic || MajorFoulCount == 2) && YellowCardCount == 0;
             bool shouldEscalateRed = ((isStrategic && YellowCardCount == 1) || MajorFoulCount >= 4) && YellowCardCount == 1;
@@ -796,65 +815,16 @@ namespace BioBuzzSim.Game
             }
         }
 
-        private void EnsureRefereeAudioReady()
+        private void EnsureAudioManagerReady()
         {
-            if (sfxSource == null)
+            audioManager = GetComponent<BioBuzzAudioManager>();
+            if (audioManager == null)
             {
-                sfxSource = GetComponent<AudioSource>();
-                if (sfxSource == null)
-                {
-                    sfxSource = gameObject.AddComponent<AudioSource>();
-                    sfxSource.playOnAwake = false;
-                    sfxSource.spatialBlend = 0f;
-                    sfxSource.volume = 0.42f;
-                }
+                audioManager = FindAnyObjectByType<BioBuzzAudioManager>();
             }
-
-            if (proceduralAlarmClip == null)
+            if (audioManager == null)
             {
-                proceduralAlarmClip = BuildToneClip("G407_OverloadAlarm", 0.24f, 880f, 660f, dualPulse: true);
-            }
-            if (proceduralWhistleClip == null)
-            {
-                proceduralWhistleClip = BuildToneClip("G407_RefereeWhistle", 0.42f, 520f, 340f, dualPulse: false);
-            }
-        }
-
-        private static AudioClip BuildToneClip(string name, float durationSec, float freqA, float freqB, bool dualPulse)
-        {
-            const int sampleRate = 22050;
-            int samples = Mathf.Max(1, Mathf.RoundToInt(sampleRate * durationSec));
-            float[] data = new float[samples];
-            for (int i = 0; i < samples; i++)
-            {
-                float t = i / (float)sampleRate;
-                float u = i / (float)samples;
-                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(u));
-                if (dualPulse)
-                {
-                    float f = u < 0.5f ? freqA : freqB;
-                    float subU = (u * 2f) % 1f;
-                    env = Mathf.Sin(Mathf.PI * subU);
-                    data[i] = Mathf.Sin(2f * Mathf.PI * f * t) * env * 0.45f;
-                }
-                else
-                {
-                    // Distinct referee buzzer/whistle dual-harmonic tone
-                    float f = Mathf.Lerp(freqA, freqB, u);
-                    float wave = 0.65f * Mathf.Sin(2f * Mathf.PI * f * t) + 0.35f * Mathf.Sin(2f * Mathf.PI * f * 2.02f * t);
-                    data[i] = wave * env * 0.55f;
-                }
-            }
-            AudioClip clip = AudioClip.Create(name, samples, 1, sampleRate, false);
-            clip.SetData(data, 0);
-            return clip;
-        }
-
-        private void PlaySfx(AudioClip clip)
-        {
-            if (sfxSource != null && clip != null)
-            {
-                sfxSource.PlayOneShot(clip);
+                audioManager = gameObject.AddComponent<BioBuzzAudioManager>();
             }
         }
     }

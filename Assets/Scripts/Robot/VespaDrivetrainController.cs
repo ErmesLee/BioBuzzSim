@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using BioBuzzSim.Audio;
 using BioBuzzSim.Game;
 
 namespace BioBuzzSim.Robot
@@ -30,6 +31,7 @@ namespace BioBuzzSim.Robot
         [SerializeField] private float driverHeadingOffsetDeg = 90f; // Red Driver Station faces +X (90 deg yaw)
 
         private Rigidbody rb;
+        private BioBuzzAudioManager audioManager;
         private Vector3 currentHorizontalVel;
         private float currentYawRateRad;
         private Vector3 initialPosition;
@@ -38,6 +40,7 @@ namespace BioBuzzSim.Robot
         public bool IsFieldCentric => fieldCentric;
         public bool IsSlowMode { get; private set; }
         public Vector3 HorizontalVelocity => currentHorizontalVel;
+        public float YawRateRad => currentYawRateRad;
         public bool InputLocked { get; set; }
 
         public float SlowModeMultiplier
@@ -181,16 +184,20 @@ namespace BioBuzzSim.Robot
 
         private void HandleModeToggles()
         {
+            if (audioManager == null) audioManager = FindAnyObjectByType<BioBuzzAudioManager>();
+
             // Toggle Field / Robot Centric (rebindable PS5 + Keyboard; PS5 default: Create)
             if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleDriveMode))
             {
                 fieldCentric = !fieldCentric;
+                audioManager?.PlayToggle(fieldCentric);
             }
 
             // Reset driver forward heading (rebindable PS5 + Keyboard; PS5 default: L3)
             if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ZeroHeading))
             {
                 driverHeadingOffsetDeg = transform.eulerAngles.y;
+                audioManager?.PlayToggle(true);
             }
         }
 

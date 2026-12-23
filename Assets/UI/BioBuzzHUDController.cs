@@ -154,6 +154,8 @@ namespace BioBuzzSim.UI
         private Slider sliderFov;
         private Label valFov;
         private Button btnSetShowFps;
+        private Slider sliderVolume;
+        private Label valVolume;
         private Button btnSettingsReset;
         private enum RebindDevice
         {
@@ -350,7 +352,7 @@ namespace BioBuzzSim.UI
             CancelKeybindListening();
             if (activeOverlay != OverlayMode.None)
             {
-                matchManager?.PlayUiClick();
+                matchManager?.PlayUiBack();
                 activeOverlay = OverlayMode.None;
                 RefreshAllUI();
             }
@@ -462,6 +464,8 @@ namespace BioBuzzSim.UI
             sliderFov = root.Q<Slider>("SliderFov");
             valFov = root.Q<Label>("ValFov");
             btnSetShowFps = root.Q<Button>("BtnSetShowFps");
+            sliderVolume = root.Q<Slider>("SliderVolume");
+            valVolume = root.Q<Label>("ValVolume");
             btnSettingsReset = root.Q<Button>("BtnSettingsReset");
             keybindListenHint = root.Q<Label>("KeybindListenHint");
             settingsGamepadHint = root.Q<Label>("SettingsGamepadHint");
@@ -518,7 +522,7 @@ namespace BioBuzzSim.UI
                 btnPauseResume, btnPauseRestart, btnPauseSettings, btnPauseScores, btnPauseSetup, btnPauseMainMenu,
                 btnSummaryPlayAgain, btnSummarySetup, btnSummaryMainMenu,
                 btnSetDriveMode, btnSetAutoAim, sliderSlowSpeed, sliderDeadzone,
-                btnSetDefaultCam, sliderFov, btnSetShowFps, btnSettingsReset,
+                btnSetDefaultCam, sliderFov, btnSetShowFps, sliderVolume, btnSettingsReset,
                 btnScoresBack, btnScoresClear, btnCreditsBack, btnCreditsClose
             });
             foreach (var kv in rebindButtons)
@@ -548,7 +552,7 @@ namespace BioBuzzSim.UI
                     if (valFov != null) valFov.text = rounded.ToString();
                 });
             }
-            if (btnSetupStart != null) btnSetupStart.clicked += () => matchManager?.StartSelectedMatch();
+            if (btnSetupStart != null) btnSetupStart.clicked += () => { matchManager?.PlayUiConfirm(); matchManager?.StartSelectedMatch(); };
 
             // Pause Dock
             if (btnPauseResume != null) btnPauseResume.clicked += () => matchManager?.ResumeMatch();
@@ -617,6 +621,15 @@ namespace BioBuzzSim.UI
                 {
                     matchManager?.SetDriverStationFov(evt.newValue);
                     if (valFov != null) valFov.text = Mathf.RoundToInt(evt.newValue).ToString();
+                });
+            }
+
+            if (sliderVolume != null)
+            {
+                sliderVolume.RegisterValueChangedCallback(evt =>
+                {
+                    matchManager?.SetMasterVolume(evt.newValue / 100f);
+                    if (valVolume != null) valVolume.text = $"{Mathf.RoundToInt(evt.newValue)}%";
                 });
             }
 
@@ -1186,6 +1199,7 @@ namespace BioBuzzSim.UI
                     AddNav(btnSetDefaultCam, () => CyclePreferredCamera(1), col: 0, row: 0);
                     AddSliderNav(sliderFov, step: 1f, col: 0, row: 1);
                     AddNav(btnSetShowFps, () => ToggleShowFps(), col: 1, row: 0);
+                    AddSliderNav(sliderVolume, step: 5f, col: 1, row: 1);
                     AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 2, highlightRow: false);
                 }
                 else
@@ -1795,6 +1809,13 @@ namespace BioBuzzSim.UI
             if (btnSetShowFps != null)
             {
                 btnSetShowFps.EnableInClassList("mosim-toggle-track--on", matchManager.ShowFps);
+            }
+
+            if (sliderVolume != null)
+            {
+                float volPct = Mathf.Round(matchManager.MasterVolume * 100f);
+                sliderVolume.SetValueWithoutNotify(volPct);
+                if (valVolume != null) valVolume.text = $"{Mathf.RoundToInt(volPct)}%";
             }
 
             if (settingsGamepadHint != null)
