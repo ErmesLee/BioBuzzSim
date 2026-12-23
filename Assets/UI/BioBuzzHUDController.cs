@@ -28,7 +28,8 @@ namespace BioBuzzSim.UI
         {
             Controls = 0,
             Keybinds = 1,
-            Display = 2
+            Display = 2,
+            Changelog = 3
         }
 
         private static readonly ArenaCameraRig.CameraPreset[] SelectableCameras =
@@ -137,9 +138,12 @@ namespace BioBuzzSim.UI
         private Button tabControls;
         private Button tabKeybinds;
         private Button tabDisplay;
+        private Button tabChangelog;
         private VisualElement paneControls;
         private VisualElement paneKeybinds;
         private VisualElement paneDisplay;
+        private VisualElement paneChangelog;
+        private ScrollView changelogScroll;
         private Button btnSetDriveMode;
         private Button btnSetAutoAim;
         private Slider sliderSlowSpeed;
@@ -319,7 +323,11 @@ namespace BioBuzzSim.UI
         {
             matchManager?.PlayUiClick();
             activeOverlay = OverlayMode.Settings;
-            activeSettingsTab = (SettingsTab)Mathf.Clamp(tabIndex, 0, 2);
+            activeSettingsTab = (SettingsTab)Mathf.Clamp(tabIndex, 0, 3);
+            if (activeSettingsTab == SettingsTab.Changelog && changelogScroll != null)
+            {
+                changelogScroll.scrollOffset = Vector2.zero;
+            }
             RefreshAllUI();
         }
 
@@ -438,9 +446,12 @@ namespace BioBuzzSim.UI
             tabControls = root.Q<Button>("TabControls");
             tabKeybinds = root.Q<Button>("TabKeybinds");
             tabDisplay = root.Q<Button>("TabDisplay");
+            tabChangelog = root.Q<Button>("TabChangelog");
             paneControls = root.Q<VisualElement>("PaneControls");
             paneKeybinds = root.Q<VisualElement>("PaneKeybinds");
             paneDisplay = root.Q<VisualElement>("PaneDisplay");
+            paneChangelog = root.Q<VisualElement>("PaneChangelog");
+            changelogScroll = root.Q<ScrollView>("ChangelogScroll");
             btnSetDriveMode = root.Q<Button>("BtnSetDriveMode");
             btnSetAutoAim = root.Q<Button>("BtnSetAutoAim");
             sliderSlowSpeed = root.Q<Slider>("SliderSlowSpeed");
@@ -557,6 +568,7 @@ namespace BioBuzzSim.UI
             if (tabControls != null) tabControls.clicked += () => { CancelKeybindListening(); activeSettingsTab = SettingsTab.Controls; RefreshAllUI(); };
             if (tabKeybinds != null) tabKeybinds.clicked += () => { CancelKeybindListening(); activeSettingsTab = SettingsTab.Keybinds; RefreshAllUI(); };
             if (tabDisplay != null) tabDisplay.clicked += () => { CancelKeybindListening(); activeSettingsTab = SettingsTab.Display; RefreshAllUI(); };
+            if (tabChangelog != null) tabChangelog.clicked += () => { CancelKeybindListening(); activeSettingsTab = SettingsTab.Changelog; if (changelogScroll != null) changelogScroll.scrollOffset = Vector2.zero; RefreshAllUI(); };
             if (btnSetDriveMode != null) btnSetDriveMode.clicked += ToggleDriveMode;
             if (btnSetAutoAim != null) btnSetAutoAim.clicked += ToggleAutoAim;
             if (btnSetDefaultCam != null) btnSetDefaultCam.clicked += CyclePreferredCamera;
@@ -910,8 +922,12 @@ namespace BioBuzzSim.UI
             if (activeOverlay != OverlayMode.Settings) return;
             CancelKeybindListening();
             matchManager?.PlayUiClick();
-            int next = ((int)activeSettingsTab + delta + 3) % 3;
+            int next = ((int)activeSettingsTab + delta + 4) % 4;
             activeSettingsTab = (SettingsTab)next;
+            if (activeSettingsTab == SettingsTab.Changelog && changelogScroll != null)
+            {
+                changelogScroll.scrollOffset = Vector2.zero;
+            }
             RefreshAllUI();
         }
 
@@ -1002,6 +1018,15 @@ namespace BioBuzzSim.UI
             }
 
             if (dy == 0) return;
+
+            // On Settings -> Changelog tab, Up/Down smoothly scrolls the release notes ScrollView!
+            if (activeOverlay == OverlayMode.Settings && activeSettingsTab == SettingsTab.Changelog && changelogScroll != null)
+            {
+                Vector2 off = changelogScroll.scrollOffset;
+                off.y = Mathf.Max(0f, off.y + dy * 110f);
+                changelogScroll.scrollOffset = off;
+                return;
+            }
 
             // Check if current screen uses a 2-column Settings layout (Column 0/1 + full-width footer Column -1)
             bool hasMultiColVertical = activeOverlay == OverlayMode.Settings;
@@ -1156,12 +1181,17 @@ namespace BioBuzzSim.UI
                     }
                     AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 8, highlightRow: false);
                 }
-                else
+                else if (activeSettingsTab == SettingsTab.Display)
                 {
                     AddNav(btnSetDefaultCam, () => CyclePreferredCamera(1), col: 0, row: 0);
                     AddSliderNav(sliderFov, step: 1f, col: 0, row: 1);
                     AddNav(btnSetShowFps, () => ToggleShowFps(), col: 1, row: 0);
                     AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 2, highlightRow: false);
+                }
+                else
+                {
+                    // Changelog tab: focus Back button while Up/Down scrolls the release notes cleanly
+                    AddNav(btnSettingsBack, () => CloseOverlays(), col: 0, row: 0, highlightRow: false);
                 }
             }
             else if (activeOverlay == OverlayMode.Scores)
@@ -1719,10 +1749,13 @@ namespace BioBuzzSim.UI
             tabControls?.EnableInClassList("mosim-tab-btn--active", activeSettingsTab == SettingsTab.Controls);
             tabKeybinds?.EnableInClassList("mosim-tab-btn--active", activeSettingsTab == SettingsTab.Keybinds);
             tabDisplay?.EnableInClassList("mosim-tab-btn--active", activeSettingsTab == SettingsTab.Display);
+            tabChangelog?.EnableInClassList("mosim-tab-btn--active", activeSettingsTab == SettingsTab.Changelog);
 
             SetVisible(paneControls, activeSettingsTab == SettingsTab.Controls);
             SetVisible(paneKeybinds, activeSettingsTab == SettingsTab.Keybinds);
             SetVisible(paneDisplay, activeSettingsTab == SettingsTab.Display);
+            SetVisible(paneChangelog, activeSettingsTab == SettingsTab.Changelog);
+            SetVisible(btnSettingsReset, activeSettingsTab != SettingsTab.Changelog);
 
             if (matchManager.RobotDrive != null)
             {
@@ -1763,9 +1796,18 @@ namespace BioBuzzSim.UI
 
             if (settingsGamepadHint != null)
             {
-                settingsGamepadHint.text = activeSettingsTab == SettingsTab.Keybinds
-                    ? "左摇杆 / 方向键 移动  ·  × 改键（支持 PS5 与键盘）  ·  □ 清空单键  ·  ○ 返回  ·  L1 / R1 切页"
-                    : "左摇杆 / 方向键 移动  ·  × 确认 / 滑条左右调节  ·  ○ 返回  ·  L1 / R1 切页";
+                if (activeSettingsTab == SettingsTab.Keybinds)
+                {
+                    settingsGamepadHint.text = "左摇杆 / 方向键 移动  ·  × 改键（支持 PS5 与键盘）  ·  □ 清空单键  ·  ○ 返回  ·  L1 / R1 切页";
+                }
+                else if (activeSettingsTab == SettingsTab.Changelog)
+                {
+                    settingsGamepadHint.text = "左摇杆 / 方向键 上下滚动日志  ·  ○ 返回  ·  L1 / R1 切页";
+                }
+                else
+                {
+                    settingsGamepadHint.text = "左摇杆 / 方向键 移动  ·  × 确认 / 滑条左右调节  ·  ○ 返回  ·  L1 / R1 切页";
+                }
             }
 
             RefreshKeybindButtons();

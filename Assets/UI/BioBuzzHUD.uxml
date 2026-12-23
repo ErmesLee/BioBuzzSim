@@ -51,7 +51,7 @@
 
                 <ui:VisualElement class="main-bottom-right" picking-mode="Ignore">
                     <ui:Label text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回" class="gp-nav-hint gp-nav-hint--menu" picking-mode="Ignore" />
-                    <ui:Label text="by LGXXXXXX  ·  v0.1 Beta" class="version-stamp" picking-mode="Ignore" />
+                    <ui:Label text="by LGXXXXXX  ·  v0.2 Beta" class="version-stamp" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -277,7 +277,7 @@
                             <ui:Label name="RefereeCardBadge" text="黄牌" class="sb-card-badge hidden" />
                         </ui:VisualElement>
                         <ui:Label name="ScoreboardTitle" text="BioBuzz Simulator · 自由练习" class="sb-center-title" />
-                        <ui:Label text="v0.1 · LGXXXXXX" class="sb-version-right" />
+                        <ui:Label text="v0.2 · LGXXXXXX" class="sb-version-right" />
                     </ui:VisualElement>
 
                     <!-- Main Blue / White Clock / Red Bar -->
@@ -359,7 +359,8 @@
                     </ui:Button>
                     <ui:Button name="TabControls" text="操控设置  Controls" class="mosim-tab-btn mosim-tab-btn--active" />
                     <ui:Button name="TabKeybinds" text="按键设置  Keybinds" class="mosim-tab-btn" />
-                    <ui:Button name="TabDisplay" text="画面视角  Display" class="mosim-tab-btn mosim-tab-btn--last" />
+                    <ui:Button name="TabDisplay" text="画面视角  Display" class="mosim-tab-btn" />
+                    <ui:Button name="TabChangelog" text="更新日志  Changelog" class="mosim-tab-btn mosim-tab-btn--last" />
                 </ui:VisualElement>
 
                 <!-- Midnight-Navy Window Body -->
@@ -557,6 +558,36 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
+                    <!-- Tab 4: Version Changelog (v0.2 Beta / v0.1 Beta) -->
+                    <ui:VisualElement name="PaneChangelog" class="tab-pane hidden">
+                        <ui:Label text="版本更新日志  Release Changelog" class="pane-section-title" />
+                        <ui:ScrollView name="ChangelogScroll" class="changelog-scroll">
+                            <ui:VisualElement class="changelog-card changelog-card--latest">
+                                <ui:VisualElement class="changelog-card-head">
+                                    <ui:Label text="v0.2 Beta" class="changelog-ver" />
+                                    <ui:Label text="当前版本 LATEST" class="changelog-badge changelog-badge--gold" />
+                                    <ui:Label text="2026-12-23 · 作者 LGXXXXXX" class="changelog-date" />
+                                </ui:VisualElement>
+                                <ui:Label text="• 真实物理力臂 Hive 翻转：移除魔法计数开关，改用双稳态连续力矩模型，精准还原 8 球平铺 / 3N+3P 翻转、7+1 贴内壁不翻的真实力臂效应。" class="changelog-line" />
+                                <ui:Label text="• 四连杆花铲与防穿模：拆分舵机臂与连杆实现 0.000 mm 闭环联动；封死花筒后壁防漏球；新增下放防抱 Hive 架与花筒内收铲防卡绿管扫掠保护。" class="changelog-line" />
+                                <ui:Label text="• 真车源码标定底盘与默认键位：按 Team 19705 Vespa-12.0-Super 源码与 CAD 13:1 两级皮带（461.5 RPM）标定 2.06 m/s 满载极速与四轮 L1 功分；PS5 初始键位 1:1 对齐真车 TeleOp。" class="changelog-line" />
+                                <ui:Label text="• 6 球物理超载与 FTC G407 判罚系统：按 CAD 实测 408.8 mm 球道支持 4 合规 / 6 物理超载，接入 5/4 与 6/4 闪烁警报、蜂鸣提醒、对方蓝盟 +20 大犯规加分、每 3 秒追罚及官方黄牌 / 红牌 DQ。" class="changelog-line" />
+                                <ui:Label text="• 全界面手柄导航与双栏改键：支持 PS5 左摇杆 / 十字键 / × 确认 / ○ 返回 / L1-R1 切页（开车期锁定 UI，仅 Options 呼出）；PS5 与键盘全动作支持交互改键且键盘默认全空；优化默认红方驾驶台视角、第三人称锁定朝向与中文字距显示。" class="changelog-line" />
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="changelog-card">
+                                <ui:VisualElement class="changelog-card-head">
+                                    <ui:Label text="v0.1 Beta" class="changelog-ver" />
+                                    <ui:Label text="首个测试版" class="changelog-badge" />
+                                    <ui:Label text="2026-12-22 · 作者 LGXXXXXX" class="changelog-date" />
+                                </ui:VisualElement>
+                                <ui:Label text="• 1:1 官方赛场与场馆构建：按 FTC 2026-2027 BIOBUZZ 官方场地组装图搭建 12×12 ft 赛场、32 孔镂空 Pollen / Nectar 实模、正版 tag36h11 AprilTag 与体育馆赛场场景。" class="changelog-line" />
+                                <ui:Label text="• Team 19705 VESPA Gen-1 整车仿真：导入 Onshape 开源车体，实现麦轮无头/车头驾驶、接触式硅胶滚轮吸球、大球 Nectar 上部自动分拣通道、可动花铲与 360° 自动瞄准炮台。" class="changelog-line" />
+                                <ui:Label text="• MoSim 风格转播界面与双模式：全屏实景主菜单、赛前机型展示设置、FIRST 官方转播计分底栏、自由练习与官方 2:00 手动计时挑战（含本地 Top 5 排行榜与作者署名页）。" class="changelog-line" />
+                            </ui:VisualElement>
+                        </ui:ScrollView>
+                    </ui:VisualElement>
+
                     <!-- Bottom-right Reset button + left gamepad prompt -->
                     <ui:VisualElement class="tabbed-footer">
                         <ui:Label name="SettingsGamepadHint" text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回  ·  L1 / R1 切页" class="gp-nav-hint" picking-mode="Ignore" />
@@ -632,12 +663,12 @@
                         <ui:VisualElement class="credits-hero-card">
                             <ui:Label text="AUTHOR  ·  作者" class="score-kpi-label" />
                             <ui:Label text="LGXXXXXX" class="credits-author-name" />
-                            <ui:Label text="FTC BIOBUZZ 2026-2027 赛场驾驶模拟器  ·  BioBuzzSim v0.1 Beta" class="credits-subtitle" />
+                            <ui:Label text="FTC BIOBUZZ 2026-2027 赛场驾驶模拟器  ·  BioBuzzSim v0.2 Beta" class="credits-subtitle" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="mosim-setting-row">
                             <ui:Label text="当前版本  Version" class="mosim-row-label" />
-                            <ui:Label text="v0.1 Beta (Windows 64-bit 测试版)" class="keybind-pill" />
+                            <ui:Label text="v0.2 Beta (Windows 64-bit 测试版)" class="keybind-pill" />
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-setting-row">
                             <ui:Label text="参赛机型模型  Robot CAD" class="mosim-row-label" />

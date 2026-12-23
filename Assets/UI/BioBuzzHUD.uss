@@ -1662,3 +1662,63 @@
     -unity-font-style: normal;
     color: var(--text-soft);
 }
+
+/* Version Changelog Tab */
+.changelog-scroll {
+    flex-grow: 1;
+    max-height: 450px;
+}
+
+.changelog-card {
+    background-color: var(--mosim-bg-row);
+    border-left-width: 4px;
+    border-left-color: var(--mosim-blue-hover);
+    border-radius: 7px;
+    padding: 14px 18px;
+    margin-bottom: 12px;
+    flex-direction: column;
+}
+
+.changelog-card--latest {
+    border-left-color: var(--first-gold);
+}
+
+.changelog-card-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.changelog-ver {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: #FFFFFF;
+    margin-right: 10px;
+}
+
+.changelog-badge {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: #E0ECFF;
+    background-color: var(--mosim-blue);
+    border-radius: 4px;
+    padding: 2px 9px;
+    margin-right: 12px;
+}
+
+.changelog-badge--gold {
+    background-color: var(--first-gold);
+    color: var(--text-dark);
+}
+
+.changelog-date {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.changelog-line {
+    font-size: 14px;
+    color: var(--text-soft);
+    white-space: normal;
+    margin-bottom: 5px;
+}
