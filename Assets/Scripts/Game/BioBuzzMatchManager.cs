@@ -736,7 +736,7 @@ namespace BioBuzzSim.Game
                 nextOverloadBeepTime = Time.time + 0.70f;
                 OnRefereeAlert?.Invoke(
                     RefereeAlertLevel.Warning,
-                    $"[警告] G407 超载持球 ({held}/{limit})！请立即按 L1 吐球或发射！");
+                    $"[警告] G407 卡球超载 ({held}/{limit})！松开 L2 自动反转吐出，或按 L1 / 发射！");
             }
             else if (!foulIssuedThisEpisode && Time.time >= nextOverloadBeepTime)
             {

@@ -1644,6 +1644,7 @@ namespace BioBuzzSim.UI
                 int held = shooter.HeldPollenCount;
                 int legal = shooter.LegalPollenLimit;
                 bool overloaded = held > legal;
+                bool fullLocked = shooter.IsConfirmedBallsFull && !overloaded;
 
                 if (hudHopperCount != null)
                 {
@@ -1654,7 +1655,8 @@ namespace BioBuzzSim.UI
 
                 for (int i = 0; i < 4; i++)
                 {
-                    hopperDots[i]?.EnableInClassList("sb-dot--filled", i < held);
+                    hopperDots[i]?.EnableInClassList("sb-dot--filled", i < held && !fullLocked);
+                    hopperDots[i]?.EnableInClassList("sb-dot--full-locked", i < held && fullLocked);
                 }
                 SetVisible(hopperDots[4], held >= 5);
                 SetVisible(hopperDots[5], held >= 6);
@@ -1662,6 +1664,7 @@ namespace BioBuzzSim.UI
                 if (hopperInsetBox != null)
                 {
                     bool flashOn = overloaded && Mathf.Sin(Time.unscaledTime * 12f) > 0f;
+                    hopperInsetBox.EnableInClassList("sb-inset-box--full-locked", fullLocked);
                     hopperInsetBox.EnableInClassList("sb-inset-box--overload", overloaded && !flashOn);
                     hopperInsetBox.EnableInClassList("sb-inset-box--overload-flash", flashOn);
                 }

@@ -909,6 +909,11 @@
     margin-left: 10px;
 }
 
+.sb-inset-box--full-locked {
+    border-width: 2px;
+    border-color: #22C55E;
+}
+
 .sb-inset-box--overload {
     background-color: #B91C1C;
     border-width: 2px;
@@ -1009,6 +1014,10 @@
 
 .sb-dot--filled {
     background-color: var(--first-gold);
+}
+
+.sb-dot--full-locked {
+    background-color: #22C55E;
 }
 
 .sb-inset-num {

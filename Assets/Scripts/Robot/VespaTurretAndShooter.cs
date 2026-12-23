@@ -34,12 +34,19 @@ namespace BioBuzzSim.Robot
         [SerializeField] private Transform intakeZoneOrigin;
         [SerializeField] private Transform launchMuzzle;
 
-        [Header("Physical Silicone Roller Intake (Contact-Only · CAD 408.8 mm Channel)")]
-        [SerializeField] private int legalPollenLimit = 4;               // Official FTC BIOBUZZ Rule G407 limit
-        [SerializeField] private int maxTotalCapacity = 6;               // Exact CAD physical capacity to closed block gate servo
+        [Header("Physical Silicone Roller Intake (Contact-Only · CAD 4-Ball Path + 2-Ball Sorter/Throat)")]
+        [SerializeField] private int legalPollenLimit = 4;               // Official FTC BIOBUZZ Rule G407 limit (4-ball main path)
+        [SerializeField] private int maxTotalCapacity = 6;               // Exact CAD physical limit (4 main path + 2 front sorter/throat jam)
         [SerializeField] private float intakeCooldown = 0.14f;
-        [SerializeField] private float overloadIntakeCooldown = 0.34f;   // Crowding delay when stuffing 5th/6th overload ball into throat
+        [SerializeField] private float overloadIntakeCooldown = 0.34f;   // Crowding delay if a 5th/6th ball jams before protection confirms
         [SerializeField] private float outtakeCooldown = 0.22f;
+
+        [Header("Real-Code Full-Hopper Protection (VespaBallSubsystem + VespaGoBildaTeleOp)")]
+        [SerializeField] private bool enableFullHopperProtection = true;
+        [SerializeField] private float ballSensorDebounceSeconds = 0.040f; // VespaConstants.BALL_DEBOUNCE_MS = 40.0
+        [SerializeField] private float fullConfirmDurationSeconds = 0.50f; // VespaGoBildaTeleOp.FULL_CONFIRM_DURATION_S = 0.50
+        [SerializeField] private float fullIntakeReversePower = -0.30f;    // VespaGoBildaTeleOp.FULL_INTAKE_REVERSE_POWER = -0.30
+        [SerializeField] private float fullAutoRejectCooldown = 0.28f;     // Auto-eject cadence for jammed overload ball on L2 release
         [SerializeField] private float rollerRadius = 0.0255f;          // 50 mm silicone star roller
         [SerializeField] private float rollerHalfWidthX = 0.140f;       // 280 mm roller span
         [SerializeField] private float rollerContactTolerance = 0.008f; // 8 mm silicone finger flex (NO air-gap suction!)
@@ -92,12 +99,24 @@ namespace BioBuzzSim.Robot
         private float nextIntakeTime;
         private float nextOuttakeTime;
         private float nextFireTime;
+        private float nextFullAutoRejectTime;
         private float currentTurretYawDeg;
         private float manualTurretYawDeg;
         private bool intakeToggleOn;
         private bool scoopDeployed;
         private float scoopAngleDeg;
         private float currentRollerSpinDegPerSec;
+        private float currentIntakePower;
+
+        // Real-code disF / disB distance sensor debounce & 0.50s confirmed-full state
+        private bool frontSensorRaw;
+        private bool backSensorRaw;
+        private bool frontSensorStable;
+        private bool backSensorStable;
+        private float frontDebounceTimer;
+        private float backDebounceTimer;
+        private float bothBallsConfirmTimer;
+        private bool confirmedBallsFull;
 
         private Vector3 lastSolvedLaunchVel = Vector3.up * 4f;
         private bool hasValidBallisticSolution;
@@ -127,6 +146,12 @@ namespace BioBuzzSim.Robot
         public int LegalPollenLimit => legalPollenLimit;
         public int MaxPhysicalCapacity => maxTotalCapacity;
         public bool IsOverloaded => pollenHopper.Count > legalPollenLimit;
+        public bool IsFullHopperProtectionEnabled => enableFullHopperProtection;
+        public bool IsFrontSensorDetected => frontSensorStable;
+        public bool IsBackSensorDetected => backSensorStable;
+        public bool IsConfirmedBallsFull => confirmedBallsFull;
+        public bool IsFullAutoReverseActive { get; private set; }
+        public float CurrentIntakePower => currentIntakePower;
         public bool IsAutoAimEnabled => autoAimEnabled;
         public void SetAutoAim(bool enabled) => autoAimEnabled = enabled;
         public bool IsIntakeActive { get; private set; }
@@ -188,14 +213,21 @@ namespace BioBuzzSim.Robot
 
         private void Update()
         {
+            if (!InputLocked)
+            {
+                UpdateBallSensorsAndFullConfirmation(Time.deltaTime);
+            }
+
             if (!InputLocked && Time.unscaledTime >= inputUnlockGraceUntil)
             {
                 HandleMechanismInputs();
             }
             else
             {
+                currentIntakePower = 0f;
                 IsIntakeActive = false;
                 IsOuttakeActive = false;
+                IsFullAutoReverseActive = false;
             }
             UpdateTurretTracking();
             UpdateScoopAnimation();
@@ -216,8 +248,53 @@ namespace BioBuzzSim.Robot
             }
             else if (IsOuttakeActive)
             {
-                RunContactOnlyRollerReverse();
+                RunContactOnlyRollerReverse(1.0f);
             }
+            else if (IsFullAutoReverseActive)
+            {
+                RunContactOnlyRollerReverse(Mathf.Clamp01(Mathf.Abs(fullIntakeReversePower) / 0.80f));
+            }
+        }
+
+        /// <summary>
+        /// Mirrors Team 19705 VespaBallSubsystem (40 ms debounce on disF + disB) and
+        /// VespaGoBildaTeleOp.updateConfirmedBallFull() (0.50 s continuous dual detection).
+        /// </summary>
+        private void UpdateBallSensorsAndFullConfirmation(float dt)
+        {
+            bool backRaw = pollenHopper.Count >= 1 && pollenHopper[0].LocalPos.z <= -0.095f;
+            bool frontRaw = pollenHopper.Count >= legalPollenLimit &&
+                            pollenHopper[legalPollenLimit - 1].LocalPos.z <= 0.060f;
+
+            frontSensorStable = UpdateSensorDebounce(frontRaw, ref frontSensorRaw, frontSensorStable, ref frontDebounceTimer, dt);
+            backSensorStable = UpdateSensorDebounce(backRaw, ref backSensorRaw, backSensorStable, ref backDebounceTimer, dt);
+
+            if (!enableFullHopperProtection || !(frontSensorStable && backSensorStable))
+            {
+                bothBallsConfirmTimer = 0f;
+                confirmedBallsFull = false;
+                return;
+            }
+
+            bothBallsConfirmTimer += dt;
+            confirmedBallsFull = bothBallsConfirmTimer >= fullConfirmDurationSeconds;
+        }
+
+        private bool UpdateSensorDebounce(bool raw, ref bool lastRaw, bool stable, ref float timer, float dt)
+        {
+            if (raw != lastRaw)
+            {
+                lastRaw = raw;
+                timer = 0f;
+                return stable;
+            }
+
+            timer += dt;
+            if (timer >= ballSensorDebounceSeconds)
+            {
+                return raw;
+            }
+            return stable;
         }
 
         private void IgnoreFlowerBottomRimCollisions()
@@ -286,14 +363,16 @@ namespace BioBuzzSim.Robot
             // Outtake / Spit reverse rollers (rebindable PS5 + Keyboard; PS5 default: L1, highest priority)
             bool outtakeHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Outtake);
             bool outtakeTapped = BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.Outtake);
-            IsOuttakeActive = outtakeHeld;
 
             if (outtakeHeld || outtakeTapped)
             {
+                currentIntakePower = -0.80f;
+                IsOuttakeActive = true;
                 IsIntakeActive = false;
+                IsFullAutoReverseActive = false;
                 if (pollenHopper.Count > 0 && Time.time >= nextOuttakeTime)
                 {
-                    EjectPollenFront();
+                    EjectPollenFront(outtakeSpeed);
                     nextOuttakeTime = Time.time + outtakeCooldown;
                 }
                 return;
@@ -302,9 +381,56 @@ namespace BioBuzzSim.Robot
             // Fire / Shoot Pollen ONLY out of 360 Turret (rebindable PS5 + Keyboard; PS5 default: R2 > 0.10)
             bool fireHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Fire, 0.10f);
 
-            // Intake: hold PS5 L2 (> 0.10) / custom bind, OR hold Fire so shooting feeds remaining balls up
-            bool holdIntake = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Intake, 0.10f);
-            IsIntakeActive = holdIntake || intakeToggleOn || fireHeld;
+            // Intake request: hold PS5 L2 (> 0.10) / custom bind
+            bool holdIntake = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Intake, 0.10f) || intakeToggleOn;
+
+            // Exact Team 19705 VespaGoBildaTeleOp.handleIntakeAndFeed() protection priority:
+            //   1. Fire (R2) -> feed forward (+0.85) so remaining balls push up into the shooter
+            //   2. Confirmed Full (disF & disB continuous >= 0.50 s after 40 ms debounce):
+            //      - L2 held     -> intake STOP (0.0), blocking further ball pickup
+            //      - L2 released -> intake slow REVERSE (-0.30), pushing away stray balls and
+            //                       gently ejecting any 5th/6th ball jammed in the front sorter/throat
+            //                       while main path (+0.60) keeps the 4 legal balls locked inside
+            //   3. Not Full -> L2 held runs normal intake (+0.80); released stays idle
+            IsOuttakeActive = false;
+            if (fireHeld)
+            {
+                currentIntakePower = 0.85f;
+                IsIntakeActive = true;
+                IsFullAutoReverseActive = false;
+            }
+            else if (confirmedBallsFull)
+            {
+                if (holdIntake)
+                {
+                    currentIntakePower = 0f;
+                    IsIntakeActive = false;
+                    IsFullAutoReverseActive = false;
+                }
+                else
+                {
+                    currentIntakePower = fullIntakeReversePower;
+                    IsIntakeActive = false;
+                    IsFullAutoReverseActive = true;
+                    if (pollenHopper.Count > legalPollenLimit && Time.time >= nextFullAutoRejectTime)
+                    {
+                        EjectPollenFront(1.55f);
+                        nextFullAutoRejectTime = Time.time + fullAutoRejectCooldown;
+                    }
+                }
+            }
+            else if (holdIntake)
+            {
+                currentIntakePower = 0.80f;
+                IsIntakeActive = true;
+                IsFullAutoReverseActive = false;
+            }
+            else
+            {
+                currentIntakePower = 0f;
+                IsIntakeActive = false;
+                IsFullAutoReverseActive = false;
+            }
 
             // Manual turret rotation when Auto-Aim is off (PS5 D-Pad Left/Right)
             if (!autoAimEnabled)
@@ -441,11 +567,13 @@ namespace BioBuzzSim.Robot
             }
         }
 
-        private void RunContactOnlyRollerReverse()
+        private void RunContactOnlyRollerReverse(float powerScale)
         {
             Vector3 chassisVel = chassisRb != null ? chassisRb.linearVelocity : Vector3.zero;
             Vector3 rollerLocal = GetRollerAxleLocalPos();
             Vector3 rollerWorldCenter = transform.TransformPoint(rollerLocal);
+            float scaledAccel = rollerPullForceAccel * 1.1f * Mathf.Clamp(powerScale, 0.2f, 1.0f);
+            float scaledSpin = 24f * Mathf.Clamp(powerScale, 0.25f, 1.0f);
 
             for (int i = 0; i < fieldBalls.Count; i++)
             {
@@ -466,8 +594,8 @@ namespace BioBuzzSim.Robot
                 if (deltaFromAxle.magnitude <= rollerRadius + ballRadius + rollerContactTolerance)
                 {
                     Vector3 pushDir = transform.forward;
-                    ball.AddForce(pushDir * (rollerPullForceAccel * 1.1f), ForceMode.Acceleration);
-                    ball.angularVelocity = Vector3.Lerp(ball.angularVelocity, transform.right * 24f, 14f * Time.fixedDeltaTime);
+                    ball.AddForce(pushDir * scaledAccel, ForceMode.Acceleration);
+                    ball.angularVelocity = Vector3.Lerp(ball.angularVelocity, transform.right * scaledSpin, 14f * Time.fixedDeltaTime);
                 }
             }
         }
@@ -500,9 +628,8 @@ namespace BioBuzzSim.Robot
         {
             if (intakeRollerTransform == null) return;
 
-            float targetSpin = 0f;
-            if (IsOuttakeActive) targetSpin = -rollerSpinSpeedDeg;
-            else if (IsIntakeActive) targetSpin = +rollerSpinSpeedDeg; // +X rotation: bottom sweeps backward into robot
+            // +X rotation: bottom sweeps backward into robot; maps directly to real intake motor power
+            float targetSpin = (currentIntakePower / 0.80f) * rollerSpinSpeedDeg;
 
             currentRollerSpinDegPerSec = Mathf.MoveTowards(currentRollerSpinDegPerSec, targetSpin, 3200f * Time.deltaTime);
             if (Mathf.Abs(currentRollerSpinDegPerSec) > 0.5f)
@@ -639,18 +766,18 @@ namespace BioBuzzSim.Robot
             });
         }
 
-        // Exact 6 single-file 71.1 mm Pollen slot positions measured directly from VESPA.glb CAD
-        // (408.8 mm corridor from closed Rack/block gate servo at slot 0 to front intake roller at slot 5):
-        //   0..3 = 4 legal slots (rear elevator -> mid chute -> disF sensor)
-        //   4..5 = 2 physical overload slots (sorting throat -> right behind front intake roller)
+        // Exact 6 non-overlapping 71.12 mm Pollen positions solved directly from VESPA.glb YZ CAD mesh slice:
+        //   0..3 = 4 legal slots inside main 74 mm ball path (后球路侧板 Z=[-210,+30] mm, Rack block gate -> disF Z=-24 mm)
+        //   4..5 = 2 physical jam/overload slots in front 100 mm sorter/intake throat (分球区 + 前喉, only reachable
+        //          if a ball wedges in before the 0.54 s full-confirmation protection stops/reverses the front intake)
         private static readonly Vector3[] CadChannelSlots =
         {
-            new Vector3(0f, 0.115f, -0.157f), // #1: Directly underneath closed block gate servo (disB)
-            new Vector3(0f, 0.052f, -0.124f), // #2: Lower rear elevator turn
-            new Vector3(0f, 0.057f, -0.054f), // #3: Mid lower chute
-            new Vector3(0f, 0.104f,  0.000f), // #4: At front distance sensor disF (4/4 legal full)
-            new Vector3(0f, 0.095f,  0.071f), // #5: Overload 5/4 wedged in sorting throat
-            new Vector3(0f, 0.058f,  0.131f), // #6: Overload 6/4 physical max behind front intake roller
+            new Vector3(0f, 0.132f, -0.148f), // #1: Directly underneath closed Rack (28T) block gate (disB)
+            new Vector3(0f, 0.064f, -0.124f), // #2: Lower rear elevator U-turn
+            new Vector3(0f, 0.078f, -0.052f), // #3: Mid lower chute under path drive roller
+            new Vector3(0f, 0.122f,  0.008f), // #4: At front distance sensor disF (Z=-24 mm, 4/4 legal full)
+            new Vector3(0f, 0.094f,  0.076f), // #5: Jammed overload 5/4 between 114 mm sorter wheel & 67 mm lower roller
+            new Vector3(0f, 0.046f,  0.130f), // #6: Extreme jam 6/4 behind front intake roller (zero roller overlap)
         };
 
         private Vector3 GetPollenHopperSlotLocal(int index)
@@ -741,7 +868,7 @@ namespace BioBuzzSim.Robot
             reintakeLockoutUntil[ball] = Time.time + 0.45f;
         }
 
-        private void EjectPollenFront()
+        private void EjectPollenFront(float ejectSpeed)
         {
             if (pollenHopper.Count == 0) return;
 
@@ -759,9 +886,9 @@ namespace BioBuzzSim.Robot
             if (col != null) col.enabled = true;
 
             Vector3 chassisVel = chassisRb != null ? chassisRb.linearVelocity : Vector3.zero;
-            ball.linearVelocity = chassisVel + transform.forward * outtakeSpeed + Vector3.up * 0.24f;
+            ball.linearVelocity = chassisVel + transform.forward * ejectSpeed + Vector3.up * 0.20f;
             ball.angularVelocity = transform.right * 24f;
-            reintakeLockoutUntil[ball] = Time.time + 0.50f;
+            reintakeLockoutUntil[ball] = Time.time + 0.55f;
             nextIntakeTime = Time.time + 0.25f;
         }
 
@@ -1145,6 +1272,19 @@ namespace BioBuzzSim.Robot
             nextIntakeTime = 0f;
             nextOuttakeTime = 0f;
             nextFireTime = 0f;
+            nextFullAutoRejectTime = 0f;
+            currentIntakePower = 0f;
+            IsIntakeActive = false;
+            IsOuttakeActive = false;
+            IsFullAutoReverseActive = false;
+            frontSensorRaw = false;
+            backSensorRaw = false;
+            frontSensorStable = false;
+            backSensorStable = false;
+            frontDebounceTimer = 0f;
+            backDebounceTimer = 0f;
+            bothBallsConfirmTimer = 0f;
+            confirmedBallsFull = false;
         }
 
         public void ReloadPreloadBalls()
