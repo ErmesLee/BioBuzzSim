@@ -49,7 +49,10 @@
                     <ui:Button name="BtnSubBack" text="返回  Back" class="mosim-menu-item" />
                 </ui:VisualElement>
 
-                <ui:Label text="by LGXXXXXX  ·  v0.1 Beta" class="version-stamp" picking-mode="Ignore" />
+                <ui:VisualElement class="main-bottom-right" picking-mode="Ignore">
+                    <ui:Label text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回" class="gp-nav-hint gp-nav-hint--menu" picking-mode="Ignore" />
+                    <ui:Label text="by LGXXXXXX  ·  v0.1 Beta" class="version-stamp" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -208,6 +211,7 @@
                         <ui:Button name="BtnPauseScores" text="历史成绩  View Scores" class="pause-btn" />
                         <ui:Button name="BtnPauseSetup" text="返回比赛设置  Return to Setup" class="pause-btn" />
                         <ui:Button name="BtnPauseMainMenu" text="返回主菜单  Main Menu" class="pause-btn" />
+                        <ui:Label text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回游戏" class="gp-nav-hint gp-nav-hint--pause" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
@@ -528,8 +532,9 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- Bottom-right Reset button (exact MoSim Settings footer) -->
+                    <!-- Bottom-right Reset button + left gamepad prompt -->
                     <ui:VisualElement class="tabbed-footer">
+                        <ui:Label name="SettingsGamepadHint" text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回  ·  L1 / R1 切页" class="gp-nav-hint" picking-mode="Ignore" />
                         <ui:Button name="BtnSettingsReset" class="mosim-blue-btn">
                             <ui:Label text="恢复默认  Reset" class="mosim-blue-btn-label" />
                             <ui:VisualElement class="svg-icon icon-reset" style="margin-left: 8px;" />
@@ -575,6 +580,7 @@
                     <ui:Label name="ScoresEmptyNote" text="暂无 2:00 计时挑战记录。前往「开始游戏 → 计时挑战」完成一局即可自动上榜！" class="scores-empty-note" />
 
                     <ui:VisualElement class="tabbed-footer">
+                        <ui:Label text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回" class="gp-nav-hint" picking-mode="Ignore" />
                         <ui:Button name="BtnScoresClear" text="清空记录  Clear" class="mosim-blue-btn" />
                     </ui:VisualElement>
                 </ui:VisualElement>
@@ -623,6 +629,7 @@
                     </ui:VisualElement>
 
                     <ui:VisualElement class="tabbed-footer">
+                        <ui:Label text="× 确认  ·  ○ 返回主菜单" class="gp-nav-hint" picking-mode="Ignore" />
                         <ui:Button name="BtnCreditsClose" text="返回主菜单  Close" class="mosim-blue-btn" />
                     </ui:VisualElement>
                 </ui:VisualElement>

@@ -128,7 +128,21 @@ namespace BioBuzzSim.Robot
         public bool IsOuttakeActive { get; private set; }
         public bool IsScoopDeployed => scoopDeployed;
         public float CurrentScoopAngleDeg => scoopAngleDeg;
-        public bool InputLocked { get; set; }
+        private bool inputLocked;
+        private float inputUnlockGraceUntil;
+
+        public bool InputLocked
+        {
+            get => inputLocked;
+            set
+            {
+                if (inputLocked && !value)
+                {
+                    inputUnlockGraceUntil = Time.unscaledTime + 0.18f;
+                }
+                inputLocked = value;
+            }
+        }
 
         private void Awake()
         {
@@ -169,7 +183,7 @@ namespace BioBuzzSim.Robot
 
         private void Update()
         {
-            if (!InputLocked)
+            if (!InputLocked && Time.unscaledTime >= inputUnlockGraceUntil)
             {
                 HandleMechanismInputs();
             }
