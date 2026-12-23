@@ -78,7 +78,6 @@ namespace BioBuzzSim.Game
         [SerializeField] private ArenaCameraRig cameraRig;
 
         [Header("Optional Sound Hooks")]
-        [SerializeField] private AudioSource sfxSource;
         [SerializeField] private AudioClip uiClickSfx;
         [SerializeField] private AudioClip countdownBeepSfx;
         [SerializeField] private AudioClip matchStartSfx;
@@ -240,8 +239,14 @@ namespace BioBuzzSim.Game
             }
         }
 
+        private void OnDestroy()
+        {
+            Time.timeScale = 1f;
+        }
+
         public void ShowMainMenu(bool snapCamera = false)
         {
+            Time.timeScale = 1f;
             if (!snapCamera) PlayUiClick();
             CurrentPhase = MatchPhase.MainMenu;
             SetGameplayInputLocked(true);
@@ -257,6 +262,7 @@ namespace BioBuzzSim.Game
 
         public void ShowMatchSetup(GameMode? mode = null)
         {
+            Time.timeScale = 1f;
             PlayUiClick();
             if (mode.HasValue)
             {
@@ -295,7 +301,8 @@ namespace BioBuzzSim.Game
 
         public void StartFreePractice()
         {
-            PlayUiClick();
+            Time.timeScale = 1f;
+            PlayUiConfirm();
             CurrentMode = GameMode.FreePractice;
             ResetMatchStateAndField(applyDriverCamera: true);
             BeginActivePlay();
@@ -303,7 +310,8 @@ namespace BioBuzzSim.Game
 
         public void StartTimedChallenge()
         {
-            PlayUiClick();
+            Time.timeScale = 1f;
+            PlayUiConfirm();
             CurrentMode = GameMode.TimedChallenge;
             ResetMatchStateAndField(applyDriverCamera: true);
 
@@ -322,6 +330,7 @@ namespace BioBuzzSim.Game
             }
             PlayUiClick();
             CurrentPhase = MatchPhase.Paused;
+            Time.timeScale = 0f;
             SetGameplayInputLocked(true);
             OnPhaseChanged?.Invoke(CurrentPhase);
         }
@@ -332,6 +341,7 @@ namespace BioBuzzSim.Game
             {
                 return;
             }
+            Time.timeScale = 1f;
             PlayUiClick();
             if (CurrentMode == GameMode.TimedChallenge && remainingMatchTime <= 0f)
             {
@@ -487,6 +497,7 @@ namespace BioBuzzSim.Game
 
         public void FinishTimedMatch()
         {
+            Time.timeScale = 1f;
             EvaluateLiveScore();
             CurrentPhase = MatchPhase.Finished;
             remainingMatchTime = 0f;

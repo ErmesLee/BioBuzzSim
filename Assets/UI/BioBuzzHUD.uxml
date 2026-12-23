@@ -82,7 +82,7 @@
                             <ui:VisualElement class="tip-tile tip-tile-gap">
                                 <ui:Label text="PS5  L2" class="tip-tile-key" />
                                 <ui:Label text="滚轮物理吸球" class="tip-tile-head" />
-                                <ui:Label text="接触 Pollen 卷入弹仓（合规 4 颗，物理可塞至 6 颗但会触发 G407 超载判罚与红黄牌）；大球 Nectar 自动从上部排出" class="tip-tile-body" />
+                                <ui:Label text="接触 Pollen 卷入弹仓（满 4 颗双传感器自动停转防超持、松 L2 低速反转退卡球，卡球超载触发 G407）；Nectar 自动从上部排出" class="tip-tile-body" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tip-tile tip-tile-gap">
                                 <ui:Label text="PS5  R2" class="tip-tile-key" />
@@ -119,7 +119,7 @@
                             </ui:VisualElement>
                             <ui:VisualElement class="robot-spec-summary">
                                 <ui:Label text="Team 19705 WXYZ · VESPA Gen-1（红方联盟）" class="robot-spec-title" />
-                                <ui:Label text="实车标定麦轮 (461.5 RPM · 13:1 两级皮带 · 2.06 m/s L1 功分) · 接触式滚轮 (4 合规 / 6 超载) · 顺墙四连杆花铲 · 自动瞄准炮台" class="robot-spec-desc" />
+                                <ui:Label text="实车标定麦轮 (461.5 RPM · 13:1 两级皮带 · 2.06 m/s L1 功分) · 双传感器 4 颗满球保护滚轮 · 顺墙四连杆花铲 · 自动瞄准炮台" class="robot-spec-desc" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>

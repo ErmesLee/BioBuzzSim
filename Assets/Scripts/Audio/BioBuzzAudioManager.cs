@@ -20,9 +20,15 @@ namespace BioBuzzSim.Audio
         private const string MasterVolumePrefsKey = "BioBuzzSim_MasterVolume";
         private const float DefaultMasterVolume = 0.80f;
 
+        private const int MechVoiceCount = 4;
+        private const int ImpactVoiceCount = 2;
+
         private AudioSource uiSource;
         private AudioSource arenaSource;
-        private AudioSource mechSource;
+        private AudioSource[] mechVoices;
+        private AudioSource[] impactVoices;
+        private int nextMechVoiceIdx;
+        private int nextImpactVoiceIdx;
         private AudioSource driveLoopSource;
         private AudioSource intakeLoopSource;
 
@@ -136,7 +142,16 @@ namespace BioBuzzSim.Audio
         {
             uiSource = CreateChannelSource("UI_SFX", loop: false, baseVolume: 0.42f);
             arenaSource = CreateChannelSource("Arena_SFX", loop: false, baseVolume: 0.56f);
-            mechSource = CreateChannelSource("Robot_Mech_SFX", loop: false, baseVolume: 0.52f);
+            mechVoices = new AudioSource[MechVoiceCount];
+            for (int i = 0; i < MechVoiceCount; i++)
+            {
+                mechVoices[i] = CreateChannelSource($"Robot_Mech_Voice{i}", loop: false, baseVolume: 0.52f);
+            }
+            impactVoices = new AudioSource[ImpactVoiceCount];
+            for (int i = 0; i < ImpactVoiceCount; i++)
+            {
+                impactVoices[i] = CreateChannelSource($"Ball_Impact_Voice{i}", loop: false, baseVolume: 0.48f);
+            }
             driveLoopSource = CreateChannelSource("Robot_Drive_Loop", loop: true, baseVolume: 0f);
             intakeLoopSource = CreateChannelSource("Robot_Intake_Loop", loop: true, baseVolume: 0f);
         }
@@ -298,35 +313,35 @@ namespace BioBuzzSim.Audio
         public void PlayPollenPickup(int heldCount)
         {
             float pitch = 0.92f + Mathf.Clamp(heldCount, 1, 6) * 0.065f;
-            PlayOneShotClean(mechSource, clipPollenPickup, 0.72f, pitch);
+            PlayPooledOneShot(mechVoices, ref nextMechVoiceIdx, clipPollenPickup, 0.72f, pitch);
         }
 
         public void PlayHopperFullLock()
         {
-            PlayOneShotClean(mechSource, clipHopperFullLock, 0.68f, 1.0f);
+            PlayPooledOneShot(mechVoices, ref nextMechVoiceIdx, clipHopperFullLock, 0.68f, 1.0f);
         }
 
         public void PlayPollenLaunch()
         {
             float jitter = Random.Range(0.96f, 1.05f);
-            PlayOneShotClean(mechSource, clipPollenLaunch, 0.88f, jitter);
+            PlayPooledOneShot(mechVoices, ref nextMechVoiceIdx, clipPollenLaunch, 0.88f, jitter);
         }
 
         public void PlayPollenSpit(bool gentleAutoReject = false)
         {
             float vol = gentleAutoReject ? 0.52f : 0.72f;
             float pitch = gentleAutoReject ? 0.88f : Random.Range(0.96f, 1.04f);
-            PlayOneShotClean(mechSource, clipPollenSpit, vol, pitch);
+            PlayPooledOneShot(mechVoices, ref nextMechVoiceIdx, clipPollenSpit, vol, pitch);
         }
 
         public void PlayNectarPass()
         {
-            PlayOneShotClean(mechSource, clipNectarPass, 0.68f, Random.Range(0.96f, 1.04f));
+            PlayPooledOneShot(mechVoices, ref nextMechVoiceIdx, clipNectarPass, 0.68f, Random.Range(0.96f, 1.04f));
         }
 
         public void PlayScoopServo(bool deployingDown)
         {
-            PlayOneShotClean(mechSource, deployingDown ? clipScoopDown : clipScoopUp, 0.45f, 1.0f);
+            PlayPooledOneShot(mechVoices, ref nextMechVoiceIdx, deployingDown ? clipScoopDown : clipScoopUp, 0.45f, 1.0f);
         }
 
         internal void NotifyBallImpact(bool isNectar, float impactSpeed)
@@ -338,7 +353,17 @@ namespace BioBuzzSim.Audio
             float norm = Mathf.Clamp01((impactSpeed - 1.0f) / 4.2f);
             float vol = Mathf.Lerp(0.10f, 0.36f, norm);
             float pitch = Random.Range(0.92f, 1.09f);
-            PlayOneShotClean(mechSource, isNectar ? clipImpactNectar : clipImpactPollen, vol, pitch);
+            PlayPooledOneShot(impactVoices, ref nextImpactVoiceIdx, isNectar ? clipImpactNectar : clipImpactPollen, vol, pitch);
+        }
+
+        private static void PlayPooledOneShot(AudioSource[] pool, ref int cursor, AudioClip clip, float volumeScale, float pitch)
+        {
+            if (pool == null || pool.Length == 0 || clip == null) return;
+            AudioSource src = pool[cursor % pool.Length];
+            cursor = (cursor + 1) % pool.Length;
+            if (src == null) return;
+            src.pitch = pitch;
+            src.PlayOneShot(clip, volumeScale);
         }
 
         private void PlayOneShotClean(AudioSource src, AudioClip clip, float volumeScale, float pitch)

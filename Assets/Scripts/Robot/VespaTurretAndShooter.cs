@@ -1303,6 +1303,13 @@ namespace BioBuzzSim.Robot
                 flowerScoopTransform.localRotation = Quaternion.identity;
             }
             UpdateScoopFourBarLinkage(0f);
+            currentTurretYawDeg = 0f;
+            manualTurretYawDeg = 0f;
+            currentRollerSpinDegPerSec = 0f;
+            if (turret360Transform != null)
+            {
+                turret360Transform.localRotation = Quaternion.identity;
+            }
             nextIntakeTime = 0f;
             nextOuttakeTime = 0f;
             nextFireTime = 0f;

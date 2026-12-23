@@ -36,6 +36,7 @@ namespace BioBuzzSim.Robot
         private float currentYawRateRad;
         private Vector3 initialPosition;
         private Quaternion initialRotation;
+        private float initialDriverHeadingOffsetDeg;
 
         public bool IsFieldCentric => fieldCentric;
         public bool IsSlowMode { get; private set; }
@@ -80,6 +81,7 @@ namespace BioBuzzSim.Robot
             transform.position = p;
             initialPosition = p;
             initialRotation = transform.rotation;
+            initialDriverHeadingOffsetDeg = driverHeadingOffsetDeg;
         }
 
         private void Update()
@@ -168,6 +170,7 @@ namespace BioBuzzSim.Robot
 
         public void ResetToStart()
         {
+            driverHeadingOffsetDeg = initialDriverHeadingOffsetDeg;
             ResetPose(initialPosition, initialRotation);
         }
 

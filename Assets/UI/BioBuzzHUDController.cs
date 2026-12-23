@@ -511,7 +511,7 @@ namespace BioBuzzSim.UI
 
             if (btnSubFreePractice != null) btnSubFreePractice.clicked += () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.FreePractice);
             if (btnSubTimedChallenge != null) btnSubTimedChallenge.clicked += () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge);
-            if (btnSubBack != null) btnSubBack.clicked += () => { matchManager?.PlayUiClick(); OpenPlaySubmenu(false); };
+            if (btnSubBack != null) btnSubBack.clicked += () => { matchManager?.PlayUiBack(); OpenPlaySubmenu(false); };
 
             // Hover selection highlight on main menu rails (MoSim signature white box follows cursor)
             BindRailSelection(new[] { btnMainPlay, btnMainScores, btnMainSettings, btnMainCredits, btnMainQuit });
@@ -552,7 +552,7 @@ namespace BioBuzzSim.UI
                     if (valFov != null) valFov.text = rounded.ToString();
                 });
             }
-            if (btnSetupStart != null) btnSetupStart.clicked += () => { matchManager?.PlayUiConfirm(); matchManager?.StartSelectedMatch(); };
+            if (btnSetupStart != null) btnSetupStart.clicked += () => matchManager?.StartSelectedMatch();
 
             // Pause Dock
             if (btnPauseResume != null) btnPauseResume.clicked += () => matchManager?.ResumeMatch();
@@ -744,10 +744,17 @@ namespace BioBuzzSim.UI
             if (fpsLabel != null) SetVisible(fpsLabel, matchManager.ShowFps);
         }
 
+        private static Gamepad GetActiveGamepad()
+        {
+            if (Gamepad.current != null) return Gamepad.current;
+            var pads = Gamepad.all;
+            return pads.Count > 0 ? pads[0] : null;
+        }
+
         private void HandleEscapeAndShortcuts()
         {
             Keyboard kb = Keyboard.current;
-            Gamepad gp = Gamepad.current;
+            Gamepad gp = GetActiveGamepad();
 
             // Strictly Options (startButton) on PS5/Gamepad or Esc on Keyboard toggles Pause UI while driving
             bool pauseOrEscPressed = (kb != null && kb.escapeKey.wasPressedThisFrame) ||
@@ -778,7 +785,7 @@ namespace BioBuzzSim.UI
                 case BioBuzzMatchManager.MatchPhase.MainMenu:
                     if (inPlaySubmenu)
                     {
-                        matchManager.PlayUiClick();
+                        matchManager.PlayUiBack();
                         OpenPlaySubmenu(false);
                     }
                     break;
@@ -821,7 +828,7 @@ namespace BioBuzzSim.UI
             }
 
             Keyboard kb = Keyboard.current;
-            Gamepad gp = Gamepad.current;
+            Gamepad gp = GetActiveGamepad();
 
             // Settings tab switching via PS5 L1 / R1 (left/right bumpers)
             if (activeOverlay == OverlayMode.Settings && gp != null)
@@ -1233,7 +1240,7 @@ namespace BioBuzzSim.UI
                 {
                     AddNav(btnSubFreePractice, () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.FreePractice), col: 0, row: 0, highlightRow: false);
                     AddNav(btnSubTimedChallenge, () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge), col: 0, row: 1, highlightRow: false);
-                    AddNav(btnSubBack, () => { matchManager?.PlayUiClick(); OpenPlaySubmenu(false); }, col: 0, row: 2, highlightRow: false);
+                    AddNav(btnSubBack, () => { matchManager?.PlayUiBack(); OpenPlaySubmenu(false); }, col: 0, row: 2, highlightRow: false);
                 }
             }
             else if (phase == BioBuzzMatchManager.MatchPhase.MatchSetup)
