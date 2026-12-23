@@ -51,7 +51,7 @@
 
                 <ui:VisualElement class="main-bottom-right" picking-mode="Ignore">
                     <ui:Label text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回" class="gp-nav-hint gp-nav-hint--menu" picking-mode="Ignore" />
-                    <ui:Label text="by LGXXXXXX  ·  v0.2 Beta" class="version-stamp" picking-mode="Ignore" />
+                    <ui:Label text="by LGXXXXXX  ·  v0.2.1 Beta" class="version-stamp" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -277,7 +277,7 @@
                             <ui:Label name="RefereeCardBadge" text="黄牌" class="sb-card-badge hidden" />
                         </ui:VisualElement>
                         <ui:Label name="ScoreboardTitle" text="BioBuzz Simulator · 自由练习" class="sb-center-title" />
-                        <ui:Label text="v0.2 · LGXXXXXX" class="sb-version-right" />
+                        <ui:Label text="v0.2.1 · LGXXXXXX" class="sb-version-right" />
                     </ui:VisualElement>
 
                     <!-- Main Blue / White Clock / Red Bar -->
@@ -572,14 +572,26 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- Tab 4: Version Changelog (v0.2 Beta / v0.1 Beta) -->
+                    <!-- Tab 4: Version Changelog (v0.2.1 Beta / v0.2 Beta / v0.1 Beta) -->
                     <ui:VisualElement name="PaneChangelog" class="tab-pane hidden">
                         <ui:Label text="版本更新日志  Release Changelog" class="pane-section-title" />
                         <ui:ScrollView name="ChangelogScroll" class="changelog-scroll">
                             <ui:VisualElement class="changelog-card changelog-card--latest">
                                 <ui:VisualElement class="changelog-card-head">
-                                    <ui:Label text="v0.2 Beta" class="changelog-ver" />
+                                    <ui:Label text="v0.2.1 Beta" class="changelog-ver" />
                                     <ui:Label text="当前版本 LATEST" class="changelog-badge changelog-badge--gold" />
+                                    <ui:Label text="2026-12-23 · 作者 LGXXXXXX" class="changelog-date" />
+                                </ui:VisualElement>
+                                <ui:Label text="• 真车双传感器满球防超持保护：按 VespaBallSubsystem 与 VespaGoBildaTeleOp 源码接入 disF/disB 40 ms 防抖与 0.50 s 满球确认；满 4 颗后按 L2 停转阻断续吸、松 L2 低速反转自动顶出前喉卡球，底栏同步点亮真车同款绿灯锁定；6 槽 CAD 坐标校至零穿模。" class="changelog-line" />
+                                <ui:Label text="• 全套 44.1 kHz 赛场与机器音效系统：新增 23 组程序合成音源，覆盖麦轮变速电机、滚轮运转、分层音高吸球、双飞轮发射、花铲舵机、Hive 翻转 +20 和弦、官方倒数/开赛/Endgame/终场与 56 颗球碰撞；设置「画面音效」新增主音量滑条。" class="changelog-line" />
+                                <ui:Label text="• PS5 L3 键位 1:1 对齐真车：单按 L3 改为恢复默认红方赛场零点并重开自瞄（L3+R3 防误触），「当前车头设为零点」默认留空，彻底避免与真车 Pinpoint 定位重置产生肌肉记忆冲突。" class="changelog-line" />
+                                <ui:Label text="• 全工程代码审计与 6 项修复：独立 4+2 声道池消除音效叠播变调；暂停时冻结物理时间轴；重开自动还原无头零点与炮台朝向；统一菜单多手柄检测并同步赛前提示文案。" class="changelog-line" />
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="changelog-card">
+                                <ui:VisualElement class="changelog-card-head">
+                                    <ui:Label text="v0.2 Beta" class="changelog-ver" />
+                                    <ui:Label text="历史版本" class="changelog-badge" />
                                     <ui:Label text="2026-12-23 · 作者 LGXXXXXX" class="changelog-date" />
                                 </ui:VisualElement>
                                 <ui:Label text="• 真实物理力臂 Hive 翻转：移除魔法计数开关，改用双稳态连续力矩模型，精准还原 8 球平铺 / 3N+3P 翻转、7+1 贴内壁不翻的真实力臂效应。" class="changelog-line" />
@@ -677,12 +689,12 @@
                         <ui:VisualElement class="credits-hero-card">
                             <ui:Label text="AUTHOR  ·  作者" class="score-kpi-label" />
                             <ui:Label text="LGXXXXXX" class="credits-author-name" />
-                            <ui:Label text="FTC BIOBUZZ 2026-2027 赛场驾驶模拟器  ·  BioBuzzSim v0.2 Beta" class="credits-subtitle" />
+                            <ui:Label text="FTC BIOBUZZ 2026-2027 赛场驾驶模拟器  ·  BioBuzzSim v0.2.1 Beta" class="credits-subtitle" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="mosim-setting-row">
                             <ui:Label text="当前版本  Version" class="mosim-row-label" />
-                            <ui:Label text="v0.2 Beta (Windows 64-bit 测试版)" class="keybind-pill" />
+                            <ui:Label text="v0.2.1 Beta (Windows 64-bit 测试版)" class="keybind-pill" />
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-setting-row">
                             <ui:Label text="参赛机型模型  Robot CAD" class="mosim-row-label" />
