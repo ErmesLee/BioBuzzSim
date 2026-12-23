@@ -51,7 +51,7 @@ namespace BioBuzzSim.Game
         private const string HistoryPrefsKey = "BioBuzzSim_ScoreHistoryV1";
         private const string ShowFpsPrefsKey = "BioBuzzSim_ShowFps";
         private const string CameraFovPrefsKey = "BioBuzzSim_DriverFov";
-        private const string PreferredCamPrefsKey = "BioBuzzSim_PreferredCam";
+        private const string PreferredCamPrefsKey = "BioBuzzSim_PreferredCamV2";
 
         private const float HalfField = 1.8288f; // 6 ft
         private const float TileSize = 0.6096f;  // 24 in
@@ -385,6 +385,7 @@ namespace BioBuzzSim.Game
             PlayerPrefs.SetInt(PreferredCamPrefsKey, (int)PreferredCameraPreset);
             PlayerPrefs.SetFloat(CameraFovPrefsKey, 58f);
             PlayerPrefs.SetInt(ShowFpsPrefsKey, 1);
+            BioBuzzKeybinds.ClearAll();
             PlayerPrefs.Save();
         }
 

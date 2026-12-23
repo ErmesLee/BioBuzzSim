@@ -1297,6 +1297,75 @@
     color: #FFFFFF;
 }
 
+.keybinds-header-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.keybind-subhint {
+    font-size: 14px;
+    -unity-font-style: normal;
+    color: var(--text-muted);
+}
+
+.mosim-setting-row--compact {
+    padding: 8px 14px;
+    margin-bottom: 7px;
+}
+
+.kb-pair-wrap {
+    flex-direction: row;
+    align-items: center;
+}
+
+.ps5-tag {
+    background-color: #090C15;
+    border-radius: 5px;
+    padding: 5px 10px;
+    margin-right: 10px;
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: var(--text-muted);
+}
+
+.rebind-btn {
+    min-width: 112px;
+    background-color: var(--mosim-blue);
+    border-width: 1.5px;
+    border-color: rgba(255, 255, 255, 0);
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: #FFFFFF;
+    -unity-text-align: middle-center;
+}
+
+.rebind-btn:hover {
+    background-color: var(--mosim-blue-hover);
+    border-color: #FFFFFF;
+}
+
+.rebind-btn--empty {
+    background-color: #1A243D;
+    border-color: rgba(147, 163, 191, 0.35);
+    color: var(--text-muted);
+}
+
+.rebind-btn--empty:hover {
+    background-color: var(--mosim-blue);
+    border-color: #FFFFFF;
+    color: #FFFFFF;
+}
+
+.rebind-btn--listening {
+    background-color: #D97706;
+    border-color: #FFFFFF;
+    color: #FFFFFF;
+}
+
 .tabbed-footer {
     flex-direction: row;
     justify-content: flex-end;

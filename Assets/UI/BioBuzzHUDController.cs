@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -144,6 +146,9 @@ namespace BioBuzzSim.UI
         private Label valFov;
         private Button btnSetShowFps;
         private Button btnSettingsReset;
+        private Label keybindListenHint;
+        private readonly Dictionary<BioBuzzKeybinds.ActionId, Button> rebindButtons = new Dictionary<BioBuzzKeybinds.ActionId, Button>();
+        private BioBuzzKeybinds.ActionId? listeningAction;
 
         // Scores overlay elements
         private Button btnScoresBack;
@@ -228,6 +233,11 @@ namespace BioBuzzSim.UI
         {
             if (Root == null || matchManager == null) return;
 
+            if (HandleKeybindCapture())
+            {
+                return;
+            }
+
             HandleEscapeAndShortcuts();
             UpdateFpsCounter();
 
@@ -274,6 +284,7 @@ namespace BioBuzzSim.UI
 
         public void CloseOverlays()
         {
+            CancelKeybindListening();
             if (activeOverlay != OverlayMode.None)
             {
                 matchManager?.PlayUiClick();
@@ -381,6 +392,14 @@ namespace BioBuzzSim.UI
             valFov = root.Q<Label>("ValFov");
             btnSetShowFps = root.Q<Button>("BtnSetShowFps");
             btnSettingsReset = root.Q<Button>("BtnSettingsReset");
+            keybindListenHint = root.Q<Label>("KeybindListenHint");
+
+            rebindButtons.Clear();
+            foreach (BioBuzzKeybinds.ActionId act in Enum.GetValues(typeof(BioBuzzKeybinds.ActionId)))
+            {
+                var btn = root.Q<Button>($"BtnBind_{act}");
+                if (btn != null) rebindButtons[act] = btn;
+            }
 
             btnScoresBack = root.Q<Button>("BtnScoresBack");
             scoresBestVal = root.Q<Label>("ScoresBestVal");
@@ -448,14 +467,33 @@ namespace BioBuzzSim.UI
 
             // Settings Overlay
             if (btnSettingsBack != null) btnSettingsBack.clicked += CloseOverlays;
-            if (tabControls != null) tabControls.clicked += () => { activeSettingsTab = SettingsTab.Controls; RefreshSettingsOverlay(); };
-            if (tabKeybinds != null) tabKeybinds.clicked += () => { activeSettingsTab = SettingsTab.Keybinds; RefreshSettingsOverlay(); };
-            if (tabDisplay != null) tabDisplay.clicked += () => { activeSettingsTab = SettingsTab.Display; RefreshSettingsOverlay(); };
+            if (tabControls != null) tabControls.clicked += () => { CancelKeybindListening(); activeSettingsTab = SettingsTab.Controls; RefreshSettingsOverlay(); };
+            if (tabKeybinds != null) tabKeybinds.clicked += () => { CancelKeybindListening(); activeSettingsTab = SettingsTab.Keybinds; RefreshSettingsOverlay(); };
+            if (tabDisplay != null) tabDisplay.clicked += () => { CancelKeybindListening(); activeSettingsTab = SettingsTab.Display; RefreshSettingsOverlay(); };
             if (btnSetDriveMode != null) btnSetDriveMode.clicked += ToggleDriveMode;
             if (btnSetAutoAim != null) btnSetAutoAim.clicked += ToggleAutoAim;
             if (btnSetDefaultCam != null) btnSetDefaultCam.clicked += CyclePreferredCamera;
             if (btnSetShowFps != null) btnSetShowFps.clicked += ToggleShowFps;
-            if (btnSettingsReset != null) btnSettingsReset.clicked += () => { matchManager?.ResetSettingsToDefaults(); RefreshAllUI(); };
+            if (btnSettingsReset != null) btnSettingsReset.clicked += () =>
+            {
+                CancelKeybindListening();
+                if (activeSettingsTab == SettingsTab.Keybinds)
+                {
+                    matchManager?.PlayUiClick();
+                    BioBuzzKeybinds.ClearAll();
+                }
+                else
+                {
+                    matchManager?.ResetSettingsToDefaults();
+                }
+                RefreshAllUI();
+            };
+
+            foreach (var kv in rebindButtons)
+            {
+                BioBuzzKeybinds.ActionId act = kv.Key;
+                kv.Value.clicked += () => StartKeybindListening(act);
+            }
 
             if (sliderSlowSpeed != null)
             {
@@ -727,7 +765,7 @@ namespace BioBuzzSim.UI
             {
                 setupModeRuleDesc.text = isTimed
                     ? "严格 2:00 手动计时（3 秒发车、1:00 Nectar 阶段提示、最后 30 秒 Endgame），实时统计 Hive 翻转 +20 分，终场自动结算 Cell/Garden/Park 并录入排行榜。"
-                    : "无倒计时限制，保留实时 Hive 翻转记分与弹仓状态，适合反复练习麦轮走位、顺墙花铲与自动瞄准节奏，随时按 R 秒复全场。";
+                    : "无倒计时限制，保留实时 Hive 翻转记分与弹仓状态，适合反复练习麦轮走位、顺墙花铲与自动瞄准节奏，随时可重置全场。";
             }
 
             if (setupBestScoreLabel != null)
@@ -931,6 +969,83 @@ namespace BioBuzzSim.UI
             if (btnSetShowFps != null)
             {
                 btnSetShowFps.EnableInClassList("mosim-toggle-track--on", matchManager.ShowFps);
+            }
+
+            RefreshKeybindButtons();
+        }
+
+        private void StartKeybindListening(BioBuzzKeybinds.ActionId action)
+        {
+            matchManager?.PlayUiClick();
+            listeningAction = action;
+            BioBuzzKeybinds.IsListeningForRebind = true;
+            RefreshKeybindButtons();
+        }
+
+        private void CancelKeybindListening()
+        {
+            listeningAction = null;
+            BioBuzzKeybinds.IsListeningForRebind = false;
+            RefreshKeybindButtons();
+        }
+
+        private bool HandleKeybindCapture()
+        {
+            if (!listeningAction.HasValue) return false;
+            Keyboard kb = Keyboard.current;
+            if (kb == null) return true;
+
+            if (kb.escapeKey.wasPressedThisFrame)
+            {
+                CancelKeybindListening();
+                return true;
+            }
+
+            if (kb.backspaceKey.wasPressedThisFrame || kb.deleteKey.wasPressedThisFrame)
+            {
+                BioBuzzKeybinds.SetKey(listeningAction.Value, Key.None);
+                matchManager?.PlayUiClick();
+                CancelKeybindListening();
+                return true;
+            }
+
+            foreach (var keyCtrl in kb.allKeys)
+            {
+                if (keyCtrl == null || !keyCtrl.wasPressedThisFrame) continue;
+                Key pressed = keyCtrl.keyCode;
+                if (pressed == Key.None || pressed == Key.Escape || pressed == Key.Backspace || pressed == Key.Delete)
+                    continue;
+
+                BioBuzzKeybinds.SetKey(listeningAction.Value, pressed);
+                matchManager?.PlayUiClick();
+                CancelKeybindListening();
+                return true;
+            }
+
+            return true;
+        }
+
+        private void RefreshKeybindButtons()
+        {
+            foreach (var kv in rebindButtons)
+            {
+                BioBuzzKeybinds.ActionId act = kv.Key;
+                Button btn = kv.Value;
+                if (btn == null) continue;
+
+                bool isListening = listeningAction.HasValue && listeningAction.Value == act;
+                Key bound = BioBuzzKeybinds.GetKey(act);
+
+                btn.EnableInClassList("rebind-btn--listening", isListening);
+                btn.EnableInClassList("rebind-btn--empty", !isListening && bound == Key.None);
+                btn.text = isListening ? "请按键..." : BioBuzzKeybinds.FormatKeyLabel(bound);
+            }
+
+            if (keybindListenHint != null)
+            {
+                keybindListenHint.text = listeningAction.HasValue
+                    ? "正在监听键盘：请按任意键绑定 · Backspace 清空 · Esc 取消"
+                    : "提示：点击按钮后按任意键绑定 · Backspace 清空 · Esc 取消";
             }
         }
 

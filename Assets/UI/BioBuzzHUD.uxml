@@ -72,29 +72,29 @@
                     <ui:VisualElement class="mosim-card setup-tips-card">
                         <ui:VisualElement class="mosim-card-header">
                             <ui:Label text="操作要点  Quick Tips" class="mosim-card-title" />
-                            <ui:Label text="PS5 DualSense / 键盘" class="mosim-card-subtitle" />
+                            <ui:Label text="PS5 即插即用 · 键盘可自定义" class="mosim-card-subtitle" />
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-header-divider" />
                         <ui:VisualElement class="tips-grid">
                             <ui:VisualElement class="tip-tile tip-tile-gap">
-                                <ui:Label text="L2 / Space" class="tip-tile-key" />
+                                <ui:Label text="PS5  L2" class="tip-tile-key" />
                                 <ui:Label text="滚轮物理吸球" class="tip-tile-head" />
                                 <ui:Label text="接触 Pollen 卷入弹仓（上限 4 颗），大球 Nectar 自动从上部通道排出" class="tip-tile-body" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tip-tile tip-tile-gap">
-                                <ui:Label text="R2 / K / Enter" class="tip-tile-key" />
+                                <ui:Label text="PS5  R2" class="tip-tile-key" />
                                 <ui:Label text="360° 炮台发射" class="tip-tile-head" />
                                 <ui:Label text="按住同步推动滚轮补球，自动解算弹道投向红方高位 Cell" class="tip-tile-body" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tip-tile tip-tile-gap">
-                                <ui:Label text="○ / U  花铲" class="tip-tile-key" />
+                                <ui:Label text="PS5  ○ 花铲" class="tip-tile-key" />
                                 <ui:Label text="顺墙铲出花粉" class="tip-tile-head" />
-                                <ui:Label text="放下花铲贴近 Flower 底部斜坡，配合 L2 完整吸清 4 颗 Pollen" class="tip-tile-body" />
+                                <ui:Label text="放下花铲贴近 Flower 底部斜坡，配合 L2 吸球；退出花筒后自动收起" class="tip-tile-body" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tip-tile">
-                                <ui:Label text="8P 或 3P+3N" class="tip-tile-key" />
+                                <ui:Label text="真实力臂翻转" class="tip-tile-key" />
                                 <ui:Label text="Hive 翻转 +20" class="tip-tile-head" />
-                                <ui:Label text="翻转红方 Hive 实时 +20 分；2:00 结束结算 Cell +2 / Garden +1 / Park +5" class="tip-tile-body" />
+                                <ui:Label text="真实物理力矩触发 Hive 翻转得 +20 分；终场结算 Cell +2 / Garden +1 / Park +5" class="tip-tile-body" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
@@ -162,7 +162,7 @@
 
                         <ui:VisualElement class="mosim-info-box">
                             <ui:Label name="SetupModeRuleTitle" text="自由练习模式" class="mosim-info-title" />
-                            <ui:Label name="SetupModeRuleDesc" text="无时间限制，实时统计 Hive 翻转得分，随时按 R 秒复全场，适合专项练习走位、花铲与连发节奏。" class="mosim-info-desc" />
+                            <ui:Label name="SetupModeRuleDesc" text="无时间限制，实时统计 Hive 翻转得分，随时可重置全场，适合专项练习走位、花铲与连发节奏。" class="mosim-info-desc" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="mosim-setting-row mosim-setting-row--best">
@@ -326,7 +326,7 @@
 
             <!-- Bottom-Right Corner FPS & subtle Esc hint (mirrors MoSim FPS: 61) -->
             <ui:VisualElement class="corner-fps-block" picking-mode="Ignore">
-                <ui:Label text="Esc 暂停 · R 复位 · 1-6 视角" class="corner-hint-text" />
+                <ui:Label text="Esc 暂停 · 1-6 视角" class="corner-hint-text" />
                 <ui:Label name="FpsLabel" text="FPS: 60" class="corner-fps-text" />
             </ui:VisualElement>
         </ui:VisualElement>
@@ -343,7 +343,7 @@
                         <ui:Label text="返回  Back" class="mosim-blue-btn-label" />
                     </ui:Button>
                     <ui:Button name="TabControls" text="操控设置  Controls" class="mosim-tab-btn mosim-tab-btn--active" />
-                    <ui:Button name="TabKeybinds" text="按键说明  Keybinds" class="mosim-tab-btn" />
+                    <ui:Button name="TabKeybinds" text="按键设置  Keybinds" class="mosim-tab-btn" />
                     <ui:Button name="TabDisplay" text="画面视角  Display" class="mosim-tab-btn mosim-tab-btn--last" />
                 </ui:VisualElement>
 
@@ -386,53 +386,114 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- Tab 2: Keybinds -->
+                    <!-- Tab 2: Keybinds (PS5 fixed + Interactive Rebindable Keyboard, empty by default) -->
                     <ui:VisualElement name="PaneKeybinds" class="tab-pane hidden">
-                        <ui:Label text="PS5 DualSense 手柄 &amp; 键盘对照表" class="pane-section-title" />
+                        <ui:VisualElement class="keybinds-header-row">
+                            <ui:Label text="按键设置  Keybinds（键盘默认全空，点击右侧按键框自定义）" class="pane-section-title" style="margin-bottom: 0;" />
+                            <ui:Label name="KeybindListenHint" text="提示：点击按钮后按任意键绑定 · Backspace 清空 · Esc 取消" class="keybind-subhint" />
+                        </ui:VisualElement>
                         <ui:VisualElement class="two-col-grid">
                             <ui:VisualElement class="grid-col-left">
-                                <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="麦轮全向平移" class="mosim-row-label" />
-                                    <ui:Label text="左摇杆  /  W A S D" class="keybind-pill" />
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="麦轮向前" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="PS5 左摇杆↑" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_MoveForward" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="车身旋转" class="mosim-row-label" />
-                                    <ui:Label text="右摇杆  /  Q E 或 ← →" class="keybind-pill" />
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="麦轮向后" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="PS5 左摇杆↓" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_MoveBackward" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="硅胶滚轮吸球" class="mosim-row-label" />
-                                    <ui:Label text="L2  /  Space" class="keybind-pill" />
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="麦轮向左" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="PS5 左摇杆←" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_MoveLeft" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="发射 Pollen + 滚轮推球" class="mosim-row-label" />
-                                    <ui:Label text="R2  /  K 或 Enter" class="keybind-pill" />
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="麦轮向右" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="PS5 左摇杆→" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_MoveRight" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="放下 / 收起花铲" class="mosim-row-label" />
-                                    <ui:Label text="○ 键  /  U" class="keybind-pill" />
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="车身左转" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="PS5 右摇杆←" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_TurnLeft" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="车身右转" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="PS5 右摇杆→" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_TurnRight" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="重置场地" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="暂停菜单" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_ResetField" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>
 
                             <ui:VisualElement class="grid-col-right">
-                                <ui:VisualElement class="mosim-setting-row">
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="硅胶滚轮吸球" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="PS5 L2" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_Intake" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="发射 Pollen + 推球" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="PS5 R2" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_Fire" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="放下 / 收起花铲" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="PS5 ○" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_Scoop" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
                                     <ui:Label text="反转吐球 Outtake" class="mosim-row-label" />
-                                    <ui:Label text="L1  /  J" class="keybind-pill" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="PS5 L1" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_Outtake" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement class="mosim-setting-row">
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
                                     <ui:Label text="精细慢速模式" class="mosim-row-label" />
-                                    <ui:Label text="R1  /  Left Shift" class="keybind-pill" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="PS5 R1" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_SlowMode" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="切换无头 / 车头坐标系" class="mosim-row-label" />
-                                    <ui:Label text="△ 键  /  F" class="keybind-pill" />
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="切换无头 / 车头系" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="PS5 △" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_ToggleDriveMode" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="炮台自瞄开关" class="mosim-row-label" />
-                                    <ui:Label text="□ 键  /  T" class="keybind-pill" />
-                                </ui:VisualElement>
-                                <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="视角 / 重置 / 暂停" class="mosim-row-label" />
-                                    <ui:Label text="1-6 视角 · R 重置 · Esc 暂停" class="keybind-pill" />
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label text="炮台自动瞄准" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Label text="PS5 □" class="ps5-tag" />
+                                        <ui:Button name="BtnBind_ToggleAutoAim" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>

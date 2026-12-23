@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using BioBuzzSim.Field;
+using BioBuzzSim.Game;
 
 namespace BioBuzzSim.Robot
 {
@@ -242,36 +243,35 @@ namespace BioBuzzSim.Robot
         private void HandleMechanismInputs()
         {
             Gamepad gp = GetActiveGamepad();
-            Keyboard kb = Keyboard.current;
 
-            // Toggle Auto-Aim (PS5 Square / Keyboard T)
-            if ((gp != null && gp.buttonWest.wasPressedThisFrame) || (kb != null && kb.tKey.wasPressedThisFrame))
+            // Toggle Auto-Aim (PS5 Square / custom keybind)
+            if ((gp != null && gp.buttonWest.wasPressedThisFrame) ||
+                BioBuzzKeybinds.WasPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleAutoAim))
             {
                 autoAimEnabled = !autoAimEnabled;
             }
 
-            // Toggle Flower Scoop full down/up (PS5 Circle / Keyboard U)
-            if ((gp != null && gp.buttonEast.wasPressedThisFrame) || (kb != null && kb.uKey.wasPressedThisFrame))
+            // Toggle Flower Scoop full down/up (PS5 Circle / custom keybind)
+            if ((gp != null && gp.buttonEast.wasPressedThisFrame) ||
+                BioBuzzKeybinds.WasPressedThisFrame(BioBuzzKeybinds.ActionId.Scoop))
             {
                 scoopDeployed = !scoopDeployed;
             }
 
-            // Fire / Shoot Pollen ONLY out of 360 Turret (PS5 R2 / Keyboard Enter or K)
+            // Fire / Shoot Pollen ONLY out of 360 Turret (PS5 R2 / custom keybind)
             bool fireHeld = (gp != null && gp.rightTrigger.ReadValue() > 0.35f) ||
-                            (kb != null && (kb.enterKey.isPressed || kb.kKey.isPressed));
+                            BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.Fire);
 
-            // Intake: hold PS5 L2 / Keyboard Space, tap I to toggle, OR hold Fire (R2 / Enter / K)
-            // so shooting also drives the intake/transfer rollers forward to feed remaining balls up!
-            if (kb != null && kb.iKey.wasPressedThisFrame)
-            {
-                intakeToggleOn = !intakeToggleOn;
-            }
-            bool holdIntake = (gp != null && gp.leftTrigger.ReadValue() > 0.25f) || (kb != null && kb.spaceKey.isPressed);
+            // Intake: hold PS5 L2 / custom keybind, OR hold Fire (R2) so shooting feeds remaining balls up
+            bool holdIntake = (gp != null && gp.leftTrigger.ReadValue() > 0.25f) ||
+                              BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.Intake);
             IsIntakeActive = holdIntake || intakeToggleOn || fireHeld;
 
-            // Outtake / Reverse rollers (PS5 L1 / Keyboard O)
-            bool outtakeHeld = (gp != null && gp.leftShoulder.isPressed) || (kb != null && kb.oKey.isPressed);
-            bool outtakeTapped = (gp != null && gp.leftShoulder.wasPressedThisFrame) || (kb != null && kb.oKey.wasPressedThisFrame);
+            // Outtake / Reverse rollers (PS5 L1 / custom keybind)
+            bool outtakeHeld = (gp != null && gp.leftShoulder.isPressed) ||
+                               BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.Outtake);
+            bool outtakeTapped = (gp != null && gp.leftShoulder.wasPressedThisFrame) ||
+                                 BioBuzzKeybinds.WasPressedThisFrame(BioBuzzKeybinds.ActionId.Outtake);
             IsOuttakeActive = outtakeHeld;
 
             if ((outtakeTapped || outtakeHeld) && pollenHopper.Count > 0 && Time.time >= nextOuttakeTime)
@@ -280,7 +280,7 @@ namespace BioBuzzSim.Robot
                 nextOuttakeTime = Time.time + outtakeCooldown;
             }
 
-            // Manual turret rotation when Auto-Aim is off (D-Pad Left/Right or J/L)
+            // Manual turret rotation when Auto-Aim is off (PS5 D-Pad Left/Right)
             if (!autoAimEnabled)
             {
                 float manualInput = 0f;
@@ -288,11 +288,6 @@ namespace BioBuzzSim.Robot
                 {
                     if (gp.dpad.right.isPressed) manualInput += 1f;
                     if (gp.dpad.left.isPressed) manualInput -= 1f;
-                }
-                if (kb != null)
-                {
-                    if (kb.lKey.isPressed) manualInput += 1f;
-                    if (kb.jKey.isPressed) manualInput -= 1f;
                 }
                 manualTurretYawDeg = Mathf.Repeat(manualTurretYawDeg + manualInput * 180f * Time.deltaTime, 360f);
             }
@@ -825,18 +820,21 @@ namespace BioBuzzSim.Robot
 
             // Anti-clipping & anti-hugging protection against static field structures
             // (Hive A-Frame legs/footbars, Perimeter Walls, Trays):
-            // 1. If the robot drove into a rigid obstacle while deployed and the current scoop pose
-            //    intersects a structural bar, smoothly lift the scoop upward until clear!
-            if (scoopAngleDeg > 1f && IsScoopPoseBlockedBySolidStructure(scoopAngleDeg))
+            // 1. If the robot drove into a rigid obstacle (e.g. Hive FrameFootBar/Leg) while deployed,
+            //    smoothly lift the scoop upward until clear — UNLESS an overhead Flower green pipe
+            //    is directly above the blade (in which case stay safely below the pipes until backing out!).
+            if (scoopAngleDeg > 1f && IsScoopPoseBlockedBySolidStructure(scoopAngleDeg) && !IsScoopBlockedByFlowerCage(scoopAngleDeg - 3f))
             {
-                float clearDeg = 0f;
+                float clearDeg = scoopAngleDeg;
                 for (float cand = scoopAngleDeg - 3f; cand >= 0f; cand -= 3f)
                 {
+                    if (IsScoopBlockedByFlowerCage(cand)) break;
                     if (!IsScoopPoseBlockedBySolidStructure(cand))
                     {
                         clearDeg = cand;
                         break;
                     }
+                    clearDeg = cand;
                 }
                 scoopAngleDeg = Mathf.MoveTowards(scoopAngleDeg, clearDeg, 780f * Time.deltaTime);
             }
@@ -866,12 +864,78 @@ namespace BioBuzzSim.Robot
             }
             else
             {
-                // Retracting upward toward 0 deg (always safe / releases any tight contact)
-                scoopAngleDeg = Mathf.MoveTowards(scoopAngleDeg, desiredDeg, scoopMoveSpeedDeg * Time.deltaTime);
+                // 3. When retracting UPWARD toward 0 deg, ALSO sweep in small 3-deg sub-steps and check
+                //    against overhead tubes (FlowerPipe_* / CageGuide_*) so folding the scoop while inside
+                //    a Flower physically stops beneath the green pipes instead of teleporting into them!
+                float targetStep = Mathf.MoveTowards(scoopAngleDeg, desiredDeg, scoopMoveSpeedDeg * Time.deltaTime);
+                float safeDeg = scoopAngleDeg;
+                const float subStepDeg = 3f;
+                float probe = scoopAngleDeg - subStepDeg;
+                while (probe > targetStep)
+                {
+                    if (IsScoopRetractBlockedByOverhead(probe))
+                    {
+                        targetStep = safeDeg;
+                        break;
+                    }
+                    safeDeg = probe;
+                    probe -= subStepDeg;
+                }
+                if (targetStep < safeDeg && IsScoopRetractBlockedByOverhead(targetStep))
+                {
+                    targetStep = safeDeg;
+                }
+                scoopAngleDeg = targetStep;
             }
 
             flowerScoopTransform.localRotation = Quaternion.Euler(scoopAngleDeg, 0f, 0f);
             UpdateScoopFourBarLinkage(scoopAngleDeg);
+        }
+
+        private bool IsScoopBlockedByFlowerCage(float candidateDeg)
+        {
+            if (candidateDeg < 0f || flowerScoopTransform == null || flowerScoopTransform.parent == null) return false;
+            Transform visualRoot = flowerScoopTransform.parent;
+            Vector3 pivotWorld = visualRoot.TransformPoint(flowerScoopTransform.localPosition);
+            Quaternion scoopWorldRot = visualRoot.rotation * Quaternion.Euler(candidateDeg, 0f, 0f);
+            Quaternion bladeRot = scoopWorldRot * Quaternion.Euler(12.4f, 0f, 0f);
+            Vector3 bladeCenter = pivotWorld + scoopWorldRot * new Vector3(0f, 0.1135f, 0.056f);
+
+            int count = Physics.OverlapBoxNonAlloc(bladeCenter, new Vector3(0.095f, 0.042f, 0.032f), scoopOverlapBuffer, bladeRot, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Collider c = scoopOverlapBuffer[i];
+                if (c != null && (c.gameObject.name.StartsWith("FlowerPipe_") || c.gameObject.name.StartsWith("CageGuide_")))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private bool IsScoopRetractBlockedByOverhead(float candidateDeg)
+        {
+            if (flowerScoopTransform == null || flowerScoopTransform.parent == null) return false;
+
+            Transform visualRoot = flowerScoopTransform.parent;
+            Vector3 pivotWorld = visualRoot.TransformPoint(flowerScoopTransform.localPosition);
+            Quaternion scoopWorldRot = visualRoot.rotation * Quaternion.Euler(candidateDeg, 0f, 0f);
+
+            // Sweep blade + guides + upper arm envelope against overhead Flower pipes & frame tubes
+            Quaternion bladeRot = scoopWorldRot * Quaternion.Euler(12.4f, 0f, 0f);
+            Vector3 bladeCenter = pivotWorld + scoopWorldRot * new Vector3(0f, 0.1135f, 0.056f);
+            if (HasSolidObstacleOverlap(bladeCenter, new Vector3(0.095f, 0.038f, 0.028f), bladeRot))
+            {
+                return true;
+            }
+
+            Vector3 armCenter = pivotWorld + scoopWorldRot * new Vector3(0f, 0.068f, 0.044f);
+            if (HasSolidObstacleOverlap(armCenter, new Vector3(0.110f, 0.044f, 0.028f), scoopWorldRot))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         private static bool IsFlowerBackObstacle(string objName)

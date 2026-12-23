@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using BioBuzzSim.Game;
 
 namespace BioBuzzSim.Robot
 {
@@ -165,17 +166,15 @@ namespace BioBuzzSim.Robot
         private void HandleModeToggles()
         {
             Gamepad gp = Gamepad.current;
-            Keyboard kb = Keyboard.current;
 
             bool toggleFieldCentric = (gp != null && gp.buttonNorth.wasPressedThisFrame) ||
-                                      (kb != null && kb.fKey.wasPressedThisFrame);
+                                      BioBuzzKeybinds.WasPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleDriveMode);
             if (toggleFieldCentric)
             {
                 fieldCentric = !fieldCentric;
             }
 
-            bool zeroImu = (gp != null && gp.startButton.wasPressedThisFrame) ||
-                           (kb != null && kb.gKey.wasPressedThisFrame);
+            bool zeroImu = (gp != null && gp.startButton.wasPressedThisFrame);
             if (zeroImu)
             {
                 driverHeadingOffsetDeg = transform.eulerAngles.y;
@@ -224,31 +223,28 @@ namespace BioBuzzSim.Robot
                 }
             }
 
-            Keyboard kb = Keyboard.current;
-            if (kb != null)
+            // Optional user-configured keyboard bindings (all default to empty / Key.None)
+            Vector2 km = Vector2.zero;
+            if (BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.MoveForward)) km.y += 1f;
+            if (BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.MoveBackward)) km.y -= 1f;
+            if (BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.MoveRight)) km.x += 1f;
+            if (BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.MoveLeft)) km.x -= 1f;
+            if (km.sqrMagnitude > 0.01f)
             {
-                Vector2 km = Vector2.zero;
-                if (kb.wKey.isPressed) km.y += 1f;
-                if (kb.sKey.isPressed) km.y -= 1f;
-                if (kb.dKey.isPressed) km.x += 1f;
-                if (kb.aKey.isPressed) km.x -= 1f;
-                if (km.sqrMagnitude > 0.01f)
-                {
-                    move = km.normalized;
-                }
+                move = km.normalized;
+            }
 
-                float kt = 0f;
-                if (kb.eKey.isPressed || kb.rightArrowKey.isPressed) kt += 1f;
-                if (kb.qKey.isPressed || kb.leftArrowKey.isPressed) kt -= 1f;
-                if (Mathf.Abs(kt) > 0.01f)
-                {
-                    turn = kt;
-                }
+            float kt = 0f;
+            if (BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.TurnRight)) kt += 1f;
+            if (BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.TurnLeft)) kt -= 1f;
+            if (Mathf.Abs(kt) > 0.01f)
+            {
+                turn = kt;
+            }
 
-                if (kb.leftShiftKey.isPressed)
-                {
-                    slow = true;
-                }
+            if (BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.SlowMode))
+            {
+                slow = true;
             }
         }
 

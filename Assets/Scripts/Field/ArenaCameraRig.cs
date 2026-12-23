@@ -139,6 +139,7 @@ namespace BioBuzzSim.Field
 
         private void HandleKeyboardShortcuts()
         {
+            if (BioBuzzSim.Game.BioBuzzKeybinds.IsListeningForRebind) return;
             Keyboard kb = Keyboard.current;
             if (kb == null)
             {
@@ -258,9 +259,11 @@ namespace BioBuzzSim.Field
                     ResolveFollowTarget();
                     if (followTarget != null)
                     {
-                        position = followTarget.position - followTarget.forward * 1.45f + Vector3.up * 0.92f;
-                        rotation = Quaternion.LookRotation((followTarget.position + Vector3.up * 0.28f) - position, Vector3.up);
-                        fov = 52f;
+                        // Fixed-heading third-person follow aligned with Red Driver Station (+X):
+                        // Tracks robot position smoothly WITHOUT rotating when the chassis spins!
+                        position = followTarget.position + new Vector3(-1.55f, 1.18f, 0f);
+                        rotation = Quaternion.LookRotation((followTarget.position + new Vector3(0.18f, 0.24f, 0f)) - position, Vector3.up);
+                        fov = 54f;
                     }
                     else
                     {
