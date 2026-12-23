@@ -90,9 +90,9 @@
                                 <ui:Label text="按住同步推动滚轮补球，自动解算弹道投向红方高位 Cell" class="tip-tile-body" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tip-tile tip-tile-gap">
-                                <ui:Label text="PS5  ○ 花铲" class="tip-tile-key" />
+                                <ui:Label text="PS5  十字键 ↓/↑" class="tip-tile-key" />
                                 <ui:Label text="顺墙铲出花粉" class="tip-tile-head" />
-                                <ui:Label text="放下花铲贴近 Flower 底部斜坡，配合 L2 吸球；退出花筒后自动收起" class="tip-tile-body" />
+                                <ui:Label text="十字键 ↓ 放下花铲贴近 Flower 斜坡配合 L2 吸球；十字键 ↑ 收起花铲（出筒后自动收平）" class="tip-tile-body" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tip-tile">
                                 <ui:Label text="真实力臂翻转" class="tip-tile-key" />
@@ -478,7 +478,7 @@
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
                                     <ui:Label text="放下 / 收起花铲" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 ○" class="ps5-tag" />
+                                        <ui:Label text="PS5 十字键 ↓/↑" class="ps5-tag" />
                                         <ui:Button name="BtnBind_Scoop" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
@@ -499,14 +499,14 @@
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
                                     <ui:Label text="切换无头 / 车头系" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 △" class="ps5-tag" />
+                                        <ui:Label text="PS5 Create" class="ps5-tag" />
                                         <ui:Button name="BtnBind_ToggleDriveMode" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
                                     <ui:Label text="炮台自动瞄准" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 □" class="ps5-tag" />
+                                        <ui:Label text="PS5 ×" class="ps5-tag" />
                                         <ui:Button name="BtnBind_ToggleAutoAim" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>

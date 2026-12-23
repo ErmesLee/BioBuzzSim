@@ -263,41 +263,50 @@ namespace BioBuzzSim.Robot
         {
             Gamepad gp = GetActiveGamepad();
 
-            // Toggle Auto-Aim (PS5 Square / custom keybind)
-            if ((gp != null && gp.buttonWest.wasPressedThisFrame) ||
+            // Toggle Auto-Aim (matches VespaGoBildaTeleOp: gamepad1.a && !gamepad1.right_bumper -> PS5 Cross)
+            if ((gp != null && gp.buttonSouth.wasPressedThisFrame && !gp.rightShoulder.isPressed) ||
                 BioBuzzKeybinds.WasPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleAutoAim))
             {
                 autoAimEnabled = !autoAimEnabled;
             }
 
-            // Toggle Flower Scoop full down/up (PS5 Circle / custom keybind)
-            if ((gp != null && gp.buttonEast.wasPressedThisFrame) ||
-                BioBuzzKeybinds.WasPressedThisFrame(BioBuzzKeybinds.ActionId.Scoop))
+            // Flower Scoop Down / Up (matches VespaGoBildaTeleOp: D-Pad Down = flower.down(), D-Pad Up = flower.up())
+            if (gp != null)
+            {
+                if (gp.dpad.down.isPressed) scoopDeployed = true;
+                if (gp.dpad.up.isPressed) scoopDeployed = false;
+            }
+            if (BioBuzzKeybinds.WasPressedThisFrame(BioBuzzKeybinds.ActionId.Scoop))
             {
                 scoopDeployed = !scoopDeployed;
             }
 
-            // Fire / Shoot Pollen ONLY out of 360 Turret (PS5 R2 / custom keybind)
-            bool fireHeld = (gp != null && gp.rightTrigger.ReadValue() > 0.35f) ||
-                            BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.Fire);
-
-            // Intake: hold PS5 L2 / custom keybind, OR hold Fire (R2) so shooting feeds remaining balls up
-            bool holdIntake = (gp != null && gp.leftTrigger.ReadValue() > 0.25f) ||
-                              BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.Intake);
-            IsIntakeActive = holdIntake || intakeToggleOn || fireHeld;
-
-            // Outtake / Reverse rollers (PS5 L1 / custom keybind)
+            // Outtake / Spit reverse rollers (matches VespaGoBildaTeleOp: LB / PS5 L1 highest priority)
             bool outtakeHeld = (gp != null && gp.leftShoulder.isPressed) ||
                                BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.Outtake);
             bool outtakeTapped = (gp != null && gp.leftShoulder.wasPressedThisFrame) ||
                                  BioBuzzKeybinds.WasPressedThisFrame(BioBuzzKeybinds.ActionId.Outtake);
             IsOuttakeActive = outtakeHeld;
 
-            if ((outtakeTapped || outtakeHeld) && pollenHopper.Count > 0 && Time.time >= nextOuttakeTime)
+            if (outtakeHeld || outtakeTapped)
             {
-                EjectPollenFront();
-                nextOuttakeTime = Time.time + outtakeCooldown;
+                IsIntakeActive = false;
+                if (pollenHopper.Count > 0 && Time.time >= nextOuttakeTime)
+                {
+                    EjectPollenFront();
+                    nextOuttakeTime = Time.time + outtakeCooldown;
+                }
+                return;
             }
+
+            // Fire / Shoot Pollen ONLY out of 360 Turret (matches VespaGoBildaTeleOp: RT > 0.10 -> PS5 R2)
+            bool fireHeld = (gp != null && gp.rightTrigger.ReadValue() > 0.10f) ||
+                            BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.Fire);
+
+            // Intake: hold PS5 L2 (LT > 0.10) / custom keybind, OR hold Fire (R2) so shooting feeds remaining balls up
+            bool holdIntake = (gp != null && gp.leftTrigger.ReadValue() > 0.10f) ||
+                              BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.Intake);
+            IsIntakeActive = holdIntake || intakeToggleOn || fireHeld;
 
             // Manual turret rotation when Auto-Aim is off (PS5 D-Pad Left/Right)
             if (!autoAimEnabled)

@@ -181,17 +181,18 @@ namespace BioBuzzSim.Robot
 
         private void HandleModeToggles()
         {
-            Gamepad gp = Gamepad.current;
+            Gamepad gp = Gamepad.current ?? (Gamepad.all.Count > 0 ? Gamepad.all[0] : null);
 
-            bool toggleFieldCentric = (gp != null && gp.buttonNorth.wasPressedThisFrame) ||
+            // Toggle Field / Robot Centric (matches VespaGoBildaTeleOp: gamepad1.back -> PS5 Create/Share)
+            bool toggleFieldCentric = (gp != null && gp.selectButton.wasPressedThisFrame) ||
                                       BioBuzzKeybinds.WasPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleDriveMode);
             if (toggleFieldCentric)
             {
                 fieldCentric = !fieldCentric;
             }
 
-            // Create/Share button zeroes driver field-centric heading (Options strictly toggles Pause UI)
-            bool zeroImu = (gp != null && gp.selectButton.wasPressedThisFrame);
+            // L3 resets driver forward heading (matches VespaGoBildaTeleOp L3 pose/heading reset; Options strictly pauses)
+            bool zeroImu = (gp != null && gp.leftStickButton.wasPressedThisFrame && !gp.rightStickButton.isPressed);
             if (zeroImu)
             {
                 driverHeadingOffsetDeg = transform.eulerAngles.y;
