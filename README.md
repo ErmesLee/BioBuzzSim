@@ -3,11 +3,11 @@
 [![Version](https://img.shields.io/badge/version-v0.3%20Beta-f59e0b?style=flat-square)](CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%2064--bit-2563eb?style=flat-square)](#getting-started--从源码运行)
+[![Platform](https://img.shields.io/badge/platform-Windows%2064--bit-2563eb?style=flat-square)](#从源码运行--getting-started)
 
 **FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** 3D 赛场驾驶模拟器，专为 **PS5 DualSense** 手柄驾驶熟练度训练与真实物理机制仿真打造，内置开源参赛机型 **Team 19705 WXYZ · VESPA (Gen-1)**。
 
-An open-source 3D driver-practice simulator for the **2026–2027 FIRST Tech Challenge (FTC) BIOBUZZ™** season, built in **Unity 6.7 LTS (URP)** for realistic **PS5 DualSense** TeleOp practice with **Team 19705 WXYZ's VESPA (Gen-1)** robot.
+A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST Tech Challenge (FTC) BIOBUZZ™** season, built in **Unity 6.7 LTS (URP)** for realistic **PS5 DualSense** TeleOp practice with **Team 19705 WXYZ's VESPA (Gen-1)** robot.
 
 > [!NOTE]
 > 当前项目处于 **Beta 迭代开发阶段（`v0.3 Beta`）**，仅开放完整 Unity 源码仓库。面向所有队伍的预编译独立版安装包计划于 **`v1.0` 正式版** 起在 GitHub Releases 公开发布。  
@@ -37,7 +37,7 @@ An open-source 3D driver-practice simulator for the **2026–2027 FIRST Tech Cha
 - **360° 自动瞄准与风阻解析补偿**：炮台自动瞄准 34° 倾斜五边形开口喉部，并针对镂空 Pollen 线性空气阻力（`linearDamping = 0.25`）接入闭式解析速度补偿，支持近/斜/远各射道精准入仓。
 
 ### 3. 局域网 1v1 红蓝对抗、G407 判负与赛场音效 · LAN 1v1 PK, Rules & Audio
-- **免服务器局域网 1v1 红蓝 PK**：新增 60 Hz 主从权威 UDP 联机引擎（自动发现同 Wi-Fi / 热点房间 + 手动 IP / `127.0.0.1` 直连），红方房主与蓝方客机实时同步双车、双 Hive 与全部 56 颗球；支持 **2:00 红蓝对抗 PK** 与 **局域网自由联机**。
+- **免服务器局域网 1v1 红蓝 PK（类 MC 自动搜房）**：新增 60 Hz 主从权威 UDP 联机引擎（IPv4 Multicast + 多网卡子网广播 + 主动搜房自动列出同网房间，保留手动 IP / `127.0.0.1` 直连兜底），红方房主与蓝方客机实时同步双车（蓝方车保留原版红铝车身、仅换装两侧蓝底白字 `19705` 队号牌）、双 Hive 与全部 56 颗球；支持 **2:00 红蓝对抗 PK** 与 **局域网自由联机**。
 - **官方规则 G407 双向判罚与红牌判负**：双方独立计时监控超过 4 颗球超持，超时未吐出将判 **Major Foul（直接给对方 +20 分）**、每 3 秒追罚与黄/红牌；在 2:00 红蓝 PK 中，**两黄变红触发红牌将立即 DQ 判负，对方直接获胜**！
 - **单人练习模式**：保留 **自由练习（Free Practice）** 与官方 **2:00 手动计时挑战（Timed Challenge）**（1:00 解锁 Nectar、0:30 Endgame 提示、本地 Top 5 排行榜与终局加分统计）。
 - **MoSim 风格界面与全手柄导航**：全屏实景主菜单、FIRST 转播底栏、MoSim 风格联机大厅、单人暂停真正冻结物理时间轴（`Time.timeScale = 0`）；支持 PS5 手柄全界面导航与 PS5 / 键盘全动作自定义改键（键盘默认全空）。
@@ -105,7 +105,7 @@ BioBuzzSim/
 │   └── UI/                    # MoSim 风格 UI Toolkit 界面、样式与控制器 (BioBuzzHUD.uxml/.uss/Controller.cs)
 ├── docs/images/               # README 实机预览截图
 ├── CHANGELOG.md               # 版本更新日志 (v0.1 ~ v0.3 Beta)
-└── LICENSE                    # MIT 开源协议
+└── LICENSE                    # CC BY-NC-SA 4.0 非商业开放源码协议
 ```
 
 ---
@@ -113,7 +113,7 @@ BioBuzzSim/
 ## 致谢与声明 · Credits & Disclaimer
 
 - **作者 / Author**: **LGXXXXXX**（FTC **Team 19705 WXYZ** 队员 · Member of FTC **Team 19705 WXYZ**）
-- **AI 协作开发 / AI Co-Development**: **Gemini 4 Neon**（协助完成 1:1 赛场建模、纯物理力臂与底盘标定、MoSim 风格界面、程序化音效与自动化实机测试）
+- **AI 协作开发 / AI Co-Development**: **Gemini 4 Neon**（协助完成 1:1 赛场建模、纯物理力臂与底盘标定、局域网 1v1 联机引擎、MoSim 风格界面、音效系统与自动化实机测试）
 - **机器人模型与控制参考 / Robot CAD & TeleOp Reference**: **Team 19705 WXYZ**（开源 *VESPA Gen-1* 机械结构与控制逻辑参考）
 - **界面风格参考 / UI Inspiration**: **MoSimulator (MoSim)** 与 *FIRST* Live Broadcast 转播界面
 - **免责声明 / Disclaimer**: 本项目为社区非官方 FTC 练习模拟器，与 *FIRST®* 或 *FIRST®* Tech Challenge 官方无隶属或背书关系；赛季规则与赛场尺寸参考公开的 FTC 2026–2027 BIOBUZZ 赛季文档。
@@ -121,7 +121,7 @@ BioBuzzSim/
 
 ---
 
-## 开源协议 · License
+## 许可协议 · License
 
 Copyright (c) 2026 **LGXXXXXX** (FTC Team 19705 WXYZ).
 
