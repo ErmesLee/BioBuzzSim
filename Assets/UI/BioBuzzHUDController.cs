@@ -63,7 +63,6 @@ namespace BioBuzzSim.UI
         // Main menu elements
         private VisualElement mainRootMenu;
         private VisualElement mainPlaySubmenu;
-        private Button btnTopLanguage;
         private VisualElement gamepadStatusPill;
         private Label gamepadStatusText;
         private Button btnTopScores;
@@ -167,6 +166,10 @@ namespace BioBuzzSim.UI
         private Slider sliderVolume;
         private Label valVolume;
         private Button btnSetLanguage;
+        private VisualElement langDropdownBackdrop;
+        private VisualElement langDropdownMenu;
+        private readonly List<Button> langOptionButtons = new List<Button>(BioBuzzLocalization.LanguageCount);
+        private bool langDropdownOpen;
         private Button btnSettingsReset;
         private enum RebindDevice
         {
@@ -394,6 +397,7 @@ namespace BioBuzzSim.UI
         public void OpenSettings(int tabIndex = 0)
         {
             matchManager?.PlayUiClick();
+            SetLanguageDropdownOpen(false, playSound: false);
             activeOverlay = OverlayMode.Settings;
             activeSettingsTab = (SettingsTab)Mathf.Clamp(tabIndex, 0, 3);
             if (activeSettingsTab == SettingsTab.Changelog && changelogScroll != null)
@@ -435,6 +439,7 @@ namespace BioBuzzSim.UI
         public void CloseOverlays()
         {
             CancelKeybindListening();
+            SetLanguageDropdownOpen(false, playSound: false);
             if (activeOverlay != OverlayMode.None)
             {
                 bool wasLanLobby = activeOverlay == OverlayMode.LanLobby;
@@ -464,7 +469,6 @@ namespace BioBuzzSim.UI
 
             mainRootMenu = root.Q<VisualElement>("MainRootMenu");
             mainPlaySubmenu = root.Q<VisualElement>("MainPlaySubmenu");
-            btnTopLanguage = root.Q<Button>("BtnTopLanguage");
             gamepadStatusPill = root.Q<VisualElement>("GamepadStatusPill");
             gamepadStatusText = root.Q<Label>("GamepadStatusText");
             btnTopScores = root.Q<Button>("BtnTopScores");
@@ -572,6 +576,9 @@ namespace BioBuzzSim.UI
             sliderVolume = root.Q<Slider>("SliderVolume");
             valVolume = root.Q<Label>("ValVolume");
             btnSetLanguage = root.Q<Button>("BtnSetLanguage");
+            langDropdownBackdrop = root.Q<VisualElement>("LangDropdownBackdrop");
+            langDropdownMenu = root.Q<VisualElement>("LangDropdownMenu");
+            langDropdownOpen = false;
             btnSettingsReset = root.Q<Button>("BtnSettingsReset");
             keybindListenHint = root.Q<Label>("KeybindListenHint");
             settingsGamepadHint = root.Q<Label>("SettingsGamepadHint");
@@ -633,7 +640,6 @@ namespace BioBuzzSim.UI
             if (btnMainSettings != null) btnMainSettings.clicked += () => OpenSettings(0);
             if (btnMainCredits != null) btnMainCredits.clicked += OpenCredits;
             if (btnMainQuit != null) btnMainQuit.clicked += () => matchManager?.QuitApplication();
-            if (btnTopLanguage != null) btnTopLanguage.clicked += () => CycleLanguage(1);
             if (btnTopScores != null) btnTopScores.clicked += OpenScores;
             if (btnTopSettings != null) btnTopSettings.clicked += () => OpenSettings(0);
 
@@ -752,15 +758,26 @@ namespace BioBuzzSim.UI
 
             // Settings Overlay
             if (btnSettingsBack != null) btnSettingsBack.clicked += CloseOverlays;
-            if (tabControls != null) tabControls.clicked += () => { CancelKeybindListening(); activeSettingsTab = SettingsTab.Controls; RefreshAllUI(); };
-            if (tabKeybinds != null) tabKeybinds.clicked += () => { CancelKeybindListening(); activeSettingsTab = SettingsTab.Keybinds; RefreshAllUI(); };
-            if (tabDisplay != null) tabDisplay.clicked += () => { CancelKeybindListening(); activeSettingsTab = SettingsTab.Display; RefreshAllUI(); };
-            if (tabChangelog != null) tabChangelog.clicked += () => { CancelKeybindListening(); activeSettingsTab = SettingsTab.Changelog; if (changelogScroll != null) changelogScroll.scrollOffset = Vector2.zero; RefreshAllUI(); };
+            if (tabControls != null) tabControls.clicked += () => { CancelKeybindListening(); SetLanguageDropdownOpen(false, playSound: false); activeSettingsTab = SettingsTab.Controls; RefreshAllUI(); };
+            if (tabKeybinds != null) tabKeybinds.clicked += () => { CancelKeybindListening(); SetLanguageDropdownOpen(false, playSound: false); activeSettingsTab = SettingsTab.Keybinds; RefreshAllUI(); };
+            if (tabDisplay != null) tabDisplay.clicked += () => { CancelKeybindListening(); SetLanguageDropdownOpen(false, playSound: false); activeSettingsTab = SettingsTab.Display; RefreshAllUI(); };
+            if (tabChangelog != null) tabChangelog.clicked += () => { CancelKeybindListening(); SetLanguageDropdownOpen(false, playSound: false); activeSettingsTab = SettingsTab.Changelog; if (changelogScroll != null) changelogScroll.scrollOffset = Vector2.zero; RefreshAllUI(); };
             if (btnSetDriveMode != null) btnSetDriveMode.clicked += ToggleDriveMode;
             if (btnSetAutoAim != null) btnSetAutoAim.clicked += ToggleAutoAim;
             if (btnSetDefaultCam != null) btnSetDefaultCam.clicked += CyclePreferredCamera;
             if (btnSetShowFps != null) btnSetShowFps.clicked += ToggleShowFps;
-            if (btnSetLanguage != null) btnSetLanguage.clicked += () => CycleLanguage(1);
+            if (btnSetLanguage != null) btnSetLanguage.clicked += () => SetLanguageDropdownOpen(!langDropdownOpen, playSound: true);
+            if (langDropdownBackdrop != null)
+            {
+                langDropdownBackdrop.RegisterCallback<PointerDownEvent>(evt =>
+                {
+                    if (evt.target == langDropdownBackdrop)
+                    {
+                        SetLanguageDropdownOpen(false, playSound: true);
+                        evt.StopPropagation();
+                    }
+                });
+            }
             if (btnSettingsReset != null) btnSettingsReset.clicked += TriggerSettingsReset;
 
             foreach (var kv in rebindButtons)
@@ -987,10 +1004,102 @@ namespace BioBuzzSim.UI
             if (fpsLabel != null) SetVisible(fpsLabel, matchManager.ShowFps);
         }
 
-        private void CycleLanguage(int delta)
+        private void SetLanguageDropdownOpen(bool open, bool playSound)
+        {
+            if (langDropdownBackdrop == null || langDropdownMenu == null)
+            {
+                langDropdownOpen = false;
+                return;
+            }
+
+            bool changed = langDropdownOpen != open;
+            langDropdownOpen = open;
+            SetVisible(langDropdownBackdrop, open);
+
+            if (playSound && changed)
+            {
+                if (open) matchManager?.PlayUiClick();
+                else matchManager?.PlayUiBack();
+            }
+
+            if (open)
+            {
+                PopulateLanguageDropdownOptions();
+                PositionLanguageDropdownMenu();
+            }
+
+            if (btnSetLanguage != null)
+            {
+                btnSetLanguage.text = FormatLanguageButtonText();
+            }
+
+            RebuildNavigationForCurrentContext(forceReset: changed);
+        }
+
+        private string FormatLanguageButtonText()
+        {
+            string arrow = langDropdownOpen ? "▴" : "▾";
+            return $"{BioBuzzLocalization.CurrentLanguageNativeName}  {arrow}";
+        }
+
+        private void PopulateLanguageDropdownOptions()
+        {
+            if (langDropdownMenu == null) return;
+            langDropdownMenu.Clear();
+            langOptionButtons.Clear();
+
+            BioBuzzLocalization.Language current = BioBuzzLocalization.CurrentLanguage;
+            for (int i = 0; i < BioBuzzLocalization.LanguageCount; i++)
+            {
+                var lang = (BioBuzzLocalization.Language)i;
+                bool isSelected = lang == current;
+                string label = isSelected
+                    ? $"✓  {BioBuzzLocalization.GetLanguageNativeName(lang)}"
+                    : $"    {BioBuzzLocalization.GetLanguageNativeName(lang)}";
+
+                var optBtn = new Button(() => SelectLanguageFromDropdown(lang))
+                {
+                    name = $"BtnLangOpt_{lang}",
+                    text = label
+                };
+                optBtn.AddToClassList("lang-dropdown-option");
+                if (isSelected) optBtn.AddToClassList("lang-dropdown-option--selected");
+                BindSingleHoverNavSync(optBtn);
+
+                langDropdownMenu.Add(optBtn);
+                langOptionButtons.Add(optBtn);
+            }
+        }
+
+        private void PositionLanguageDropdownMenu()
+        {
+            if (btnSetLanguage == null || langDropdownBackdrop == null || langDropdownMenu == null) return;
+
+            Rect btnWorld = btnSetLanguage.worldBound;
+            if (btnWorld.width < 10f || btnWorld.height < 10f) return;
+
+            Vector2 topLeftLocal = langDropdownBackdrop.WorldToLocal(new Vector2(btnWorld.xMin, btnWorld.yMax + 6f));
+            float menuWidth = Mathf.Max(196f, btnWorld.width);
+            float estHeight = BioBuzzLocalization.LanguageCount * 36f + 16f;
+            float backdropHeight = langDropdownBackdrop.layout.height;
+
+            float topY = topLeftLocal.y;
+            if (backdropHeight > 0f && topY + estHeight > backdropHeight - 16f)
+            {
+                Vector2 aboveLocal = langDropdownBackdrop.WorldToLocal(new Vector2(btnWorld.xMin, btnWorld.yMin - estHeight - 6f));
+                topY = Mathf.Max(12f, aboveLocal.y);
+            }
+
+            langDropdownMenu.style.left = topLeftLocal.x;
+            langDropdownMenu.style.top = topY;
+            langDropdownMenu.style.width = menuWidth;
+        }
+
+        private void SelectLanguageFromDropdown(BioBuzzLocalization.Language lang)
         {
             matchManager?.PlayUiClick();
-            BioBuzzLocalization.CycleLanguage(delta);
+            SetLanguageDropdownOpen(false, playSound: false);
+            BioBuzzLocalization.SetLanguage(lang);
         }
 
         private void ApplyStaticLocalization()
@@ -1007,11 +1116,6 @@ namespace BioBuzzSim.UI
             });
 
             // Named interactive buttons, tabs, tooltips, and dedicated labels
-            if (btnTopLanguage != null)
-            {
-                btnTopLanguage.text = BioBuzzLocalization.T("lang_pill");
-                btnTopLanguage.tooltip = BioBuzzLocalization.T("lang_tooltip");
-            }
             if (btnTopScores != null) btnTopScores.tooltip = BioBuzzLocalization.T("tooltip_scores");
             if (btnTopSettings != null) btnTopSettings.tooltip = BioBuzzLocalization.T("tooltip_settings");
 
@@ -1124,6 +1228,12 @@ namespace BioBuzzSim.UI
             if (listeningAction.HasValue)
             {
                 CancelKeybindListening();
+                return;
+            }
+
+            if (langDropdownOpen)
+            {
+                SetLanguageDropdownOpen(false, playSound: true);
                 return;
             }
 
@@ -1308,6 +1418,7 @@ namespace BioBuzzSim.UI
             if (activeOverlay != OverlayMode.Settings) return;
             CancelKeybindListening();
             matchManager?.PlayUiClick();
+            SetLanguageDropdownOpen(false, playSound: false);
             int next = ((int)activeSettingsTab + delta + 4) % 4;
             activeSettingsTab = (SettingsTab)next;
             if (activeSettingsTab == SettingsTab.Changelog && changelogScroll != null)
@@ -1484,7 +1595,7 @@ namespace BioBuzzSim.UI
             bool lanPaused = matchManager.IsLanMode && matchManager.IsLanPauseMenuOpen;
             int lanStateKey = lanManager != null ? (int)lanManager.CurrentState : 0;
             int lanRoomCount = lanManager != null ? lanManager.DiscoveredRooms.Count : 0;
-            int contextKey = ((int)activeOverlay << 18) | ((int)activeSettingsTab << 14) | ((int)phase << 9) | (lanRoomCount << 6) | (lanStateKey << 2) | (lanPaused ? 2 : 0) | (inPlaySubmenu ? 1 : 0);
+            int contextKey = ((int)activeOverlay << 19) | ((int)activeSettingsTab << 15) | ((int)phase << 10) | (lanRoomCount << 7) | (lanStateKey << 3) | (langDropdownOpen ? 4 : 0) | (lanPaused ? 2 : 0) | (inPlaySubmenu ? 1 : 0);
             bool contextChanged = forceReset || contextKey != lastNavContextKey;
             if (!contextChanged)
             {
@@ -1573,12 +1684,25 @@ namespace BioBuzzSim.UI
                 }
                 else if (activeSettingsTab == SettingsTab.Display)
                 {
-                    AddNav(btnSetDefaultCam, () => CyclePreferredCamera(1), col: 0, row: 0, onHorizontal: dx => CyclePreferredCamera(dx));
-                    AddSliderNav(sliderFov, step: 1f, col: 0, row: 1);
-                    AddNav(btnSetLanguage, () => CycleLanguage(1), col: 0, row: 2, onHorizontal: dx => CycleLanguage(dx));
-                    AddNav(btnSetShowFps, () => ToggleShowFps(), col: 1, row: 0);
-                    AddSliderNav(sliderVolume, step: 5f, col: 1, row: 1);
-                    AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 3, highlightRow: false);
+                    if (langDropdownOpen && langOptionButtons.Count > 0)
+                    {
+                        int curLangIdx = (int)BioBuzzLocalization.CurrentLanguage;
+                        for (int i = 0; i < langOptionButtons.Count; i++)
+                        {
+                            var lang = (BioBuzzLocalization.Language)i;
+                            AddNav(langOptionButtons[i], () => SelectLanguageFromDropdown(lang), col: 0, row: i, highlightRow: false);
+                        }
+                        defaultIdx = Mathf.Clamp(curLangIdx, 0, activeNavItems.Count - 1);
+                    }
+                    else
+                    {
+                        AddNav(btnSetDefaultCam, () => CyclePreferredCamera(1), col: 0, row: 0, onHorizontal: dx => CyclePreferredCamera(dx));
+                        AddSliderNav(sliderFov, step: 1f, col: 0, row: 1);
+                        AddNav(btnSetLanguage, () => SetLanguageDropdownOpen(true, playSound: true), col: 0, row: 2);
+                        AddNav(btnSetShowFps, () => ToggleShowFps(), col: 1, row: 0);
+                        AddSliderNav(sliderVolume, step: 5f, col: 1, row: 1);
+                        AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 3, highlightRow: false);
+                    }
                 }
                 else
                 {
@@ -2524,7 +2648,7 @@ namespace BioBuzzSim.UI
 
             if (btnSetLanguage != null)
             {
-                btnSetLanguage.text = BioBuzzLocalization.CurrentLanguageNativeName;
+                btnSetLanguage.text = FormatLanguageButtonText();
             }
 
             if (settingsGamepadHint != null)

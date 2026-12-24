@@ -9,7 +9,8 @@
 ## v0.3.1 Beta（2026-12-24 · 当前版本）
 
 ### 6 国语言即时切换（i18n）与韩文动态回退字体
-- **全界面 6 国语言实时热切换**：新增 `BioBuzzLocalization` 零依赖多语言词典，完整覆盖 **简体中文、English、繁體中文、Español、日本語、한국어** 6 种语言；首次启动自动匹配操作系统语言，支持在主菜单顶部语言按钮及「设置 → 画面音效 → 界面语言」中通过鼠标或 PS5 手柄一键热切换并持久化保存。
+- **全界面 6 国语言下拉菜单切换**：新增 `BioBuzzLocalization` 零依赖多语言词典，完整覆盖 **简体中文、English、繁體中文、Español、日本語、한국어** 6 种语言；首次启动自动匹配操作系统语言，可在「设置 → 画面音效 → 界面语言」MoSim 风格下拉栏中直接点选（支持鼠标与 PS5 手柄选择）并持久化保存。
+- **赛场 A 字架底面细节还原**：依据官方场地组装图 8.13 节说明（`Under Tile Strips` 实赛安装在地垫下方、垫面上不可见），移除原先露在地垫表面的两条 `UnderTileStrip` 横条，只保留两侧真实 `FrameFootBar`。
 - **韩文零缺字回退字体**：新增 Windows 原生 `MalgunDynamicOS.asset`（Malgun Gothic）挂入 `BioBuzzTextSettings.asset` 作为第二动态回退字体，确保全部 6 种语言（含中文简繁、西语重音、日语假名与韩文谚文）均无缺字豆腐块；所有静态 UXML、动态计分栏、G407 裁判提示、局域网大厅状态、键位表、结算页与历代更新日志均已全量本地化。
 - **队长署名与完整双语文档**：游戏内「关于作者与致谢 Credits」升级为 **FTC Team 19705 WXYZ 队长（Captain）** 与 **Gemini 4 Neon**；开源仓库同步完善完整中英双语 `README.md` / `README_EN.md` 与 `CHANGELOG.md` / `CHANGELOG_EN.md`。
 

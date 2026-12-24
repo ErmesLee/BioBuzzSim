@@ -16,7 +16,6 @@
                 </ui:VisualElement>
 
                 <ui:VisualElement class="main-top-icons">
-                    <ui:Button name="BtnTopLanguage" text="语言 · 简体中文" class="lang-top-btn" tooltip="Switch Language" />
                     <ui:VisualElement name="GamepadStatusPill" class="gamepad-pill">
                         <ui:VisualElement class="svg-icon icon-gamepad" />
                         <ui:Label name="GamepadStatusText" text="PS5 / 键盘模式" class="gamepad-pill-text" />
@@ -557,7 +556,7 @@
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row">
                                     <ui:Label name="Loc_set_language" text="界面语言" class="mosim-row-label" />
-                                    <ui:Button name="BtnSetLanguage" text="简体中文" class="mosim-dropdown-btn" />
+                                    <ui:Button name="BtnSetLanguage" text="简体中文  ▾" class="mosim-dropdown-btn" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
 
@@ -594,6 +593,11 @@
                         </ui:Button>
                     </ui:VisualElement>
                 </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- MoSim-Styled Language Dropdown Popup (anchored dynamically under BtnSetLanguage) -->
+            <ui:VisualElement name="LangDropdownBackdrop" class="lang-dropdown-backdrop hidden">
+                <ui:VisualElement name="LangDropdownMenu" class="lang-dropdown-menu" />
             </ui:VisualElement>
         </ui:VisualElement>
 
