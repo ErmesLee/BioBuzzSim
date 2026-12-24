@@ -2,7 +2,7 @@
 
 [![Version](https://img.shields.io/badge/version-v0.3%20Beta-f59e0b?style=flat-square)](CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
-[![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2064--bit-2563eb?style=flat-square)](#getting-started--从源码运行)
 
 **FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** 3D 赛场驾驶模拟器，专为 **PS5 DualSense** 手柄驾驶熟练度训练与真实物理机制仿真打造，内置开源参赛机型 **Team 19705 WXYZ · VESPA (Gen-1)**。
@@ -117,10 +117,15 @@ BioBuzzSim/
 - **机器人模型与控制参考 / Robot CAD & TeleOp Reference**: **Team 19705 WXYZ**（开源 *VESPA Gen-1* 机械结构与控制逻辑参考）
 - **界面风格参考 / UI Inspiration**: **MoSimulator (MoSim)** 与 *FIRST* Live Broadcast 转播界面
 - **免责声明 / Disclaimer**: 本项目为社区非官方 FTC 练习模拟器，与 *FIRST®* 或 *FIRST®* Tech Challenge 官方无隶属或背书关系；赛季规则与赛场尺寸参考公开的 FTC 2026–2027 BIOBUZZ 赛季文档。
-- **赛场音频版权声明 / Arena Audio Notice**: `Assets/Audio/FTC/` 目录下的官方赛场提示音（3-2-1 倒计时语音、TeleOp 三声铃、Endgame 汽笛及终场蜂鸣器，取材自官方合作赛区仓库 `FIRSTChesapeake/FTC-Match-Timer`）版权归 *FIRST®* 所有，仅用于 FTC 社区非商业训练练习，**不包含在下方 MIT 开源代码协议的授权范围内**。
+- **赛场音频版权声明 / Arena Audio Notice**: `Assets/Audio/FTC/` 目录下的官方赛场提示音（3-2-1 倒计时语音、TeleOp 三声铃、Endgame 汽笛及终场蜂鸣器，取材自官方合作赛区仓库 `FIRSTChesapeake/FTC-Match-Timer`）版权归 *FIRST®* 所有，仅用于 FTC 社区非商业训练练习，**不包含在下方本项目的授权协议范围内**。
 
 ---
 
 ## 开源协议 · License
 
-本项目源代码与自制资产采用 [MIT License](LICENSE) 开源（不含 `Assets/Audio/FTC/` 下归 *FIRST®* 所有的官方赛场原声音效），欢迎 FTC 社区队伍学习、二改与共建。
+Copyright (c) 2026 **LGXXXXXX** (FTC Team 19705 WXYZ).
+
+本项目源代码与自制资产采用 **[CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享 4.0 国际许可协议）](LICENSE)** 开放共享（不含 `Assets/Audio/FTC/` 下归 *FIRST®* 所有的官方赛场原声音效）：
+- **署名（BY）**：使用、转发或二次开发须保留原作者 **LGXXXXXX** 署名及本仓库链接。
+- **非商业性使用（NC）**：**严禁用于任何商业用途**（禁止售卖、收费打包分发、商业培训机构闭源收费捆绑等）。
+- **相同方式共享（SA）**：欢迎 FTC 社区队伍免费学习、练习与二改；若公开分发修改后的版本，必须采用相同的 **CC BY-NC-SA 4.0** 协议继续开放共享。
