@@ -155,9 +155,17 @@ namespace BioBuzzSim.Game
         {
             new ChangelogEntryData
             {
-                Version = "v0.3.1 Beta",
+                Version = "v0.3.2 Beta",
                 BadgeKey = "cl_badge_latest",
                 IsLatest = true,
+                DateAuthor = "2026-12-24 · LGXXXXXX",
+                BulletKeys = new[] { "cl_v032_1", "cl_v032_2", "cl_v032_3" }
+            },
+            new ChangelogEntryData
+            {
+                Version = "v0.3.1 Beta",
+                BadgeKey = "cl_badge_hist",
+                IsLatest = false,
                 DateAuthor = "2026-12-24 · LGXXXXXX",
                 BulletKeys = new[] { "cl_v031_1", "cl_v031_2", "cl_v031_3" }
             },
@@ -424,7 +432,7 @@ namespace BioBuzzSim.Game
             ["credits_author_role"] = new[] { "AUTHOR  ·  作者  ·  FTC TEAM 19705 WXYZ 队长", "AUTHOR  ·  CAPTAIN OF FTC TEAM 19705 WXYZ", "AUTHOR  ·  作者  ·  FTC TEAM 19705 WXYZ 隊長", "AUTOR  ·  CAPITÁN DE FTC TEAM 19705 WXYZ", "作者  ·  FTC TEAM 19705 WXYZ キャプテン", "제작자  ·  FTC TEAM 19705 WXYZ 주장 (CAPTAIN)" },
             ["credits_subtitle"] = new[] { "FTC BIOBUZZ 2026–2027 赛场驾驶模拟器  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D Driver Simulator  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 賽場駕駛模擬器  ·  Team 19705 WXYZ", "Simulador 3D FTC BIOBUZZ 2026–2027  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D ドライビングシミュレーター  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D 드라이버 시뮬레이터  ·  Team 19705 WXYZ" },
             ["credits_ver_lbl"] = new[] { "当前版本", "Version", "當前版本", "Versión", "バージョン", "현재 버전" },
-            ["credits_ver_val"] = new[] { "v0.3.1 Beta (Windows 64-bit · 局域网 1v1 PK · 6 国语言)", "v0.3.1 Beta (Windows 64-bit · LAN 1v1 PK · 6 Languages)", "v0.3.1 Beta (Windows 64-bit · 區網 1v1 PK · 6 國語言)", "v0.3.1 Beta (Windows 64-bit · LAN 1v1 PK · 6 idiomas)", "v0.3.1 Beta (Windows 64-bit · LAN 1v1 PK · 6言語対応)", "v0.3.1 Beta (Windows 64-bit · LAN 1v1 PK · 6개 언어)" },
+            ["credits_ver_val"] = new[] { "v0.3.2 Beta (Windows 64-bit · 局域网 1v1 PK · 6 国语言)", "v0.3.2 Beta (Windows 64-bit · LAN 1v1 PK · 6 Languages)", "v0.3.2 Beta (Windows 64-bit · 區網 1v1 PK · 6 國語言)", "v0.3.2 Beta (Windows 64-bit · LAN 1v1 PK · 6 idiomas)", "v0.3.2 Beta (Windows 64-bit · LAN 1v1 PK · 6言語対応)", "v0.3.2 Beta (Windows 64-bit · LAN 1v1 PK · 6개 언어)" },
             ["credits_ai_lbl"] = new[] { "AI 协作开发", "AI Co-Development", "AI 協作開發", "Codesarrollo IA", "AI 共同開発", "AI 공동 개발" },
             ["credits_cad_lbl"] = new[] { "参赛机型模型", "Robot CAD", "參賽機型模型", "CAD del robot", "ロボット CAD", "로봇 CAD" },
             ["credits_rules_lbl"] = new[] { "赛季规则参考", "Season Rules", "賽季規則參考", "Reglas de temporada", "シーズンルール参考", "시즌 규정 참고" },
@@ -496,7 +504,11 @@ namespace BioBuzzSim.Game
             ["cl_badge_hist"] = new[] { "历史版本", "ARCHIVE", "歷史版本", "ANTERIOR", "過去版", "이전 버전" },
             ["cl_badge_first"] = new[] { "首个测试版", "INITIAL BETA", "首個測試版", "PRIMERA BETA", "初回ベータ", "초기 베타" },
 
-            ["cl_v031_1"] = new[] { "• 6 国语言下拉菜单切换（i18n）：新增 BioBuzzLocalization 词典，在「设置 → 画面音效 → 界面语言」下拉栏直接点选 简体中文 / English / 繁體中文 / Español / 日本語 / 한국어（首次启动自动匹配系统语言并持久化保存），同步移除场地 A 字架地面非实场压条。", "• 6-Language Settings Dropdown (i18n): Added BioBuzzLocalization with a MoSim-styled dropdown in Settings → Display → Language for Simplified Chinese, English, Traditional Chinese, Spanish, Japanese, and Korean (OS auto-detect & persistent), and removed on-mat A-Frame under-tile strips.", "• 6 國語言下拉選單切換（i18n）：在「設定 → 畫面音效 → 介面語言」下拉欄直接點選 6 國語言即時切換（首次啟動自動匹配系統語言），同步移除場地 A 字架地面非實場壓條。", "• Menú desplegable de 6 idiomas en Ajustes → Pantalla e idioma (detección automática) y retirada de las tiras inferiores del marco central.", "• 設定→表示・言語のドロップダウンから6言語を即時選択（初回OS自動検出）、実場同様Aフレーム床面のアンダタイルバーを撤去。", "• 설정 → 화면 · 언어 드롭다운에서 6개 언어 즉시 선택(최초 OS 자동 감지) 및 실전 경기장과 동일하게 A-프레임 바닥 언더타일 바 제거." },
+            ["cl_v032_1"] = new[] { "• 设置页 MoSim 风格语言下拉栏：移除主菜单顶部点击切语言按钮，将「设置 → 画面音效 → 界面语言」升级为点击展开的 6 国语言下拉选择菜单（带 ✓ 选中标记，支持鼠标点选与 PS5 手柄上下选择）。", "• MoSim-Style Settings Language Dropdown: Removed the Main Menu quick button and upgraded Settings → Display → Language into a clickable 6-language dropdown popup (with active checkmark and full mouse / PS5 nav).", "• 設定頁 MoSim 風格語言下拉欄：移除主選單頂部切語言按鈕，改為「設定 → 畫面音效」內的點擊展開 6 國語言下拉選單（支援滑鼠與 PS5 手把選擇）。", "• Menú desplegable de idioma en Ajustes: se eliminó el botón del menú principal y se añadió un desplegable estilo MoSim para los 6 idiomas.", "• 設定ページのドロップダウン言語選択：メインメニュー上部ボタンを廃止し、設定→表示・言語内にクリック式の6言語ドロップダウンを実装。", "• 설정 내 MoSim 스타일 언어 드롭다운: 메인 메뉴 상단 버튼을 제거하고 설정 → 화면·언어에 클릭 선택형 6개 언어 드롭다운 메뉴를 적용." },
+            ["cl_v032_2"] = new[] { "• 中央 A 字架地面实场还原：依据官方组装图 8.13 节说明（Under Tile Strips 实赛压在地垫下方），移除原先露在地垫表面的两条横条，只保留两侧真实 FrameFootBar。", "• Authentic A-Frame Floor Surface: Per Assembly Guide Section 8.13 (Under Tile Strips sit beneath the foam tiles), removed both visible on-mat strips while keeping both authentic FrameFootBar rails.", "• 中央 A 字架地面實場還原：依官方組裝圖 8.13 節移除露在地墊表面的兩條 UnderTileStrip 橫條，僅保留兩側真實 FrameFootBar。", "• Base real del marco A-Frame: se retiraron las dos tiras superficiales UnderTileStrip según la guía oficial 8.13.", "• 中央Aフレーム床面の実場再現：公式手順8.13に従いマット表面のUnderTileStrip2本を撤去し正規FrameFootBarのみ保持。", "• 중앙 A-프레임 바닥 실전 고증: 공식 조립 가이드 8.13에 따라 매트 위 UnderTileStrip 2개를 제거하고 정품 FrameFootBar만 유지." },
+            ["cl_v032_3"] = new[] { "• 主菜单品牌标识通用化：左上角水印简化为 FTC BIOBUZZ · TEAM 19705（移除 VESPA 字样），为后续扩展多款参赛车型预留空间。", "• Multi-Robot Ready Watermark: Simplified the top-left Main Menu badge to FTC BIOBUZZ · TEAM 19705 (removing VESPA) in preparation for future robot additions.", "• 主選單品牌標識通用化：左上角浮水印簡化為 FTC BIOBUZZ · TEAM 19705，為後續加入更多車型預留空間。", "• Marca principal preparada para múltiples robots: simplificada a FTC BIOBUZZ · TEAM 19705.", "• マルチロボット対応の左上ロゴ整理：FTC BIOBUZZ · TEAM 19705へ簡素化し今後の機体追加に備え。", "• 멀티 로봇 대비 메인 로고 정리: 추후 다양한 로봇 추가를 위해 좌상단 배지를 FTC BIOBUZZ · TEAM 19705로 간소화." },
+
+            ["cl_v031_1"] = new[] { "• 6 国语言全界面热切换（i18n）：新增 BioBuzzLocalization 零依赖多语言词典，支持 简体中文 / English / 繁體中文 / Español / 日本語 / 한국어 即时切换（首次启动自动匹配系统语言并持久化保存）。", "• 6-Language Live Localization (i18n): Added zero-dependency BioBuzzLocalization supporting Simplified Chinese, English, Traditional Chinese, Spanish, Japanese, and Korean with first-launch OS auto-detection and persistence.", "• 6 國語言全介面熱切換（i18n）：新增 BioBuzzLocalization 詞典，支援 6 國語言即時切換（首次啟動自動匹配系統語言）。", "• Localización en vivo en 6 idiomas: chino simplificado/tradicional, inglés, español, japonés y coreano con detección automática del sistema.", "• 6言語リアルタイム切替（i18n）：中国語(簡/繁)・英語・スペイン語・日本語・韓国語を即時切替（初回OS自動検出・保存対応）。", "• 6개 언어 실시간 전환(i18n): 중국어(간/번)·영어·스페인어·일본어·한국어 즉시 전환 및 OS 언어 자동 감지 지원." },
             ["cl_v031_2"] = new[] { "• 韩文动态字体回退与全文案覆盖：新增 MalgunDynamicOS（Malgun Gothic）回退字体确保韩文谚文零缺字；主菜单、赛前设置、局内计分栏、G407 裁判提示、局域网大厅、结算页、键位表与历代日志全量本地化。", "• Korean Hangul Fallback & Full Text Coverage: Added MalgunDynamicOS (Malgun Gothic) fallback font for crisp Korean rendering; localized every screen, live scoreboard, G407 referee alert, LAN lobby status, keybinds, and changelog.", "• 韓文動態字體回退與全文案覆蓋：新增 MalgunDynamicOS 回退字體確保韓文零缺字，所有選單、裁判提示、區網狀態與更新日誌全量本地化。", "• Fuente de respaldo coreana y cobertura total: MalgunDynamicOS para hangul nítido; todos los menús, marcador, alertas G407, sala LAN y registros traducidos.", "• 韓国語フォールバックフォント＆全画面対応：MalgunDynamicOS追加でハングル欠字ゼロ、全UI・G407警告・LANロビー・履歴を完全多言語化。", "• 한글 폴백 폰트 및 전체 텍스트 번역: MalgunDynamicOS 추가로 깨짐 없는 한글 출력, 모든 메뉴·G407 심판 알림·LAN 로비·기록 완벽 지원." },
             ["cl_v031_3"] = new[] { "• 完整中英双语开源文档：GitHub 仓库同步上线完整简体中文与英文版 README / CHANGELOG，支持顶部一键切换阅读。", "• Full Bilingual GitHub Docs: Published complete Simplified Chinese and English README and CHANGELOG docs with top-level language switcher.", "• 完整中英雙語開源文件：GitHub 倉庫同步上線完整中英文版 README 與 CHANGELOG。", "• Documentación bilingüe completa: README y CHANGELOG en chino simplificado e inglés en GitHub.", "• 完全バイリンガル文書：GitHubリポジトリに中国語・英語の完全版README / CHANGELOGを整備。", "• 완전한 중문/영문 문서: GitHub 저장소에 중국어 및 영어 README / CHANGELOG 완비." },
 

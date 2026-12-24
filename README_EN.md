@@ -4,7 +4,7 @@
   <a href="README.md">简体中文</a> &nbsp;|&nbsp; <b>English</b>
 </p>
 
-[![Version](https://img.shields.io/badge/version-v0.3.1%20Beta-f59e0b?style=flat-square)](CHANGELOG_EN.md)
+[![Version](https://img.shields.io/badge/version-v0.3.2%20Beta-f59e0b?style=flat-square)](CHANGELOG_EN.md)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
 [![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-serverless-lan-1v1-pk-6-languages--arena-audio)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
@@ -13,7 +13,7 @@
 A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST Tech Challenge (FTC) BIOBUZZ™** season, built in **Unity 6.7 LTS (URP)** for realistic **PS5 DualSense** TeleOp practice, Newtonian arena physics, and serverless **LAN 1v1 Red vs Blue PK**, featuring **Team 19705 WXYZ's VESPA (Gen-1)** robot.
 
 > [!NOTE]
-> This project is currently in active Beta (**`v0.3.1 Beta`**). Complete Unity source code is open here; prebuilt standalone Windows binaries for all teams will be published on GitHub Releases starting at **`v1.0`**.
+> This project is currently in active Beta (**`v0.3.2 Beta`**). Complete Unity source code is open here; prebuilt standalone Windows binaries for all teams will be published on GitHub Releases starting at **`v1.0`**.
 
 ---
 

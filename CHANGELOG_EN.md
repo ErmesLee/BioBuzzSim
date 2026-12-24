@@ -8,11 +8,19 @@ Featured Robot: Team 19705 WXYZ · **VESPA Gen-1**
 
 ---
 
-## v0.3.1 Beta (2026-12-24 · Current)
+## v0.3.2 Beta (2026-12-24 · Current)
+
+### Settings Language Dropdown, Field Accuracy & Multi-Robot Prep
+- **MoSim-Style Language Dropdown**: Removed the Main Menu top-bar language button and upgraded **Settings → Display → Language** into a clickable 6-language dropdown popup (active `✓` marker, mouse & PS5 DualSense navigation, click-outside / `○` / `Esc` dismiss).
+- **Authentic A-Frame Floor Surface**: Per Assembly Guide Section 8.13 (`Under Tile Strips` sit underneath the foam tiles during Event Field Setup), removed both visible on-mat `UnderTileStrip` bars while retaining both authentic `FrameFootBar` channels.
+- **Multi-Robot Ready Main Menu Badge**: Simplified the top-left watermark to `FTC BIOBUZZ · TEAM 19705` (removing `VESPA`) in preparation for additional robots.
+
+---
+
+## v0.3.1 Beta (2026-12-24)
 
 ### 6-Language Live Localization (i18n) & Korean Fallback Font
-- **6-Language Settings Dropdown**: Added zero-dependency `BioBuzzLocalization` covering **Simplified Chinese, English, Traditional Chinese, Spanish, Japanese, and Korean**, with first-launch OS language auto-detection, persistent `PlayerPrefs` saving, and a MoSim-styled clickable dropdown menu in **Settings → Display → Language** (mouse & PS5 DualSense supported).
-- **Authentic A-Frame Floor Surface**: Per Assembly Guide Section 8.13 (`Under Tile Strips` sit underneath the foam tiles during Event Field Setup), removed the two visible on-mat `UnderTileStrip` bars while retaining both authentic `FrameFootBar` channels.
+- **6-Language Live Hot-Swap**: Added zero-dependency `BioBuzzLocalization` covering **Simplified Chinese, English, Traditional Chinese, Spanish, Japanese, and Korean**, with first-launch OS language auto-detection and persistent `PlayerPrefs` saving.
 - **Zero-Tofu Korean Hangul Fallback & Full Coverage**: Added Windows native `MalgunDynamicOS.asset` (`Malgun Gothic`) as a second dynamic fallback in `BioBuzzTextSettings.asset`, ensuring crisp glyph rendering across all 6 scripts; localized all menus, HUD elements, G407 referee alerts, LAN lobby statuses, keybind labels, post-match summaries, and in-game changelog cards.
 - **Full Bilingual Docs**: Added complete Simplified Chinese and English `README.md` / `README_EN.md` and `CHANGELOG.md` / `CHANGELOG_EN.md`.
 
