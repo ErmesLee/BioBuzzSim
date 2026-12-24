@@ -8,7 +8,21 @@ Featured Robot: Team 19705 WXYZ · **VESPA Gen-1**
 
 ---
 
-## v0.3.3 Beta (2026-12-24 · Current)
+## v1.0 (2026-12-25 · Current)
+
+### Official Christmas Launch · Team 19705 Red-Black UI · Seasonal Easter Eggs
+- **Team 19705 WXYZ Crimson & Obsidian UI Theme**: Restyled the Main Menu, Match Setup, Settings, docked Pause/Summary, and 2v2 LAN Lobby into deep obsidian-black panels with Team 19705 crimson controls while preserving authentic FTC Blue alliance visuals across the broadcast scoreboard and LAN Blue slots.
+- **Christmas Seasonal Easter Eggs (Auto-ON Dec 24–26, `F12` toggle anytime)**:
+  - Four corner pine Christmas trees with glowing star toppers, spiraling ornaments, and wrapped gifts outside the 12×12 ft perimeter;
+  - 36 twinkling four-color fairy lights hugging the outer rim of the perimeter walls;
+  - Snug Santa hats perched on the scoring-table monitor corners (zero floating, zero robot interference);
+  - Gentle stadium snowfall particles and synthesized 44.1 kHz *Jingle Bells* chime on Hive tips;
+  - **2026-12-25 Launch-Day Exclusive**: Launching on Christmas Day 2026 triggers a localized day-one thank-you welcome banner, 3-wave festive star fireworks, and a *We Wish You a Merry Christmas* bell fanfare.
+- **Standalone Build Hardening & Public Release**: Fixed stripped URP `Unlit` shader crash when joining or switching slots in standalone Windows builds and fixed Host initial active-slot ordering; first official **v1.0** standalone Windows binary published on GitHub Releases.
+
+---
+
+## v0.3.3 Beta (2026-12-24)
 
 ### LAN Up-to-2v2 PK, Stutter-Free Networking & Faster Turning
 - **LAN Up-to-2v2 Selectable Slots**: 1 host + up to 3 clients; anyone in the room can click any open **Red 1 / Red 2 / Blue 1 / Blue 2** slot to switch sides. The host can start only when both alliances have at least one driver (`1v1` / `2v1` / `1v2` / `2v2`). Each robot gets its own spawn (clear of Flowers and Park tiles) and 4 preloaded Pollen, and a floating beacon marks your own robot in LAN matches. G407 is tracked per robot and rolled up into alliance Yellow/Red Cards; each parked robot scores `+5` (up to `+10` per alliance in 2v2). LAN protocol bumped to `v3` — all PCs must run the same version.

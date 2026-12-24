@@ -4,7 +4,7 @@
   <a href="README.md">简体中文</a> &nbsp;|&nbsp; <b>English</b>
 </p>
 
-[![Version](https://img.shields.io/badge/version-v0.3.3%20Beta-f59e0b?style=flat-square)](CHANGELOG_EN.md)
+[![Version](https://img.shields.io/badge/version-v1.0-16a34a?style=flat-square)](CHANGELOG_EN.md)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
 [![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-serverless-lan-up-to-2v2-pk-6-languages--arena-audio)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
@@ -13,7 +13,7 @@
 A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST Tech Challenge (FTC) BIOBUZZ™** season, built in **Unity 6.7 LTS (URP)** for realistic **PS5 DualSense** TeleOp practice, Newtonian arena physics, and serverless **LAN up-to-2v2 Red vs Blue PK**, featuring **Team 19705 WXYZ's VESPA (Gen-1)** robot.
 
 > [!NOTE]
-> This project is currently in active Beta (**`v0.3.3 Beta`**). Complete Unity source code is open here; prebuilt standalone Windows binaries for all teams will be published on GitHub Releases starting at **`v1.0`**.
+> **`v1.0` Official Release is live!** Download the standalone Windows 64-bit binary (`BioBuzzSim_v1.0_Win64.zip`) from [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest), unzip, and run `BioBuzzSim.exe` (if Windows SmartScreen prompts for an unsigned app, click **More info → Run anyway**).
 
 ---
 
@@ -32,7 +32,7 @@ A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST 
 - **Pure PhysX Torque Tipping (No Magic Counters)**: Tipping is governed solely by real gravitational contact torque, a bistable over-center torque curve, and linear hydraulic damping. Seven floor-seated Pollen, `3N + 2P`, and the classic "7 floor + 1 back-wall saddle" configuration stay upright due to shorter moment arms, while `8` floor-seated Pollen and `3N + 3P` tip cleanly for **+20 pts**.
 
 ### 2. Team 19705 WXYZ · VESPA (Gen-1) Robot Simulation
-- **Real-Robot Drivetrain Calibration & L1 Normalization**: Calibrated from Team 19705's actual two-stage belt ratio (`16T:80T` + `20T:52T` = `13:1`, `461.5 RPM` wheel speed) for realistic loaded top speeds (`2.06 m/s` forward, `1.80 m/s` strafe, `285°/s` yaw), implementing four-wheel L1 power normalization and Field-Centric / Robot-Centric toggle.
+- **Real-Robot Drivetrain Calibration & L1 Normalization**: Calibrated from Team 19705's actual two-stage belt ratio (`16T:80T` + `20T:52T` = `13:1`, `461.5 RPM` wheel speed) for realistic loaded top speeds (`2.06 m/s` forward, `1.80 m/s` strafe, `370°/s` yaw), implementing four-wheel L1 power normalization and Field-Centric / Robot-Centric toggle.
 - **Contact Roller Intake & Automatic Nectar Sorting**: Zero vacuum/magnet magic — balls must physically contact the spinning silicone star rollers to feed into the rear channel. Oversized `91 mm` Nectar balls automatically route out the upper bypass chute rather than entering the Pollen shooter channel.
 - **Dual-Sensor 4-Ball Protection (1:1 Port of Real TeleOp Code)**: Mirrors `disF` / `disB` `40 ms` debounce and `0.50 s` full-hopper confirmation — once 4 Pollen are confirmed, holding `L2` halts intake to prevent hoarding, releasing `L2` gently reverses at `-0.30` to clear any jammed 5th ball at the throat, and the broadcast HUD illuminates green full-lock status.
 - **Closed-Loop 4-Bar Flower Scoop & Anti-Jam Guards**: Servo horn, linkage rod, and scoop solve exact YZ two-circle kinematics (`0.000 mm` pin error), paired with downward Hive-frame anti-hook and upward Flower green-tube sweep guards.
@@ -43,7 +43,7 @@ A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST 
 - **Bilateral FTC Rule G407 & Instant Red Card DQ**: Per-robot referees monitor >4-ball hoarding, issuing **Major Fouls (+20 pts to the opponent)**, 3-second continuous penalties, and Yellow/Red Cards. In **2:00 Red vs Blue PK**, a second Yellow Card triggers an **immediate Red Card DQ loss**!
 - **Solo Practice Modes**: Includes **Free Practice** and official **2:00 TeleOp Timed Challenge** (1:00 Nectar unlock, 0:30 Endgame cue, local Top 5 leaderboard, and end-of-match Cell/Garden/Park breakdown).
 - **6-Language Live Localization (i18n)**: Instant hot-swap across **Simplified Chinese, English, Traditional Chinese, Spanish, Japanese, and Korean** (`BioBuzzLocalization`, OS language auto-detection on first launch, MoSim-styled dropdown selector in **Settings → Display → Language**, and bundled `Malgun Gothic` dynamic Hangul fallback font).
-- **MoSim-Inspired UI & Full PS5 Navigation**: Full-bleed live arena menu, FIRST broadcast scoreboard dock, true `Time.timeScale = 0` solo pause, full PS5 DualSense menu navigation, and interactive rebinding for both PS5 and Keyboard (keyboard unbound by default).
+- **Team 19705 Red-Black MoSim-Inspired UI & Full PS5 Navigation**: Full-bleed live arena menu, FIRST broadcast scoreboard dock, true `Time.timeScale = 0` solo pause, full PS5 DualSense menu navigation, and interactive rebinding for both PS5 and Keyboard (keyboard unbound by default).
 - **Official FTC Arena Sounds + 44.1 kHz Procedural Audio**: Features official FTC match cues (3-2-1 voice countdown, TeleOp 3-bell start, 0:30 Endgame whistle, match-end buzzer) layered with 23 procedural robot and 56-ball collision sounds and a Master Volume slider.
 
 ---

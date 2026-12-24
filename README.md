@@ -4,7 +4,7 @@
   <b>简体中文</b> &nbsp;|&nbsp; <a href="README_EN.md">English</a>
 </p>
 
-[![Version](https://img.shields.io/badge/version-v0.3.3%20Beta-f59e0b?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v1.0-16a34a?style=flat-square)](CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
 [![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-局域网最高-2v2-红蓝对抗6-国语言与赛场音效)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
@@ -13,7 +13,7 @@
 **FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** 3D 赛场驾驶模拟器，专为 **PS5 DualSense** 手柄驾驶熟练度训练、真实物理机制仿真与局域网红蓝对抗打造，内置开源参赛机型 **Team 19705 WXYZ · VESPA (Gen-1)**。
 
 > [!NOTE]
-> 当前项目处于 **Beta 迭代开发阶段（`v0.3.3 Beta`）**，仅开放完整 Unity 源码仓库。面向所有队伍的预编译独立版安装包计划于 **`v1.0` 正式版** 起在 GitHub Releases 公开发布。
+> **`v1.0` 正式版现已发布！** Windows 64-bit 独立免安装压缩包请直接前往 [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest) 下载 `BioBuzzSim_v1.0_Win64.zip`，解压后双击 `BioBuzzSim.exe` 即可开练（如 Windows SmartScreen 提示未知发布者，点击「更多信息 → 仍要运行」即可）。
 
 ---
 
@@ -32,7 +32,7 @@
 - **无魔法开关的纯 PhysX 力臂翻转**：移除按球数/质量硬判的假翻转逻辑，由真实重力接触力矩、过心双稳态曲线与液压线性阻尼共同解算——仓底单排 `7` 颗 Pollen、`3N + 2P` 及「7 颗铺底 + 1 颗贴内背墙鞍位」因力臂较短稳固不翻，`8` 颗前铺底与 `3N + 3P` 物理倾翻并计 **+20 分**。
 
 ### 2. Team 19705 WXYZ · VESPA (Gen-1) 真车仿真
-- **实车传动标定与 L1 四轮功分**：按实车两级皮带传动（`16T:80T` + `20T:52T` = `13:1`，`461.5 RPM`）标定满载极速（前进 `2.06 m/s`、横移 `1.80 m/s`、旋转 `285°/s`），复刻四轮 L1 功率归一化与无头/有头切换。
+- **实车传动标定与 L1 四轮功分**：按实车两级皮带传动（`16T:80T` + `20T:52T` = `13:1`，`461.5 RPM`）标定满载极速（前进 `2.06 m/s`、横移 `1.80 m/s`、旋转 `370°/s`），复刻四轮 L1 功率归一化与无头/有头切换。
 - **接触式滚轮吸球与大球自动分拣**：零隔空吸球，球体必须物理接触旋转硅胶星轮后被切向卷入后球道；`91 mm` Nectar 大球接触滚轮后沿上部大球通道自动前吐，不进入 Pollen 发射仓。
 - **双传感器满球保护（1:1 复刻真车代码）**：完整模拟 `disF` / `disB` 各自 `40 ms` 防抖与 `0.50 s` 满球确认——满 4 颗后按住 `L2` 自动停转阻断续吸、松开 `L2` 低速反转（`-0.30`）轻推散球并自动吐出窗口期卡在前喉的第 5 颗球，同时底栏弹仓点亮真车同款绿灯锁定。
 - **闭环四连杆花铲与防卡滞保护**：舵机摇臂、连杆与花铲通过 YZ 平面两圆交点实时解算（`0.000 mm` 销轴误差），内置下放防抱 Hive 架与花筒内收铲防卡绿管扫掠保护。
@@ -43,7 +43,7 @@
 - **官方规则 G407 双向判罚与红牌判负**：每台车独立计时监控超过 4 颗球超持，超时未吐出将判 **Major Foul（直接给对方 +20 分）**、每 3 秒追罚与黄/红牌；在 2:00 红蓝 PK 中，**两黄变红触发红牌将立即 DQ 判负，对方直接获胜**！
 - **单人练习模式**：保留 **自由练习（Free Practice）** 与官方 **2:00 手动计时挑战（Timed Challenge）**（1:00 解锁 Nectar、0:30 Endgame 提示、本地 Top 5 排行榜与终局加分统计）。
 - **6 国语言即时切换（i18n）**：内置 **简体中文 / English / 繁體中文 / Español / 日本語 / 한국어** 全界面实时热切换（首次启动自动匹配系统语言，可在「设置 → 画面音效 → 界面语言」下拉栏中直接点选，内置韩文 `Malgun Gothic` 动态回退字体保证零缺字）。
-- **MoSim 风格界面与全手柄导航**：全屏实景主菜单、FIRST 转播底栏、MoSim 风格联机大厅、单人暂停真正冻结物理时间轴（`Time.timeScale = 0`）；支持 PS5 手柄全界面导航与 PS5 / 键盘全动作自定义改键（键盘默认全空）。
+- **Team 19705 红黑主题 MoSim 风格界面与全手柄导航**：全屏实景主菜单、FIRST 转播底栏、MoSim 风格联机大厅、单人暂停真正冻结物理时间轴（`Time.timeScale = 0`）；支持 PS5 手柄全界面导航与 PS5 / 键盘全动作自定义改键（键盘默认全空）。
 - **官方赛场原声 + 44.1 kHz 机器音效**：内置官方 FTC 赛场原声（3-2-1 语音倒计时、TeleOp 三声电铃、30 秒 Endgame 长汽笛与 0:00 终场蜂鸣器），叠加 23 组程序合成机器音效（麦轮电机变速、滚轮功率变调、升调吸球、双飞轮发射、花铲舵机、Hive 翻转和弦与 56 颗球碰撞），支持设置页调节主音量。
 
 ---
@@ -108,8 +108,8 @@ BioBuzzSim/
 │   └── UI/                    # MoSim 风格 UI Toolkit 界面、多语言控制器与中/韩动态字体 (YaHei / Malgun)
 ├── docs/images/               # README 实机预览截图
 ├── README_EN.md               # 英文版项目说明
-├── CHANGELOG.md               # 中文版本更新日志 (v0.1 ~ v0.3.3 Beta)
-├── CHANGELOG_EN.md            # 英文版本更新日志 (v0.1 ~ v0.3.3 Beta)
+├── CHANGELOG.md               # 中文版本更新日志 (v0.1 ~ v1.0)
+├── CHANGELOG_EN.md            # 英文版本更新日志 (v0.1 ~ v1.0)
 └── LICENSE                    # CC BY-NC-SA 4.0 非商业开放源码协议
 ```
 

@@ -61,6 +61,9 @@ namespace BioBuzzSim.UI
         private VisualElement lanLobbyOverlay;
 
         // Main menu elements
+        private Label mainBrandText;
+        private VisualElement xmasLaunchBanner;
+        private float xmasLaunchBannerHideTime;
         private VisualElement mainRootMenu;
         private VisualElement mainPlaySubmenu;
         private VisualElement gamepadStatusPill;
@@ -260,7 +263,7 @@ namespace BioBuzzSim.UI
         private Button btnLanJoinIp;
         private Button btnLanDisconnect;
         private readonly List<(Button btn, string hostIp, int port)> lanRoomButtons = new List<(Button, string, int)>();
-        private string defaultVersionRightText = "v0.3.3 · LGXXXXXX";
+        private string defaultVersionRightText = "v1.0 · LGXXXXXX";
 
         private bool inPlaySubmenu;
         private OverlayMode activeOverlay = OverlayMode.None;
@@ -315,6 +318,8 @@ namespace BioBuzzSim.UI
             }
 
             BioBuzzLocalization.OnLanguageChanged += HandleLanguageChanged;
+            BioBuzzChristmasEasterEgg.OnChristmasModeChanged += HandleChristmasModeChanged;
+            BioBuzzChristmasEasterEgg.OnChristmas2026LaunchCelebration += HandleChristmas2026LaunchCelebration;
         }
 
         private void OnDisable()
@@ -339,6 +344,155 @@ namespace BioBuzzSim.UI
             }
 
             BioBuzzLocalization.OnLanguageChanged -= HandleLanguageChanged;
+            BioBuzzChristmasEasterEgg.OnChristmasModeChanged -= HandleChristmasModeChanged;
+            BioBuzzChristmasEasterEgg.OnChristmas2026LaunchCelebration -= HandleChristmas2026LaunchCelebration;
+        }
+
+        private void HandleChristmas2026LaunchCelebration()
+        {
+            ShowChristmas2026LaunchBanner();
+        }
+
+        private void ShowChristmas2026LaunchBanner()
+        {
+            if (Root == null) return;
+            if (xmasLaunchBanner != null)
+            {
+                xmasLaunchBanner.RemoveFromHierarchy();
+                xmasLaunchBanner = null;
+            }
+
+            string title;
+            string body;
+            string foot;
+            switch (BioBuzzLocalization.CurrentLanguage)
+            {
+                case BioBuzzLocalization.Language.ZhCN:
+                    title = "★ MERRY CHRISTMAS 2026 · 感谢第一时间支持我们！★";
+                    body = "欢迎在 2026 年圣诞节首发日打开 BioBuzzSim！感谢你第一时间支持 LGXXXXXX 与 Team 19705 WXYZ，祝你圣诞快乐、把把翻巢拿高分！";
+                    foot = "2026.12.25 圣诞限定彩蛋  ·  点击关闭";
+                    break;
+                case BioBuzzLocalization.Language.ZhTW:
+                    title = "★ MERRY CHRISTMAS 2026 · 感謝第一時間支持我們！★";
+                    body = "歡迎在 2026 年聖誕節首發日打開 BioBuzzSim！感謝你第一時間支持 LGXXXXXX 與 Team 19705 WXYZ，祝你聖誕快樂、場場翻巢拿高分！";
+                    foot = "2026.12.25 聖誕限定彩蛋  ·  點擊關閉";
+                    break;
+                case BioBuzzLocalization.Language.Es:
+                    title = "★ MERRY CHRISTMAS 2026 · ¡GRACIAS POR APOYARNOS DESDE EL DÍA UNO! ★";
+                    body = "¡Bienvenido al lanzamiento de Navidad 2026 de BioBuzzSim! Gracias por apoyar a LGXXXXXX y Team 19705 WXYZ. ¡Feliz Navidad y grandes puntajes!";
+                    foot = "Especial Navidad 2026.12.25  ·  Clic para cerrar";
+                    break;
+                case BioBuzzLocalization.Language.Ja:
+                    title = "★ MERRY CHRISTMAS 2026 · リリース初日の応援ありがとうございます！ ★";
+                    body = "2026年クリスマス公開初日に BioBuzzSim を起動してくれてありがとう！LGXXXXXX & Team 19705 WXYZ よりメリークリスマス！";
+                    foot = "2026.12.25 クリスマス限定  ·  クリックで閉じる";
+                    break;
+                case BioBuzzLocalization.Language.Ko:
+                    title = "★ MERRY CHRISTMAS 2026 · 출시 첫날 응원 감사합니다! ★";
+                    body = "2026년 크리스마스 출시일에 BioBuzzSim을 찾아주셔서 감사합니다! LGXXXXXX & Team 19705 WXYZ가 메리 크리스마스를 전합니다!";
+                    foot = "2026.12.25 크리스마스 한정  ·  클릭하여 닫기";
+                    break;
+                default:
+                    title = "★ MERRY CHRISTMAS 2026 · THANK YOU FOR SUPPORTING US DAY ONE! ★";
+                    body = "Welcome to the Christmas 2026 launch of BioBuzzSim! Thank you for being among the very first to support LGXXXXXX & Team 19705 WXYZ — Merry Christmas and happy driving!";
+                    foot = "2026.12.25 Launch-Day Exclusive  ·  Click to dismiss";
+                    break;
+            }
+
+            var card = new VisualElement();
+            card.name = "Xmas2026LaunchBanner";
+            card.style.position = Position.Absolute;
+            card.style.top = 74;
+            card.style.left = Length.Percent(50);
+            card.style.translate = new StyleTranslate(new Translate(Length.Percent(-50), 0));
+            card.style.width = 680;
+            card.style.maxWidth = Length.Percent(88);
+            card.style.backgroundColor = new Color(0.055f, 0.082f, 0.165f, 0.94f);
+            card.style.borderTopWidth = 3;
+            card.style.borderBottomWidth = 2;
+            card.style.borderLeftWidth = 2;
+            card.style.borderRightWidth = 2;
+            Color gold = new Color(0.98f, 0.78f, 0.20f, 0.95f);
+            Color crimson = new Color(0.88f, 0.18f, 0.22f, 0.95f);
+            card.style.borderTopColor = crimson;
+            card.style.borderBottomColor = gold;
+            card.style.borderLeftColor = gold;
+            card.style.borderRightColor = gold;
+            card.style.borderTopLeftRadius = 10;
+            card.style.borderTopRightRadius = 10;
+            card.style.borderBottomLeftRadius = 10;
+            card.style.borderBottomRightRadius = 10;
+            card.style.paddingTop = 16;
+            card.style.paddingBottom = 14;
+            card.style.paddingLeft = 22;
+            card.style.paddingRight = 22;
+            card.style.alignItems = Align.Center;
+
+            var lblTitle = new Label(title);
+            lblTitle.style.color = new Color(1.0f, 0.87f, 0.30f, 1f);
+            lblTitle.style.fontSize = 18;
+            lblTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+            lblTitle.style.unityTextAlign = TextAnchor.MiddleCenter;
+            lblTitle.style.whiteSpace = WhiteSpace.Normal;
+            lblTitle.style.marginBottom = 8;
+
+            var lblBody = new Label(body);
+            lblBody.style.color = new Color(0.95f, 0.97f, 1.0f, 1f);
+            lblBody.style.fontSize = 14;
+            lblBody.style.unityTextAlign = TextAnchor.MiddleCenter;
+            lblBody.style.whiteSpace = WhiteSpace.Normal;
+            lblBody.style.marginBottom = 8;
+
+            var lblFoot = new Label(foot);
+            lblFoot.style.color = new Color(0.72f, 0.82f, 0.96f, 0.85f);
+            lblFoot.style.fontSize = 11;
+            lblFoot.style.unityTextAlign = TextAnchor.MiddleCenter;
+
+            card.Add(lblTitle);
+            card.Add(lblBody);
+            card.Add(lblFoot);
+            card.RegisterCallback<PointerDownEvent>(evt =>
+            {
+                HideChristmas2026LaunchBanner();
+                evt.StopPropagation();
+            });
+
+            Root.Add(card);
+            xmasLaunchBanner = card;
+            xmasLaunchBannerHideTime = Time.unscaledTime + 9.0f;
+        }
+
+        private void HideChristmas2026LaunchBanner()
+        {
+            if (xmasLaunchBanner != null)
+            {
+                xmasLaunchBanner.RemoveFromHierarchy();
+                xmasLaunchBanner = null;
+            }
+            xmasLaunchBannerHideTime = 0f;
+        }
+
+        private void HandleChristmasModeChanged(bool active)
+        {
+            RefreshChristmasBrandLabel();
+            if (hiveTipToast != null && hiveTipToastText != null && Time.time > 1.5f)
+            {
+                bool zh = BioBuzzLocalization.CurrentLanguage == BioBuzzLocalization.Language.ZhCN ||
+                          BioBuzzLocalization.CurrentLanguage == BioBuzzLocalization.Language.ZhTW;
+                hiveTipToastText.text = active
+                    ? (zh ? "★ 圣诞彩蛋已开启 · Merry Christmas! (F12 切换)" : "★ Christmas Mode ON · Merry Christmas! (F12)")
+                    : (zh ? "★ 圣诞彩蛋已关闭 (F12 随时重新开启)" : "★ Christmas Mode OFF (Press F12 anytime)");
+                hiveTipToast.RemoveFromClassList("hidden");
+                toastHideTime = Time.time + 2.4f;
+            }
+        }
+
+        private void RefreshChristmasBrandLabel()
+        {
+            if (mainBrandText == null) return;
+            mainBrandText.text = BioBuzzChristmasEasterEgg.IsActive
+                ? "FTC BIOBUZZ · TEAM 19705  ·  ★ MERRY CHRISTMAS ★"
+                : "FTC BIOBUZZ · TEAM 19705";
         }
 
         private void HandleLanguageChanged(BioBuzzLocalization.Language _)
@@ -487,6 +641,8 @@ namespace BioBuzzSim.UI
             btnTopSettings = root.Q<Button>("BtnTopSettings");
             btnMainPlay = root.Q<Button>("BtnMainPlay");
             btnMainScores = root.Q<Button>("BtnMainScores");
+            mainBrandText = root.Q<Label>(className: "main-brand-text");
+            RefreshChristmasBrandLabel();
             btnMainSettings = root.Q<Button>("BtnMainSettings");
             btnMainCredits = root.Q<Button>("BtnMainCredits");
             btnMainQuit = root.Q<Button>("BtnMainQuit");
@@ -2036,6 +2192,7 @@ namespace BioBuzzSim.UI
                 lastDisplayedBlueScore = -1;
                 Root?.focusController?.focusedElement?.Blur();
                 refereeToast?.AddToClassList("hidden");
+                HideChristmas2026LaunchBanner();
             }
             RefreshAllUI();
         }
@@ -2427,6 +2584,11 @@ namespace BioBuzzSim.UI
             if (refereeToast != null && !refereeToast.ClassListContains("hidden") && Time.time >= refereeToastHideTime)
             {
                 refereeToast.AddToClassList("hidden");
+            }
+
+            if (xmasLaunchBanner != null && xmasLaunchBannerHideTime > 0f && Time.unscaledTime >= xmasLaunchBannerHideTime)
+            {
+                HideChristmas2026LaunchBanner();
             }
         }
 
