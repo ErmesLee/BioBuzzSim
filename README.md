@@ -75,7 +75,7 @@ A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST 
 ### 运行步骤 · Quick Start
 1. 克隆仓库 / Clone the repository:
    ```bash
-   git clone https://github.com/yzbgx/BioBuzzSim.git
+   git clone https://github.com/ErmesLee/BioBuzzSim.git
    ```
 2. 使用 **Unity Hub** 打开克隆下来的 `BioBuzzSim` 工程目录（确保选择 Unity **`6000.7.1f1`**）。
 3. 在 Unity Editor 中打开主场景：`Assets/Scenes/BioBuzzArena.unity`。
