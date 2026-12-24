@@ -155,9 +155,17 @@ namespace BioBuzzSim.Game
         {
             new ChangelogEntryData
             {
-                Version = "v0.3.2 Beta",
+                Version = "v0.3.3 Beta",
                 BadgeKey = "cl_badge_latest",
                 IsLatest = true,
+                DateAuthor = "2026-12-24 · LGXXXXXX",
+                BulletKeys = new[] { "cl_v033_1", "cl_v033_2", "cl_v033_3" }
+            },
+            new ChangelogEntryData
+            {
+                Version = "v0.3.2 Beta",
+                BadgeKey = "cl_badge_hist",
+                IsLatest = false,
                 DateAuthor = "2026-12-24 · LGXXXXXX",
                 BulletKeys = new[] { "cl_v032_1", "cl_v032_2", "cl_v032_3" }
             },
@@ -432,7 +440,7 @@ namespace BioBuzzSim.Game
             ["credits_author_role"] = new[] { "AUTHOR  ·  作者  ·  FTC TEAM 19705 WXYZ 队长", "AUTHOR  ·  CAPTAIN OF FTC TEAM 19705 WXYZ", "AUTHOR  ·  作者  ·  FTC TEAM 19705 WXYZ 隊長", "AUTOR  ·  CAPITÁN DE FTC TEAM 19705 WXYZ", "作者  ·  FTC TEAM 19705 WXYZ キャプテン", "제작자  ·  FTC TEAM 19705 WXYZ 주장 (CAPTAIN)" },
             ["credits_subtitle"] = new[] { "FTC BIOBUZZ 2026–2027 赛场驾驶模拟器  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D Driver Simulator  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 賽場駕駛模擬器  ·  Team 19705 WXYZ", "Simulador 3D FTC BIOBUZZ 2026–2027  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D ドライビングシミュレーター  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D 드라이버 시뮬레이터  ·  Team 19705 WXYZ" },
             ["credits_ver_lbl"] = new[] { "当前版本", "Version", "當前版本", "Versión", "バージョン", "현재 버전" },
-            ["credits_ver_val"] = new[] { "v0.3.2 Beta (Windows 64-bit · 局域网 1v1 PK · 6 国语言)", "v0.3.2 Beta (Windows 64-bit · LAN 1v1 PK · 6 Languages)", "v0.3.2 Beta (Windows 64-bit · 區網 1v1 PK · 6 國語言)", "v0.3.2 Beta (Windows 64-bit · LAN 1v1 PK · 6 idiomas)", "v0.3.2 Beta (Windows 64-bit · LAN 1v1 PK · 6言語対応)", "v0.3.2 Beta (Windows 64-bit · LAN 1v1 PK · 6개 언어)" },
+            ["credits_ver_val"] = new[] { "v0.3.3 Beta (Windows 64-bit · 局域网 1v1~2v2 PK · 6 国语言)", "v0.3.3 Beta (Windows 64-bit · LAN 1v1~2v2 PK · 6 Languages)", "v0.3.3 Beta (Windows 64-bit · 區網 1v1~2v2 PK · 6 國語言)", "v0.3.3 Beta (Windows 64-bit · LAN 1v1~2v2 PK · 6 idiomas)", "v0.3.3 Beta (Windows 64-bit · LAN 1v1~2v2 PK · 6言語対応)", "v0.3.3 Beta (Windows 64-bit · LAN 1v1~2v2 PK · 6개 언어)" },
             ["credits_ai_lbl"] = new[] { "AI 协作开发", "AI Co-Development", "AI 協作開發", "Codesarrollo IA", "AI 共同開発", "AI 공동 개발" },
             ["credits_cad_lbl"] = new[] { "参赛机型模型", "Robot CAD", "參賽機型模型", "CAD del robot", "ロボット CAD", "로봇 CAD" },
             ["credits_rules_lbl"] = new[] { "赛季规则参考", "Season Rules", "賽季規則參考", "Reglas de temporada", "シーズンルール参考", "시즌 규정 참고" },
@@ -522,6 +530,9 @@ namespace BioBuzzSim.Game
             ["cl_badge_hist"] = new[] { "历史版本", "ARCHIVE", "歷史版本", "ANTERIOR", "過去版", "이전 버전" },
             ["cl_badge_first"] = new[] { "首个测试版", "INITIAL BETA", "首個測試版", "PRIMERA BETA", "初回ベータ", "초기 베타" },
 
+            ["cl_v033_1"] = new[] { "• 局域网最高 2v2 红蓝对抗：支持 1 房主 + 最多 3 客机，进房后可自由点选红 1 / 红 2 / 蓝 1 / 蓝 2 任意空位，红蓝两边都有人才能开赛（1v1 / 2v1 / 1v2 / 2v2）；每台车独立出生点与 4 颗预装球，车顶悬浮标记自己的车，G407 按车独立计时，停靠每车 +5。", "• LAN Up-to-2v2 Red vs Blue PK: 1 host + up to 3 clients pick any open Red 1 / Red 2 / Blue 1 / Blue 2 slot; matches start only when both alliances have a driver (1v1 / 2v1 / 1v2 / 2v2). Each robot has its own spawn and 4 preloaded Pollen, a beacon marks your own robot, G407 is tracked per robot, and each parked robot scores +5.", "• 區網最高 2v2 紅藍對抗：1 房主 + 最多 3 客機，可自由點選紅 1 / 紅 2 / 藍 1 / 藍 2 任意空位，紅藍兩邊皆有人才能開賽；每台車獨立出生點與 4 顆預裝球，車頂浮標標示自己的車。", "• PK LAN hasta 2v2: 1 anfitrión + hasta 3 clientes eligen cualquier puesto libre Rojo 1/2 o Azul 1/2; la partida solo empieza con pilotos en ambas alianzas. Cada robot tiene su salida y 4 Pollen precargados.", "• LAN最大2v2紅青対戦：ホスト1人＋最大3クライアントが赤1/赤2/青1/青2の空き枠を自由に選択、両陣営に1人以上で開始可能。各ロボットに個別スタート位置と4個のプリロード、自機上にマーカー表示。", "• LAN 최대 2v2 레드 vs 블루: 호스트 1명 + 최대 3명이 레드 1/2 · 블루 1/2 빈 슬롯을 자유롭게 선택, 양 진영에 1명 이상일 때만 시작. 로봇별 시작 위치와 프리로드 4개, 내 로봇 위 마커 표시." },
+            ["cl_v033_2"] = new[] { "• 联机卡顿大修：客机逐帧平滑插值 + 速度外推，关闭副本刚体插值与碰撞体，赛中停止组播广播，快照锁定 50 Hz 物理帧并改为差量同步（2v2 平均约 335 字节/帧），收包零 GC。", "• LAN Stutter Overhaul: per-frame client interpolation with velocity extrapolation, disabled replica rigidbody interpolation & colliders, silenced in-match multicast/broadcast, 50 Hz physics-locked delta snapshots (~335 B/frame in 2v2), and zero-GC receive buffers.", "• 連線卡頓大修：客機逐幀插值 + 速度外推、比賽中停止廣播、50 Hz 差量快照（2v2 約 335 位元組/幀）。", "• Corrección de tirones LAN: interpolación por fotograma con extrapolación, sin difusión durante la partida y snapshots delta a 50 Hz (~335 B en 2v2).", "• LAN遅延の大幅改善：フレーム毎の補間と速度外挿、試合中のブロードキャスト停止、50 Hz差分スナップショット（2v2で約335 B）。", "• LAN 끊김 대폭 개선: 프레임별 보간 + 속도 외삽, 경기 중 브로드캐스트 중지, 50 Hz 델타 스냅샷(2v2 약 335 B)." },
+            ["cl_v033_3"] = new[] { "• 转向提速与大厅排版修复：按实车麦轮几何将最大原地转速由 285°/s 提至 370°/s（角加/减速 42 / 50 rad/s²）；修复联机大厅「开始比赛」按钮右侧溢出错位。", "• Faster Turning & Lobby Layout Fix: raised max spin rate from 285°/s to 370°/s (42 / 50 rad/s² angular accel/decel) per real Mecanum geometry, and fixed the LAN lobby Start button overflow.", "• 轉向提速與大廳排版修正：最大原地轉速由 285°/s 提升至 370°/s，並修正連線大廳開始按鈕溢出。", "• Giro más rápido y corrección del lobby: giro máximo de 285°/s a 370°/s y botón Iniciar del lobby LAN corregido.", "• 旋回速度向上とロビー修正：最大旋回速度を285°/sから370°/sへ、LANロビーの開始ボタンのはみ出しを修正。", "• 회전 속도 향상 및 로비 레이아웃 수정: 최대 제자리 회전 285°/s → 370°/s, LAN 로비 시작 버튼 넘침 수정." },
             ["cl_v032_1"] = new[] { "• 设置页 MoSim 风格语言下拉栏：移除主菜单顶部点击切语言按钮，将「设置 → 画面音效 → 界面语言」升级为点击展开的 6 国语言下拉选择菜单（带 ✓ 选中标记，支持鼠标点选与 PS5 手柄上下选择）。", "• MoSim-Style Settings Language Dropdown: Removed the Main Menu quick button and upgraded Settings → Display → Language into a clickable 6-language dropdown popup (with active checkmark and full mouse / PS5 nav).", "• 設定頁 MoSim 風格語言下拉欄：移除主選單頂部切語言按鈕，改為「設定 → 畫面音效」內的點擊展開 6 國語言下拉選單（支援滑鼠與 PS5 手把選擇）。", "• Menú desplegable de idioma en Ajustes: se eliminó el botón del menú principal y se añadió un desplegable estilo MoSim para los 6 idiomas.", "• 設定ページのドロップダウン言語選択：メインメニュー上部ボタンを廃止し、設定→表示・言語内にクリック式の6言語ドロップダウンを実装。", "• 설정 내 MoSim 스타일 언어 드롭다운: 메인 메뉴 상단 버튼을 제거하고 설정 → 화면·언어에 클릭 선택형 6개 언어 드롭다운 메뉴를 적용." },
             ["cl_v032_2"] = new[] { "• 中央 A 字架地面实场还原：依据官方组装图 8.13 节说明（Under Tile Strips 实赛压在地垫下方），移除原先露在地垫表面的两条横条，只保留两侧真实 FrameFootBar。", "• Authentic A-Frame Floor Surface: Per Assembly Guide Section 8.13 (Under Tile Strips sit beneath the foam tiles), removed both visible on-mat strips while keeping both authentic FrameFootBar rails.", "• 中央 A 字架地面實場還原：依官方組裝圖 8.13 節移除露在地墊表面的兩條 UnderTileStrip 橫條，僅保留兩側真實 FrameFootBar。", "• Base real del marco A-Frame: se retiraron las dos tiras superficiales UnderTileStrip según la guía oficial 8.13.", "• 中央Aフレーム床面の実場再現：公式手順8.13に従いマット表面のUnderTileStrip2本を撤去し正規FrameFootBarのみ保持。", "• 중앙 A-프레임 바닥 실전 고증: 공식 조립 가이드 8.13에 따라 매트 위 UnderTileStrip 2개를 제거하고 정품 FrameFootBar만 유지." },
             ["cl_v032_3"] = new[] { "• 主菜单品牌标识通用化：左上角水印简化为 FTC BIOBUZZ · TEAM 19705（移除 VESPA 字样），为后续扩展多款参赛车型预留空间。", "• Multi-Robot Ready Watermark: Simplified the top-left Main Menu badge to FTC BIOBUZZ · TEAM 19705 (removing VESPA) in preparation for future robot additions.", "• 主選單品牌標識通用化：左上角浮水印簡化為 FTC BIOBUZZ · TEAM 19705，為後續加入更多車型預留空間。", "• Marca principal preparada para múltiples robots: simplificada a FTC BIOBUZZ · TEAM 19705.", "• マルチロボット対応の左上ロゴ整理：FTC BIOBUZZ · TEAM 19705へ簡素化し今後の機体追加に備え。", "• 멀티 로봇 대비 메인 로고 정리: 추후 다양한 로봇 추가를 위해 좌상단 배지를 FTC BIOBUZZ · TEAM 19705로 간소화." },

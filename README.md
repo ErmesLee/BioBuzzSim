@@ -4,16 +4,16 @@
   <b>简体中文</b> &nbsp;|&nbsp; <a href="README_EN.md">English</a>
 </p>
 
-[![Version](https://img.shields.io/badge/version-v0.3.2%20Beta-f59e0b?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v0.3.3%20Beta-f59e0b?style=flat-square)](CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
-[![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-局域网-1v1-红蓝对抗6-国语言与赛场音效)
+[![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-局域网最高-2v2-红蓝对抗6-国语言与赛场音效)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2064--bit-2563eb?style=flat-square)](#从源码运行)
 
 **FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** 3D 赛场驾驶模拟器，专为 **PS5 DualSense** 手柄驾驶熟练度训练、真实物理机制仿真与局域网红蓝对抗打造，内置开源参赛机型 **Team 19705 WXYZ · VESPA (Gen-1)**。
 
 > [!NOTE]
-> 当前项目处于 **Beta 迭代开发阶段（`v0.3.2 Beta`）**，仅开放完整 Unity 源码仓库。面向所有队伍的预编译独立版安装包计划于 **`v1.0` 正式版** 起在 GitHub Releases 公开发布。
+> 当前项目处于 **Beta 迭代开发阶段（`v0.3.3 Beta`）**，仅开放完整 Unity 源码仓库。面向所有队伍的预编译独立版安装包计划于 **`v1.0` 正式版** 起在 GitHub Releases 公开发布。
 
 ---
 
@@ -38,9 +38,9 @@
 - **闭环四连杆花铲与防卡滞保护**：舵机摇臂、连杆与花铲通过 YZ 平面两圆交点实时解算（`0.000 mm` 销轴误差），内置下放防抱 Hive 架与花筒内收铲防卡绿管扫掠保护。
 - **360° 自动瞄准与风阻解析补偿**：炮台自动瞄准 34° 倾斜五边形开口喉部，并针对镂空 Pollen 线性空气阻力（`linearDamping = 0.25`）接入闭式解析速度补偿，支持近/斜/远各射道精准入仓。
 
-### 3. 局域网 1v1 红蓝对抗、6 国语言与赛场音效
-- **免服务器局域网 1v1 红蓝 PK（类 MC 自动搜房）**：内置 60 Hz 主从权威 UDP 联机引擎（IPv4 Multicast + 多网卡子网广播 + 主动搜房自动列出同网房间，保留手动 IP / `127.0.0.1` 直连兜底），红方房主与蓝方客机实时同步双车（蓝方车保留原版红铝车身、仅换装两侧蓝底白字 `19705` 队号牌）、双 Hive 与全部 56 颗球；支持 **2:00 红蓝对抗 PK** 与 **局域网自由联机**。
-- **官方规则 G407 双向判罚与红牌判负**：双方独立计时监控超过 4 颗球超持，超时未吐出将判 **Major Foul（直接给对方 +20 分）**、每 3 秒追罚与黄/红牌；在 2:00 红蓝 PK 中，**两黄变红触发红牌将立即 DQ 判负，对方直接获胜**！
+### 3. 局域网最高 2v2 红蓝对抗、6 国语言与赛场音效
+- **免服务器局域网最高 2v2 红蓝 PK（类 MC 自动搜房）**：内置 50 Hz 主机权威差量压缩 UDP 联机引擎（IPv4 Multicast + 多网卡子网广播 + 主动搜房自动列出同网房间，保留手动 IP / `127.0.0.1` 直连兜底），支持 1 房主 + 最多 3 客机，进房后可自由点选 **红 1 / 红 2 / 蓝 1 / 蓝 2** 任意空位，红蓝两边都有人才能开赛（`1v1` / `2v1` / `1v2` / `2v2`）；每台车独立出生点与 4 颗预装球，本地玩家车顶悬浮指示标，蓝方车保留原版红铝车身、仅换装两侧蓝底白字 `19705` 队号牌；支持 **2:00 红蓝对抗 PK** 与 **局域网自由联机**。
+- **官方规则 G407 双向判罚与红牌判负**：每台车独立计时监控超过 4 颗球超持，超时未吐出将判 **Major Foul（直接给对方 +20 分）**、每 3 秒追罚与黄/红牌；在 2:00 红蓝 PK 中，**两黄变红触发红牌将立即 DQ 判负，对方直接获胜**！
 - **单人练习模式**：保留 **自由练习（Free Practice）** 与官方 **2:00 手动计时挑战（Timed Challenge）**（1:00 解锁 Nectar、0:30 Endgame 提示、本地 Top 5 排行榜与终局加分统计）。
 - **6 国语言即时切换（i18n）**：内置 **简体中文 / English / 繁體中文 / Español / 日本語 / 한국어** 全界面实时热切换（首次启动自动匹配系统语言，可在「设置 → 画面音效 → 界面语言」下拉栏中直接点选，内置韩文 `Malgun Gothic` 动态回退字体保证零缺字）。
 - **MoSim 风格界面与全手柄导航**：全屏实景主菜单、FIRST 转播底栏、MoSim 风格联机大厅、单人暂停真正冻结物理时间轴（`Time.timeScale = 0`）；支持 PS5 手柄全界面导航与 PS5 / 键盘全动作自定义改键（键盘默认全空）。
@@ -108,8 +108,8 @@ BioBuzzSim/
 │   └── UI/                    # MoSim 风格 UI Toolkit 界面、多语言控制器与中/韩动态字体 (YaHei / Malgun)
 ├── docs/images/               # README 实机预览截图
 ├── README_EN.md               # 英文版项目说明
-├── CHANGELOG.md               # 中文版本更新日志 (v0.1 ~ v0.3.2 Beta)
-├── CHANGELOG_EN.md            # 英文版本更新日志 (v0.1 ~ v0.3.2 Beta)
+├── CHANGELOG.md               # 中文版本更新日志 (v0.1 ~ v0.3.3 Beta)
+├── CHANGELOG_EN.md            # 英文版本更新日志 (v0.1 ~ v0.3.3 Beta)
 └── LICENSE                    # CC BY-NC-SA 4.0 非商业开放源码协议
 ```
 

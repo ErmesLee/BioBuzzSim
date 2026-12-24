@@ -8,7 +8,17 @@ Featured Robot: Team 19705 WXYZ · **VESPA Gen-1**
 
 ---
 
-## v0.3.2 Beta (2026-12-24 · Current)
+## v0.3.3 Beta (2026-12-24 · Current)
+
+### LAN Up-to-2v2 PK, Stutter-Free Networking & Faster Turning
+- **LAN Up-to-2v2 Selectable Slots**: 1 host + up to 3 clients; anyone in the room can click any open **Red 1 / Red 2 / Blue 1 / Blue 2** slot to switch sides. The host can start only when both alliances have at least one driver (`1v1` / `2v1` / `1v2` / `2v2`). Each robot gets its own spawn (clear of Flowers and Park tiles) and 4 preloaded Pollen, and a floating beacon marks your own robot in LAN matches. G407 is tracked per robot and rolled up into alliance Yellow/Red Cards; each parked robot scores `+5` (up to `+10` per alliance in 2v2). LAN protocol bumped to `v3` — all PCs must run the same version.
+- **Stutter-Free LAN Overhaul**: Per-frame client interpolation with linear/angular velocity extrapolation; disabled rigidbody interpolation and colliders on client replicas; silenced periodic multicast/broadcast during matches (removing Wi-Fi DTIM latency spikes); 50 Hz physics-locked delta ball snapshots (~335 bytes/frame in 2v2); zero-GC receive buffers and instant input-edge packets.
+- **Faster Turning**: Re-calibrated against `Vespa-12.0-Super` Mecanum geometry — max in-place spin rate raised from `285°/s` to `370°/s`, angular accel/decel from `24 / 30` to `42 / 50 rad/s²`.
+- **LAN Lobby Layout Fix**: Fixed the Start Match button overflowing past the card edge.
+
+---
+
+## v0.3.2 Beta (2026-12-24)
 
 ### Settings Language Dropdown, Field Accuracy & Multi-Robot Prep
 - **MoSim-Style Language Dropdown**: Removed the Main Menu top-bar language button and upgraded **Settings → Display → Language** into a clickable 6-language dropdown popup (active `✓` marker, mouse & PS5 DualSense navigation, click-outside / `○` / `Esc` dismiss).

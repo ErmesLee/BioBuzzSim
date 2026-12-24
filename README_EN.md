@@ -4,16 +4,16 @@
   <a href="README.md">简体中文</a> &nbsp;|&nbsp; <b>English</b>
 </p>
 
-[![Version](https://img.shields.io/badge/version-v0.3.2%20Beta-f59e0b?style=flat-square)](CHANGELOG_EN.md)
+[![Version](https://img.shields.io/badge/version-v0.3.3%20Beta-f59e0b?style=flat-square)](CHANGELOG_EN.md)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
-[![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-serverless-lan-1v1-pk-6-languages--arena-audio)
+[![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-serverless-lan-up-to-2v2-pk-6-languages--arena-audio)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2064--bit-2563eb?style=flat-square)](#getting-started)
 
-A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST Tech Challenge (FTC) BIOBUZZ™** season, built in **Unity 6.7 LTS (URP)** for realistic **PS5 DualSense** TeleOp practice, Newtonian arena physics, and serverless **LAN 1v1 Red vs Blue PK**, featuring **Team 19705 WXYZ's VESPA (Gen-1)** robot.
+A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST Tech Challenge (FTC) BIOBUZZ™** season, built in **Unity 6.7 LTS (URP)** for realistic **PS5 DualSense** TeleOp practice, Newtonian arena physics, and serverless **LAN up-to-2v2 Red vs Blue PK**, featuring **Team 19705 WXYZ's VESPA (Gen-1)** robot.
 
 > [!NOTE]
-> This project is currently in active Beta (**`v0.3.2 Beta`**). Complete Unity source code is open here; prebuilt standalone Windows binaries for all teams will be published on GitHub Releases starting at **`v1.0`**.
+> This project is currently in active Beta (**`v0.3.3 Beta`**). Complete Unity source code is open here; prebuilt standalone Windows binaries for all teams will be published on GitHub Releases starting at **`v1.0`**.
 
 ---
 
@@ -38,9 +38,9 @@ A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST 
 - **Closed-Loop 4-Bar Flower Scoop & Anti-Jam Guards**: Servo horn, linkage rod, and scoop solve exact YZ two-circle kinematics (`0.000 mm` pin error), paired with downward Hive-frame anti-hook and upward Flower green-tube sweep guards.
 - **360° Drag-Compensated Auto-Aim Turret**: Automatically aims into the 34°-tilted pentagonal Hive mouth throat with closed-form linear aerodynamic drag compensation (`linearDamping = 0.25`) for accurate scoring from near, angled, and far lanes.
 
-### 3. Serverless LAN 1v1 PK, 6 Languages & Arena Audio
-- **Serverless LAN 1v1 Red vs Blue PK (Minecraft-Style Room Discovery)**: Zero-dependency 60 Hz host-authoritative UDP engine (~632-byte world snapshots syncing 2 robots, 2 Hives, and all 56 balls). Uses IPv4 Multicast + per-NIC subnet broadcast + active query so rooms on the same Wi-Fi/hotspot appear automatically with one-click join (plus manual IP / `127.0.0.1` local loopback fallback). The Blue robot preserves Team 19705's original red-and-aluminum chassis while swapping only the slide-in side plates to FTC Blue `19705`.
-- **Bilateral FTC Rule G407 & Instant Red Card DQ**: Independent Red and Blue referees monitor >4-ball hoarding, issuing **Major Fouls (+20 pts to the opponent)**, 3-second continuous penalties, and Yellow/Red Cards. In **2:00 Red vs Blue PK**, a second Yellow Card triggers an **immediate Red Card DQ loss**!
+### 3. Serverless LAN up-to-2v2 PK, 6 Languages & Arena Audio
+- **Serverless LAN up-to-2v2 Red vs Blue PK (Minecraft-Style Room Discovery)**: Zero-dependency 50 Hz host-authoritative delta-compressed UDP engine (1 host + up to 3 clients, ~335-byte snapshots syncing 4 robots, 2 Hives, and all 56 balls). Players freely pick any open **Red 1 / Red 2 / Blue 1 / Blue 2** slot; the match starts only when both alliances have at least one driver (`1v1` / `2v1` / `1v2` / `2v2`), each robot gets its own spawn and 4 preloaded Pollen, and a floating beacon marks your own robot. Uses IPv4 Multicast + per-NIC subnet broadcast + active query so rooms on the same Wi-Fi/hotspot appear automatically with one-click join (plus manual IP / `127.0.0.1` local loopback fallback). The Blue robot preserves Team 19705's original red-and-aluminum chassis while swapping only the slide-in side plates to FTC Blue `19705`.
+- **Bilateral FTC Rule G407 & Instant Red Card DQ**: Per-robot referees monitor >4-ball hoarding, issuing **Major Fouls (+20 pts to the opponent)**, 3-second continuous penalties, and Yellow/Red Cards. In **2:00 Red vs Blue PK**, a second Yellow Card triggers an **immediate Red Card DQ loss**!
 - **Solo Practice Modes**: Includes **Free Practice** and official **2:00 TeleOp Timed Challenge** (1:00 Nectar unlock, 0:30 Endgame cue, local Top 5 leaderboard, and end-of-match Cell/Garden/Park breakdown).
 - **6-Language Live Localization (i18n)**: Instant hot-swap across **Simplified Chinese, English, Traditional Chinese, Spanish, Japanese, and Korean** (`BioBuzzLocalization`, OS language auto-detection on first launch, MoSim-styled dropdown selector in **Settings → Display → Language**, and bundled `Malgun Gothic` dynamic Hangul fallback font).
 - **MoSim-Inspired UI & Full PS5 Navigation**: Full-bleed live arena menu, FIRST broadcast scoreboard dock, true `Time.timeScale = 0` solo pause, full PS5 DualSense menu navigation, and interactive rebinding for both PS5 and Keyboard (keyboard unbound by default).
