@@ -738,7 +738,7 @@
 
                             <ui:VisualElement class="lan-btn-stack">
                                 <ui:Button name="BtnLanHostToggle" text="创建红方房间" class="mosim-blue-btn lan-action-btn" />
-                                <ui:Button name="BtnLanStartMatch" text="开始红蓝对抗" class="mosim-start-btn lan-action-btn hidden" />
+                                <ui:Button name="BtnLanStartMatch" text="开始红蓝对抗" class="mosim-start-btn lan-action-btn lan-action-btn--start hidden" />
                             </ui:VisualElement>
                         </ui:VisualElement>
 
@@ -754,12 +754,25 @@
                             <ui:ScrollView name="LanRoomsList" class="lan-rooms-list" />
                             <ui:Label name="LanRoomsEmpty" text="暂未发现附近房间 · 请确认房主已点「创建红方房间」且在同一 Wi-Fi / 手机热点下（无需输 IP，搜到后点一下即可加入）" class="lan-rooms-empty" />
 
-                            <ui:VisualElement class="lan-fallback-divider" />
-                            <ui:Label name="Loc_lan_fallback_lbl" text="搜不到房间时可用 · 手动 IP 直连" class="lan-fallback-label" />
-                            <ui:VisualElement class="mosim-setting-row lan-ip-row">
-                                <ui:Label name="Loc_lan_host_ip_lbl" text="房主 IP" class="mosim-row-label" />
-                                <ui:TextField name="InputLanIp" value="127.0.0.1" class="lan-ip-field" />
-                                <ui:Button name="BtnLanJoinIp" text="IP 直连" class="mosim-mini-blue-btn lan-ip-join-btn" />
+                            <ui:VisualElement name="LanRosterBox" class="lan-roster-box hidden">
+                                <ui:VisualElement class="lan-roster-row">
+                                    <ui:Label name="Loc_lan_roster_red" text="红方阵营 RED" class="lan-roster-side lan-roster-side--red" />
+                                    <ui:Label name="LanRosterRedVal" text="19705 VESPA" class="lan-roster-val" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="lan-roster-row lan-roster-row--divider">
+                                    <ui:Label name="Loc_lan_roster_blue" text="蓝方阵营 BLUE" class="lan-roster-side lan-roster-side--blue" />
+                                    <ui:Label name="LanRosterBlueVal" text="等待加入..." class="lan-roster-val" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+
+                            <ui:VisualElement name="LanDirectConnectSection" class="lan-direct-section">
+                                <ui:VisualElement class="lan-fallback-divider" />
+                                <ui:Label name="Loc_lan_fallback_lbl" text="搜不到房间时可用 · 手动 IP 直连" class="lan-fallback-label" />
+                                <ui:VisualElement class="mosim-setting-row lan-ip-row">
+                                    <ui:Label name="Loc_lan_host_ip_lbl" text="房主 IP" class="mosim-row-label" />
+                                    <ui:TextField name="InputLanIp" value="127.0.0.1" class="lan-ip-field" />
+                                    <ui:Button name="BtnLanJoinIp" text="IP 直连" class="mosim-mini-blue-btn lan-ip-join-btn" />
+                                </ui:VisualElement>
                             </ui:VisualElement>
 
                             <ui:VisualElement class="lan-btn-stack">

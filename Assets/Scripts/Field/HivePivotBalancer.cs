@@ -59,10 +59,13 @@ namespace BioBuzzSim.Field
         private float lastRaisedLeverTorqueNm;
         private int lastRaisedBallCount;
         private bool networkReplicaMode;
+        private Quaternion netTargetLocalRot = Quaternion.identity;
+        private bool hasNetTargetRot;
 
         public void SetNetworkReplicaMode(bool isReplica)
         {
             networkReplicaMode = isReplica;
+            hasNetTargetRot = false;
             if (rb != null)
             {
                 if (isReplica)
@@ -78,23 +81,28 @@ namespace BioBuzzSim.Field
                 {
                     rb.isKinematic = false;
                 }
+                rb.interpolation = isReplica ? RigidbodyInterpolation.None : RigidbodyInterpolation.Interpolate;
             }
         }
 
         public void ApplyNetworkState(float tiltDeg, int tipCount, int raisedBallCount, bool snap = false)
         {
-            Quaternion targetRot = Quaternion.Euler(tiltDeg, 0f, 0f);
+            netTargetLocalRot = Quaternion.Euler(tiltDeg, 0f, 0f);
+            hasNetTargetRot = true;
             if (snap)
             {
-                transform.localRotation = targetRot;
-            }
-            else
-            {
-                float t = 1f - Mathf.Exp(-24f * Time.deltaTime);
-                transform.localRotation = Quaternion.Slerp(transform.localRotation, targetRot, t);
+                transform.localRotation = netTargetLocalRot;
             }
             TipCount = tipCount;
             lastRaisedBallCount = raisedBallCount;
+        }
+
+        private void Update()
+        {
+            if (!networkReplicaMode || !hasNetTargetRot) return;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            float t = 1f - Mathf.Exp(-22f * dt);
+            transform.localRotation = Quaternion.Slerp(transform.localRotation, netTargetLocalRot, t);
         }
 
         public bool IsRedAlliance => isRedAlliance;

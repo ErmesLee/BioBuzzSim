@@ -197,8 +197,13 @@ namespace BioBuzzSim.Robot
             lastRemoteOuttakeTapSeq = 0;
         }
 
+        private float netTargetTurretYawDeg;
+        private float netTargetScoopDeg;
+        private bool hasNetVisualTarget;
+
         public void SetNetworkReplicaMode(bool isReplica)
         {
+            hasNetVisualTarget = false;
             if (isReplica)
             {
                 // Release any locally captured balls cleanly without enabling physics on Client
@@ -222,15 +227,35 @@ namespace BioBuzzSim.Robot
             bool isScoopDep,
             bool snap = false)
         {
-            float t = snap ? 1f : (1f - Mathf.Exp(-24f * Time.deltaTime));
-            currentTurretYawDeg = Mathf.LerpAngle(currentTurretYawDeg, targetTurretYawDeg, t);
-            scoopAngleDeg = Mathf.Lerp(scoopAngleDeg, targetScoopDeg, t);
+            netTargetTurretYawDeg = targetTurretYawDeg;
+            netTargetScoopDeg = targetScoopDeg;
+            hasNetVisualTarget = true;
             currentIntakePower = intakePower;
             replicaHeldCount = heldCount;
             replicaConfirmedFull = isConfirmedFull;
             autoAimEnabled = isAutoAim;
             scoopDeployed = isScoopDep;
 
+            if (snap)
+            {
+                currentTurretYawDeg = targetTurretYawDeg;
+                scoopAngleDeg = targetScoopDeg;
+                ApplyReplicaMechanismVisualsNow();
+            }
+        }
+
+        private void UpdateNetworkReplicaVisuals()
+        {
+            if (!hasNetVisualTarget) return;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            float t = 1f - Mathf.Exp(-24f * dt);
+            currentTurretYawDeg = Mathf.LerpAngle(currentTurretYawDeg, netTargetTurretYawDeg, t);
+            scoopAngleDeg = Mathf.Lerp(scoopAngleDeg, netTargetScoopDeg, t);
+            ApplyReplicaMechanismVisualsNow();
+        }
+
+        private void ApplyReplicaMechanismVisualsNow()
+        {
             if (turret360Transform != null)
             {
                 turret360Transform.localRotation = Quaternion.Euler(0f, currentTurretYawDeg, 0f);
@@ -303,6 +328,7 @@ namespace BioBuzzSim.Robot
         {
             if (ControlSource == RobotControlSource.NetworkReplica)
             {
+                UpdateNetworkReplicaVisuals();
                 return;
             }
 

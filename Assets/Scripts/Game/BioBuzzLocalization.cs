@@ -469,6 +469,11 @@ namespace BioBuzzSim.Game
             ["lan_scan_connecting"] = new[] { "正在尝试连接红方主机...", "Connecting to Red Host...", "正在嘗試連線紅方主機...", "Conectando al anfitrión rojo...", "レッドホストへ接続中...", "레드 호스트 연결 중..." },
             ["lan_scan_found"] = new[] { "已发现 {0} 个局域网房间（实时刷新中{1}）", "Found {0} LAN room(s) (live scanning{1})", "已發現 {0} 個區網房間（即時重新整理中{1}）", "{0} sala(s) LAN encontrada(s) (actualizando{1})", "{0} 件のLANルームを検出（更新中{1}）", "LAN 방 {0}개 발견 (실시간 검색 중{1})" },
             ["lan_scan_searching"] = new[] { "正在自动搜索局域网房间（Multicast + 子网广播{0}）", "Scanning for LAN rooms (Multicast + Broadcast{0})", "正在自動搜尋區網房間（Multicast + 子網廣播{0}）", "Buscando salas LAN (Multicast + Broadcast{0})", "LANルームを自動検索中（Multicast + ブロードキャスト{0}）", "LAN 방 자동 검색 중 (Multicast + 브로드캐스트{0})" },
+            ["lan_roster_red"] = new[] { "红方阵营 RED", "RED ALLIANCE", "紅方陣營 RED", "ALIANZA ROJA", "レッド同盟", "레드 얼라이언스" },
+            ["lan_roster_blue"] = new[] { "蓝方阵营 BLUE", "BLUE ALLIANCE", "藍方陣營 BLUE", "ALIANZA AZUL", "ブルー同盟", "블루 얼라이언스" },
+            ["lan_roster_you_host"] = new[] { "本机房主 · 已就绪", "You (Host) · Ready", "本機房主 · 已就緒", "Tú (Anfitrión) · Listo", "あなた(ホスト) · 準備完了", "나 (호스트) · 준비 완료" },
+            ["lan_roster_you_blue"] = new[] { "本机蓝方 · 已就绪", "You (Blue) · Ready", "本機藍方 · 已就緒", "Tú (Azul) · Listo", "あなた(ブルー) · 準備完了", "나 (블루) · 준비 완료" },
+            ["lan_roster_waiting"] = new[] { "等待蓝方加入...", "Waiting for Blue...", "等待藍方加入...", "Esperando jugador azul...", "ブルー参加待ち...", "블루 참가 대기 중..." },
 
             // ===== LAN MANAGER STATUSES =====
             ["lan_st_idle"] = new[] { "未连接 · 请选择创建红方房间或加入蓝方", "Disconnected · Host a Red room or join as Blue", "未連線 · 請選擇建立紅方房間或加入藍方", "Desconectado · Crea una sala roja o únete como azul", "未接続 · レッド部屋を作成するかブルーで参加してください", "연결 안 됨 · 레드 방을 만들거나 블루로 참가하세요" },

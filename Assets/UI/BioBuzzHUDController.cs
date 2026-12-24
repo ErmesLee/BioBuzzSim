@@ -244,6 +244,10 @@ namespace BioBuzzSim.UI
         private Label lanScanStatusLabel;
         private ScrollView lanRoomsList;
         private Label lanRoomsEmpty;
+        private VisualElement lanRosterBox;
+        private Label lanRosterRedVal;
+        private Label lanRosterBlueVal;
+        private VisualElement lanDirectConnectSection;
         private TextField inputLanIp;
         private Button btnLanJoinIp;
         private Button btnLanDisconnect;
@@ -618,6 +622,10 @@ namespace BioBuzzSim.UI
             lanScanStatusLabel = root.Q<Label>("LanScanStatusLabel");
             lanRoomsList = root.Q<ScrollView>("LanRoomsList");
             lanRoomsEmpty = root.Q<Label>("LanRoomsEmpty");
+            lanRosterBox = root.Q<VisualElement>("LanRosterBox");
+            lanRosterRedVal = root.Q<Label>("LanRosterRedVal");
+            lanRosterBlueVal = root.Q<Label>("LanRosterBlueVal");
+            lanDirectConnectSection = root.Q<VisualElement>("LanDirectConnectSection");
             inputLanIp = root.Q<TextField>("InputLanIp");
             btnLanJoinIp = root.Q<Button>("BtnLanJoinIp");
             btnLanDisconnect = root.Q<Button>("BtnLanDisconnect");
@@ -2150,29 +2158,33 @@ namespace BioBuzzSim.UI
             bool isTimed = matchManager.IsTimedMode;
             if (scoreboardTitle != null)
             {
+                string nextTitle;
                 if (isLan)
                 {
                     string modeLabel = BioBuzzLocalization.T(isTimed ? "lan_mode_short_pk" : "lan_mode_short_free");
-                    scoreboardTitle.text = BioBuzzLocalization.F(matchManager.LocalPlayerIsBlue ? "sb_lan_blue" : "sb_lan_red", modeLabel);
+                    nextTitle = BioBuzzLocalization.F(matchManager.LocalPlayerIsBlue ? "sb_lan_blue" : "sb_lan_red", modeLabel);
                 }
                 else
                 {
-                    scoreboardTitle.text = BioBuzzLocalization.T(isTimed ? "sb_title_timed" : "sb_title_free");
+                    nextTitle = BioBuzzLocalization.T(isTimed ? "sb_title_timed" : "sb_title_free");
                 }
+                SetTextIfChanged(scoreboardTitle, nextTitle);
             }
 
             if (scoreboardVersionRight != null)
             {
+                string nextVer;
                 if (isLan && lanManager != null)
                 {
-                    scoreboardVersionRight.text = lanManager.IsClient
+                    nextVer = lanManager.IsClient
                         ? $"PING {lanManager.PingMs} ms"
-                        : "HOST · 60Hz";
+                        : "HOST · 50Hz";
                 }
                 else
                 {
-                    scoreboardVersionRight.text = defaultVersionRightText;
+                    nextVer = defaultVersionRightText;
                 }
+                SetTextIfChanged(scoreboardVersionRight, nextVer);
             }
 
             // Scores (official BIOBUZZ live score starts cleanly at 0; Hive Tip & Opponent Major Fouls award +20)
@@ -2213,7 +2225,7 @@ namespace BioBuzzSim.UI
                     blueScoreValue.RemoveFromClassList("sb-big-score--pulse");
                 }
             }
-            if (hudTipCount != null) hudTipCount.text = matchManager.LocalHiveTipCount.ToString();
+            if (hudTipCount != null) SetTextIfChanged(hudTipCount, matchManager.LocalHiveTipCount.ToString());
 
             // Scoreboard top-strip official G407 foul / Yellow Card / Red Card badges (Red + Blue)
             UpdateCardBadge(refereeCardBadge, isRedBadge: true, isLan, matchManager.HasRedCard, matchManager.YellowCardCount, matchManager.MajorFoulCount, matchManager.OpponentPenaltyPoints);
@@ -2223,7 +2235,7 @@ namespace BioBuzzSim.UI
             if (clockText != null)
             {
                 float sec = isTimed ? matchManager.RemainingSeconds : matchManager.ElapsedSeconds;
-                clockText.text = FormatClock(sec, countDown: isTimed);
+                SetTextIfChanged(clockText, FormatClock(sec, countDown: isTimed));
                 bool urgent = isTimed && matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.Playing && sec <= 30f;
                 clockText.EnableInClassList("sb-clock-text--urgent", urgent);
             }
@@ -2264,9 +2276,10 @@ namespace BioBuzzSim.UI
 
             if (subtabEomText != null)
             {
-                subtabEomText.text = isLan
+                string nextEom = isLan
                     ? BioBuzzLocalization.F("sb_eom_lan", matchManager.EndOfMatchBonus, matchManager.BlueEndOfMatchBonus)
                     : BioBuzzLocalization.F("sb_eom_solo", matchManager.EndOfMatchBonus);
+                SetTextIfChanged(subtabEomText, nextEom);
             }
 
             // Local player's VESPA compact integrated indicators (Host sees Red, Client sees Blue)
@@ -2282,9 +2295,10 @@ namespace BioBuzzSim.UI
 
                 if (hudHopperCount != null)
                 {
-                    hudHopperCount.text = overloaded
+                    string nextHopper = overloaded
                         ? (held >= legal + 2 ? $"{held}/{legal} !!" : $"{held}/{legal} !")
                         : $"{held}/{legal}";
+                    SetTextIfChanged(hudHopperCount, nextHopper);
                 }
 
                 for (int i = 0; i < 4; i++)
@@ -2306,7 +2320,7 @@ namespace BioBuzzSim.UI
                 if (indAutoAim != null && indAutoAimText != null)
                 {
                     bool autoOn = shooter.IsAutoAimEnabled;
-                    indAutoAimText.text = BioBuzzLocalization.T(autoOn ? "ind_aim_on" : "ind_aim_off");
+                    SetTextIfChanged(indAutoAimText, BioBuzzLocalization.T(autoOn ? "ind_aim_on" : "ind_aim_off"));
                     indAutoAim.EnableInClassList("sb-gold-badge--muted", !autoOn);
                 }
             }
@@ -2316,14 +2330,14 @@ namespace BioBuzzSim.UI
                 bool scoopOut = shooter != null && shooter.IsScoopDeployed;
                 if (scoopOut)
                 {
-                    indDriveScoopText.text = BioBuzzLocalization.T("ind_scoop");
+                    SetTextIfChanged(indDriveScoopText, BioBuzzLocalization.T("ind_scoop"));
                     indDriveScoop.AddToClassList("sb-gold-badge--alert");
                     indDriveScoop.RemoveFromClassList("sb-gold-badge--muted");
                 }
                 else
                 {
                     bool fc = drive == null || drive.IsFieldCentric;
-                    indDriveScoopText.text = BioBuzzLocalization.T(fc ? "ind_field" : "ind_robot");
+                    SetTextIfChanged(indDriveScoopText, BioBuzzLocalization.T(fc ? "ind_field" : "ind_robot"));
                     indDriveScoop.RemoveFromClassList("sb-gold-badge--alert");
                     indDriveScoop.EnableInClassList("sb-gold-badge--muted", !fc);
                 }
@@ -2389,8 +2403,25 @@ namespace BioBuzzSim.UI
             }
             SetVisible(btnLanStartMatch, hostConnected);
             SetVisible(btnLanRefresh, !hosting && !client);
+            SetVisible(lanDirectConnectSection, !hosting && !client);
             SetVisible(btnLanJoinIp, !hosting && !client);
             SetVisible(btnLanDisconnect, client);
+            SetVisible(lanRosterBox, hosting || client);
+            if (hosting || client)
+            {
+                if (lanRosterRedVal != null)
+                {
+                    lanRosterRedVal.text = hosting
+                        ? BioBuzzLocalization.T("lan_roster_you_host")
+                        : (string.IsNullOrEmpty(lanManager.ConnectedPeerLabel) ? "RED HOST" : lanManager.ConnectedPeerLabel);
+                }
+                if (lanRosterBlueVal != null)
+                {
+                    lanRosterBlueVal.text = client
+                        ? BioBuzzLocalization.T("lan_roster_you_blue")
+                        : (hostConnected ? lanManager.ConnectedPeerLabel : BioBuzzLocalization.T("lan_roster_waiting"));
+                }
+            }
             if (inputLanIp != null) inputLanIp.SetEnabled(!hosting && !client);
 
             // Auto-discovered Minecraft-style LAN room cards
@@ -2885,6 +2916,14 @@ namespace BioBuzzSim.UI
         {
             if (el == null) return;
             el.EnableInClassList("hidden", !visible);
+        }
+
+        private static void SetTextIfChanged(Label lbl, string value)
+        {
+            if (lbl != null && !string.Equals(lbl.text, value, StringComparison.Ordinal))
+            {
+                lbl.text = value;
+            }
         }
 
         private static string FormatClock(float totalSeconds, bool countDown)

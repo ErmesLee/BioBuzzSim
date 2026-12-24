@@ -1972,13 +1972,79 @@
 .lan-btn-stack {
     margin-top: auto;
     flex-direction: column;
+    align-items: stretch;
 }
 
 .lan-action-btn {
-    width: 100%;
+    width: auto;
+    align-self: stretch;
     height: 46px;
-    margin-top: 8px;
+    margin: 8px 0 0 0;
+    padding: 0 16px;
+    font-size: 17px;
+    -unity-font-style: bold;
     justify-content: center;
+}
+
+.lan-action-btn.gp-focus {
+    scale: 1 1;
+}
+
+.lan-action-btn--start {
+    background-color: #16A34A;
+    border-color: rgba(134, 239, 172, 0.55);
+}
+
+.lan-action-btn--start:hover,
+.lan-action-btn--start.gp-focus {
+    background-color: #22C55E;
+    border-color: #FFFFFF;
+}
+
+.lan-direct-section {
+    flex-direction: column;
+    margin-top: auto;
+}
+
+.lan-roster-box {
+    flex-direction: column;
+    background-color: rgba(10, 16, 32, 0.65);
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: rgba(148, 163, 184, 0.20);
+    padding: 12px 14px;
+    margin-top: 8px;
+}
+
+.lan-roster-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+}
+
+.lan-roster-row--divider {
+    border-top-width: 1px;
+    border-top-color: rgba(148, 163, 184, 0.16);
+}
+
+.lan-roster-side {
+    font-size: 14px;
+    -unity-font-style: bold;
+}
+
+.lan-roster-side--red {
+    color: #FCA5A5;
+}
+
+.lan-roster-side--blue {
+    color: #93C5FD;
+}
+
+.lan-roster-val {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: #FFFFFF;
 }
 
 .tip-toast--blue {

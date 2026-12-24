@@ -71,12 +71,14 @@ namespace BioBuzzSim.Field
                         body.angularVelocity = Vector3.zero;
                     }
                     body.isKinematic = true;
+                    body.interpolation = RigidbodyInterpolation.None;
                     Collider col = body.GetComponent<Collider>();
                     if (col != null) col.enabled = false;
                 }
                 else
                 {
                     body.isKinematic = false;
+                    body.interpolation = RigidbodyInterpolation.Interpolate;
                     Collider col = body.GetComponent<Collider>();
                     if (col != null) col.enabled = true;
                 }

@@ -44,6 +44,17 @@ namespace BioBuzzSim.Robot
         private byte lastRemoteResetHeadingSeq;
         private byte lastRemoteZeroHeadingSeq;
 
+        // Smooth per-frame Client replica interpolation + velocity dead-reckoning
+        private Vector3 netTargetPos;
+        private float netTargetYawDeg;
+        private Vector3 netTargetVel;
+        private float netTargetYawRateRad;
+        private float netTargetRecvTime;
+        private bool hasNetTarget;
+        private Collider[] cachedColliders;
+        private bool[] cachedColliderWasEnabled;
+        private bool replicaCollidersDisabled;
+
         public RobotControlSource ControlSource { get; set; } = RobotControlSource.LocalHardware;
         public bool IsLocalAudioOwner { get; set; } = true;
         public bool IsFieldCentric => fieldCentric;
@@ -68,6 +79,7 @@ namespace BioBuzzSim.Robot
         public void SetNetworkReplicaMode(bool isReplica)
         {
             ControlSource = isReplica ? RobotControlSource.NetworkReplica : RobotControlSource.LocalHardware;
+            hasNetTarget = false;
             if (rb != null)
             {
                 if (!isReplica && rb.isKinematic)
@@ -83,27 +95,69 @@ namespace BioBuzzSim.Robot
                     }
                     rb.isKinematic = true;
                 }
+                // Disable PhysX 50 Hz RigidbodyInterpolation on kinematic network replicas so Update() renders silky-smooth at full monitor FPS!
+                rb.interpolation = isReplica ? RigidbodyInterpolation.None : RigidbodyInterpolation.Interpolate;
+            }
+            SetReplicaCollidersDisabled(isReplica);
+        }
+
+        private void SetReplicaCollidersDisabled(bool disable)
+        {
+            if (disable == replicaCollidersDisabled) return;
+            if (cachedColliders == null)
+            {
+                cachedColliders = GetComponentsInChildren<Collider>(true);
+                cachedColliderWasEnabled = new bool[cachedColliders.Length];
+                for (int i = 0; i < cachedColliders.Length; i++)
+                {
+                    cachedColliderWasEnabled[i] = cachedColliders[i] != null && cachedColliders[i].enabled;
+                }
+            }
+            for (int i = 0; i < cachedColliders.Length; i++)
+            {
+                if (cachedColliders[i] == null) continue;
+                cachedColliders[i].enabled = disable ? false : cachedColliderWasEnabled[i];
+            }
+            replicaCollidersDisabled = disable;
+        }
+
+        public void ApplyNetworkPose(Vector3 worldPos, float yawDeg, Vector3 horizVel, float yawRateRad, bool isFieldCentric, bool isSlow, bool snap = false)
+        {
+            worldPos.y = 0.002f;
+            netTargetPos = worldPos;
+            netTargetYawDeg = yawDeg;
+            netTargetVel = horizVel;
+            netTargetYawRateRad = yawRateRad;
+            netTargetRecvTime = Time.unscaledTime;
+            hasNetTarget = true;
+
+            currentHorizontalVel = horizVel;
+            currentYawRateRad = yawRateRad;
+            fieldCentric = isFieldCentric;
+            IsSlowMode = isSlow;
+
+            if (snap || (transform.position - worldPos).sqrMagnitude > 0.85f)
+            {
+                transform.position = worldPos;
+                transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
             }
         }
 
-        public void ApplyNetworkPose(Vector3 worldPos, float yawDeg, Vector3 horizVel, bool isFieldCentric, bool isSlow, bool snap = false)
+        private void UpdateNetworkReplicaTransform()
         {
-            worldPos.y = 0.002f;
-            Quaternion targetRot = Quaternion.Euler(0f, yawDeg, 0f);
-            if (snap || (transform.position - worldPos).sqrMagnitude > 0.65f)
-            {
-                transform.position = worldPos;
-                transform.rotation = targetRot;
-            }
-            else
-            {
-                float t = 1f - Mathf.Exp(-24f * Time.deltaTime);
-                transform.position = Vector3.Lerp(transform.position, worldPos, t);
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, t);
-            }
-            currentHorizontalVel = horizVel;
-            fieldCentric = isFieldCentric;
-            IsSlowMode = isSlow;
+            if (!hasNetTarget) return;
+
+            // Gentle dead-reckoning (capped to 65 ms) eliminates freeze frames across Wi-Fi packet jitter
+            float extrapDt = Mathf.Clamp(Time.unscaledTime - netTargetRecvTime, 0f, 0.065f);
+            Vector3 desiredPos = netTargetPos + netTargetVel * extrapDt;
+            desiredPos.y = 0.002f;
+            float desiredYaw = netTargetYawDeg + netTargetYawRateRad * Mathf.Rad2Deg * extrapDt;
+            Quaternion desiredRot = Quaternion.Euler(0f, desiredYaw, 0f);
+
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            float t = 1f - Mathf.Exp(-26f * dt);
+            transform.position = Vector3.Lerp(transform.position, desiredPos, t);
+            transform.rotation = Quaternion.Slerp(transform.rotation, desiredRot, t);
         }
 
         public float SlowModeMultiplier
@@ -148,7 +202,11 @@ namespace BioBuzzSim.Robot
 
         private void Update()
         {
-            if (ControlSource == RobotControlSource.NetworkReplica) return;
+            if (ControlSource == RobotControlSource.NetworkReplica)
+            {
+                UpdateNetworkReplicaTransform();
+                return;
+            }
             if (InputLocked) return;
             HandleModeToggles();
         }
