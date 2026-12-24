@@ -33,6 +33,17 @@ public static class BioBuzzMeshFactory
     }
 
     /// <summary>
+    /// Generates a watertight convex pentagonal plate mesh matching the interior of PentagonalGoalRib
+    /// so the transparent Cell BackSkin fits flush with zero protruding rectangular corners.
+    /// </summary>
+    public static Mesh CreateOrLoadPentagonalBackMesh(string assetPath, float halfW, float floorY, float eaveY, float peakY, float thickness)
+    {
+        Mesh mesh = BuildPentagonalBackMesh(halfW, floorY, eaveY, peakY, thickness);
+        mesh.name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+        return SaveOrUpdateMeshAsset(mesh, assetPath);
+    }
+
+    /// <summary>
     /// Generates a smooth 24-sided chamfered hollow ring mesh for Flower Bottom/Middle/Top Rings.
     /// </summary>
     public static Mesh CreateOrLoadFlowerRingMesh(string assetPath, float innerRadius, float outerRadius, float height, int segments = 24)
@@ -390,6 +401,65 @@ public static class BioBuzzMeshFactory
         return mesh;
     }
 
+    private static Mesh BuildPentagonalBackMesh(float halfW, float floorY, float eaveY, float peakY, float thickness)
+    {
+        Vector2[] pts =
+        {
+            new Vector2(-halfW, floorY),
+            new Vector2(+halfW, floorY),
+            new Vector2(+halfW, eaveY),
+            new Vector2(0f, peakY),
+            new Vector2(-halfW, eaveY)
+        };
+
+        var verts = new List<Vector3>(38);
+        var tris = new List<int>(48);
+        float hz = thickness * 0.5f;
+
+        Vector3[] f = new Vector3[5];
+        Vector3[] b = new Vector3[5];
+        for (int i = 0; i < 5; i++)
+        {
+            f[i] = new Vector3(pts[i].x, pts[i].y, +hz);
+            b[i] = new Vector3(pts[i].x, pts[i].y, -hz);
+        }
+
+        // Front (+Z) and back (-Z) flat pentagonal caps
+        AddTri(verts, tris, f[0], f[1], f[2], Vector3.forward);
+        AddTri(verts, tris, f[0], f[2], f[3], Vector3.forward);
+        AddTri(verts, tris, f[0], f[3], f[4], Vector3.forward);
+
+        AddTri(verts, tris, b[0], b[2], b[1], Vector3.back);
+        AddTri(verts, tris, b[0], b[3], b[2], Vector3.back);
+        AddTri(verts, tris, b[0], b[4], b[3], Vector3.back);
+
+        // 5 perimeter rim quads
+        for (int i = 0; i < 5; i++)
+        {
+            int next = (i + 1) % 5;
+            Vector2 edge = pts[next] - pts[i];
+            Vector3 outNorm = new Vector3(edge.y, -edge.x, 0f).normalized;
+            AddQuad(verts, tris, b[i], b[next], f[next], f[i], outNorm);
+        }
+
+        var uvs = new List<Vector2>(verts.Count);
+        float width = Mathf.Max(0.001f, halfW * 2f);
+        float height = Mathf.Max(0.001f, peakY - floorY);
+        for (int i = 0; i < verts.Count; i++)
+        {
+            uvs.Add(new Vector2((verts[i].x + halfW) / width, (verts[i].y - floorY) / height));
+        }
+
+        Mesh mesh = new Mesh();
+        mesh.SetVertices(verts);
+        mesh.SetUVs(0, uvs);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        mesh.RecalculateTangents();
+        return mesh;
+    }
+
     private static Mesh BuildChamferedRingMesh(float innerR, float outerR, float height, int segments)
     {
         var verts = new List<Vector3>();
@@ -441,6 +511,22 @@ public static class BioBuzzMeshFactory
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
         return mesh;
+    }
+
+    private static void AddTri(List<Vector3> verts, List<int> tris, Vector3 a, Vector3 b, Vector3 c, Vector3 desiredNormal)
+    {
+        int i = verts.Count;
+        verts.Add(a); verts.Add(b); verts.Add(c);
+
+        Vector3 n = Vector3.Cross(b - a, c - a);
+        if (Vector3.Dot(n, desiredNormal) >= 0f)
+        {
+            tris.Add(i + 0); tris.Add(i + 1); tris.Add(i + 2);
+        }
+        else
+        {
+            tris.Add(i + 0); tris.Add(i + 2); tris.Add(i + 1);
+        }
     }
 
     private static void AddQuad(List<Vector3> verts, List<int> tris, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 desiredNormal)

@@ -73,7 +73,7 @@ namespace BioBuzzSim.Robot
         [SerializeField] private float fireCooldown = 0.20f; // 0.2s/group VESPA spec
         [SerializeField] private float manualLaunchSpeed = 5.4f;
         [SerializeField] private float manualLaunchElevationDeg = 52f;
-        [SerializeField] private float minApexHeightAboveTarget = 0.36f;
+        [SerializeField] private float minApexHeightAboveTarget = 0.28f;
         [SerializeField] private bool showTrajectoryPreview = false;
 
         private struct HeldPollenState
@@ -677,7 +677,10 @@ namespace BioBuzzSim.Robot
                 Transform activeCell = GetActiveUpwardHiveCell();
                 if (activeCell != null)
                 {
-                    Vector3 aimPoint = activeCell.position + Vector3.up * 0.08f;
+                    // Aim cleanly through the 34-deg tilted open pentagonal mouth (FrontGoalRib)
+                    // rather than down through the closed top polycarbonate roof.
+                    float mouthDirSign = activeCell.localPosition.z >= 0f ? 1f : -1f;
+                    Vector3 aimPoint = activeCell.TransformPoint(new Vector3(0f, -0.01f, mouthDirSign * 0.04f));
                     Vector3 robotVel = chassisRb != null ? new Vector3(chassisRb.linearVelocity.x, 0f, chassisRb.linearVelocity.z) : Vector3.zero;
 
                     if (SolveBallisticLaunch(muzzlePos, aimPoint, robotVel, out Vector3 worldLaunchVel))
@@ -729,8 +732,8 @@ namespace BioBuzzSim.Robot
             float dyUp = Mathf.Max(0.05f, apexY - start.y);
             float dyDown = Mathf.Max(0.05f, apexY - target.y);
 
-            float vy = Mathf.Sqrt(2f * g * dyUp);
-            float tUp = vy / g;
+            float vyVac = Mathf.Sqrt(2f * g * dyUp);
+            float tUp = vyVac / g;
             float tDown = Mathf.Sqrt(2f * dyDown / g);
             float totalTime = tUp + tDown;
 
@@ -740,8 +743,29 @@ namespace BioBuzzSim.Robot
                 return false;
             }
 
+            // Exact closed-form compensation for perforated Pollen aerodynamic linear damping (k = rb.linearDamping)
+            float dragK = 0.25f;
+            if (pollenHopper.Count > 0 && pollenHopper[0].Ball != null)
+            {
+                dragK = Mathf.Max(0f, pollenHopper[0].Ball.linearDamping);
+            }
+
             Vector3 flatDelta = new Vector3(target.x - start.x, 0f, target.z - start.z);
-            Vector3 requiredFlatVel = flatDelta / totalTime;
+            Vector3 requiredFlatVel;
+            float vy;
+            if (dragK > 0.001f)
+            {
+                float oneMinusExp = Mathf.Max(0.0001f, 1f - Mathf.Exp(-dragK * totalTime));
+                float effTime = oneMinusExp / dragK;
+                requiredFlatVel = flatDelta / effTime;
+                float dy = target.y - start.y;
+                vy = (dragK * dy + g * totalTime) / oneMinusExp - (g / dragK);
+            }
+            else
+            {
+                requiredFlatVel = flatDelta / totalTime;
+                vy = vyVac;
+            }
 
             float maxHorizSpeed = 7.2f;
             if (requiredFlatVel.magnitude > maxHorizSpeed)

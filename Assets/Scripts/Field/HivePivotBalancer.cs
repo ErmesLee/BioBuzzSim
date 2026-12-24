@@ -27,23 +27,23 @@ namespace BioBuzzSim.Field
         [Header("Pure Physical Bi-Stable Calibration")]
         [SerializeField] private float restTiltDegrees = 34f;
         // Over-center holding torque at +/-34 deg rest stop (N*m).
-        // Measured real PhysX lever-arm torques at +34 deg:
-        //   7 Pollen on floor             ~ 0.535 N*m (no tip)
-        //   3 Nectar + 2 Pollen           ~ 0.534 N*m (no tip)
-        //   8 Pollen bunched + 1 on back  ~ 0.558 N*m (no tip due to shorter lever arm!)
-        //   8 Pollen spread outward       ~ 0.634 N*m (tips!)
-        //   3 Nectar + 3 Pollen           ~ 0.646 N*m (tips!)
-        [SerializeField] private float bistableHoldTorqueAtRest = 0.575f;
-        [SerializeField] private float linearDamperStrength = 0.32f;
-        [SerializeField] private float bearingFrictionTorque = 0.010f;
+        // Measured real PhysX lever-arm torques at +34 deg on 1:1 official 50.8 cm Cell:
+        //   7 Pollen across bottom        ~ 0.415 N*m (no tip)
+        //   3 Nectar + 2 Pollen           ~ 0.410 N*m (no tip)
+        //   8 Pollen (7 bottom + 1 back)  ~ 0.465 N*m (no tip due to shorter lever arm!)
+        //   3 Nectar + 3 Pollen           ~ 0.488 N*m (tips!)
+        //   8 Pollen spread outward       ~ 0.488 - 0.502 N*m (tips!)
+        [SerializeField] private float bistableHoldTorqueAtRest = 0.474f;
+        [SerializeField] private float linearDamperStrength = 0.11f;
+        [SerializeField] private float bearingFrictionTorque = 0.004f;
         [SerializeField] private float hiveBodyMassKg = 0.90f;
 
         [Header("Passive Angle State Thresholds")]
         [SerializeField] private float tippedThresholdDegrees = 12f;
         [SerializeField] private float latchCompleteAngleDegrees = 24f;
 
-        // Interior dimensions of each pentagonal Hive Cell (used ONLY for read-only end-of-match UI count)
-        private static readonly Vector3 CellBoundsHalfExtents = new Vector3(0.205f, 0.20f, 0.185f);
+        // Interior dimensions of each 1:1 official pentagonal Hive Cell (50.8 x 35.6 x 29.55 cm)
+        private static readonly Vector3 CellBoundsHalfExtents = new Vector3(0.258f, 0.190f, 0.165f);
 
         private Rigidbody rb;
         private HingeJoint hinge;
@@ -84,7 +84,7 @@ namespace BioBuzzSim.Field
 
             rb.mass = hiveBodyMassKg;
             rb.centerOfMass = Vector3.zero;
-            rb.angularDamping = 0.35f;
+            rb.angularDamping = 0.16f;
             rb.sleepThreshold = 0.0001f;
             // High solver iterations ensure accurate multi-ball contact force & lever-arm transfer
             rb.solverIterations = 24;
