@@ -108,9 +108,12 @@ namespace BioBuzzSim.Game
         [SerializeField] private HivePivotBalancer blueHive;
         [SerializeField] private ArenaCameraRig cameraRig;
 
-        [Header("Optional Sound Hooks")]
+        [Header("Official FTC Arena Sound Hooks")]
         [SerializeField] private AudioClip uiClickSfx;
         [SerializeField] private AudioClip countdownBeepSfx;
+        [SerializeField] private AudioClip countdown3Sfx;
+        [SerializeField] private AudioClip countdown2Sfx;
+        [SerializeField] private AudioClip countdown1Sfx;
         [SerializeField] private AudioClip matchStartSfx;
         [SerializeField] private AudioClip hiveTipSfx;
         [SerializeField] private AudioClip endgameWarningSfx;
@@ -298,7 +301,7 @@ namespace BioBuzzSim.Game
                 if (whole != lastCountdownWhole && whole > 0)
                 {
                     lastCountdownWhole = whole;
-                    audioManager?.PlayCountdownBeep(countdownBeepSfx);
+                    audioManager?.PlayCountdownBeep(GetCountdownClip(whole));
                     OnArenaNetworkEvent?.Invoke(NetEvtCountdownBeep, (byte)whole, 0);
                 }
 
@@ -532,7 +535,7 @@ namespace BioBuzzSim.Game
             switch (evtType)
             {
                 case NetEvtCountdownBeep:
-                    audioManager?.PlayCountdownBeep(countdownBeepSfx);
+                    audioManager?.PlayCountdownBeep(GetCountdownClip(arg1));
                     break;
                 case NetEvtMatchStart:
                     audioManager?.PlayMatchStart(matchStartSfx);
@@ -1329,6 +1332,17 @@ namespace BioBuzzSim.Game
                 OnRefereeAlert?.Invoke(
                     RefereeAlertLevel.MajorFoul,
                     $"[大犯规] {offender} MAJOR FOUL (G407 {held}/{limit}) · {beneficiary} +{MajorFoulPointValue} 分！");
+            }
+        }
+
+        private AudioClip GetCountdownClip(int secondsWhole)
+        {
+            switch (secondsWhole)
+            {
+                case 3: return countdown3Sfx != null ? countdown3Sfx : countdownBeepSfx;
+                case 2: return countdown2Sfx != null ? countdown2Sfx : countdownBeepSfx;
+                case 1: return countdown1Sfx != null ? countdown1Sfx : countdownBeepSfx;
+                default: return countdownBeepSfx;
             }
         }
 

@@ -41,7 +41,7 @@ An open-source 3D driver-practice simulator for the **2026–2027 FIRST Tech Cha
 - **官方规则 G407 双向判罚与红牌判负**：双方独立计时监控超过 4 颗球超持，超时未吐出将判 **Major Foul（直接给对方 +20 分）**、每 3 秒追罚与黄/红牌；在 2:00 红蓝 PK 中，**两黄变红触发红牌将立即 DQ 判负，对方直接获胜**！
 - **单人练习模式**：保留 **自由练习（Free Practice）** 与官方 **2:00 手动计时挑战（Timed Challenge）**（1:00 解锁 Nectar、0:30 Endgame 提示、本地 Top 5 排行榜与终局加分统计）。
 - **MoSim 风格界面与全手柄导航**：全屏实景主菜单、FIRST 转播底栏、MoSim 风格联机大厅、单人暂停真正冻结物理时间轴（`Time.timeScale = 0`）；支持 PS5 手柄全界面导航与 PS5 / 键盘全动作自定义改键（键盘默认全空）。
-- **44.1 kHz 全套程序合成音效**：23 组音效覆盖麦轮电机变速、滚轮功率变调、升调吸球、双飞轮发射、花铲舵机、Hive 翻转和弦、赛场哨音及 56 颗球碰撞，支持设置页调节主音量。
+- **官方赛场原声 + 44.1 kHz 机器音效**：内置官方 FTC 赛场原声（3-2-1 语音倒计时、TeleOp 三声电铃、30 秒 Endgame 长汽笛与 0:00 终场蜂鸣器），叠加 23 组程序合成机器音效（麦轮电机变速、滚轮功率变调、升调吸球、双飞轮发射、花铲舵机、Hive 翻转和弦与 56 颗球碰撞），支持设置页调节主音量。
 
 ---
 
@@ -90,7 +90,8 @@ An open-source 3D driver-practice simulator for the **2026–2027 FIRST Tech Cha
 ```text
 BioBuzzSim/
 ├── Assets/
-│   ├── Meshes/                # 程序化 32 孔 Pollen/Nectar、五边形 GoalRib 与齐平背板网格
+│   ├── Audio/FTC/             # 官方 FTC 赛场原声音效（3-2-1 倒计时、TeleOp 三声铃、Endgame 汽笛、终场蜂鸣）
+│   ├── Meshes/                # 程序化 32 孔 Pollen/Nectar、五边形 GoalRib、齐平背板与蓝方 19705 号牌网格
 │   ├── Models/                # Team 19705 VESPA Gen-1 拆件模型 (VESPA_19705.glb)
 │   ├── Scenes/
 │   │   └── BioBuzzArena.unity # 主赛场场景
@@ -116,9 +117,10 @@ BioBuzzSim/
 - **机器人模型与控制参考 / Robot CAD & TeleOp Reference**: **Team 19705 WXYZ**（开源 *VESPA Gen-1* 机械结构与控制逻辑参考）
 - **界面风格参考 / UI Inspiration**: **MoSimulator (MoSim)** 与 *FIRST* Live Broadcast 转播界面
 - **免责声明 / Disclaimer**: 本项目为社区非官方 FTC 练习模拟器，与 *FIRST®* 或 *FIRST®* Tech Challenge 官方无隶属或背书关系；赛季规则与赛场尺寸参考公开的 FTC 2026–2027 BIOBUZZ 赛季文档。
+- **赛场音频版权声明 / Arena Audio Notice**: `Assets/Audio/FTC/` 目录下的官方赛场提示音（3-2-1 倒计时语音、TeleOp 三声铃、Endgame 汽笛及终场蜂鸣器，取材自官方合作赛区仓库 `FIRSTChesapeake/FTC-Match-Timer`）版权归 *FIRST®* 所有，仅用于 FTC 社区非商业训练练习，**不包含在下方 MIT 开源代码协议的授权范围内**。
 
 ---
 
 ## 开源协议 · License
 
-本项目采用 [MIT License](LICENSE) 开源，欢迎 FTC 社区队伍学习、二改与共建。
+本项目源代码与自制资产采用 [MIT License](LICENSE) 开源（不含 `Assets/Audio/FTC/` 下归 *FIRST®* 所有的官方赛场原声音效），欢迎 FTC 社区队伍学习、二改与共建。

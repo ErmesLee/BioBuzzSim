@@ -584,9 +584,9 @@
                                     <ui:Label text="当前版本 LATEST" class="changelog-badge changelog-badge--gold" />
                                     <ui:Label text="2026-12-24 · 作者 LGXXXXXX" class="changelog-date" />
                                 </ui:VisualElement>
-                                <ui:Label text="• 局域网 1v1 红蓝对抗 PK（免服务器）：全新 60 Hz 主从权威 UDP 联机引擎（单包仅 632 字节同步双车、四连杆花铲、双 Hive 倾角与全部 56 颗球），支持同 Wi-Fi / 热点自动发现房间（47778 端口）与手动输入 IP / 127.0.0.1 双开直连。" class="changelog-line" />
-                                <ui:Label text="• 蓝方 VESPA 实车与对称视角：新增联盟蓝涂装 VESPA_19705_Blue 对称停放蓝区，自动瞄准 BlueHive、自动预装蓝方 4 球；蓝方客机自动切换蓝方驾驶台视角与专属蓝车跟车视角，底栏实时显示自身弹仓与 RTT 延迟。" class="changelog-line" />
-                                <ui:Label text="• 红蓝双向 G407 判罚与红牌直接判负：双方均独立执行 G407 超载裁判——犯规直接给对方加 +20 分并亮出红/蓝黄牌徽章；在 2:00 红蓝 PK 模式中，任意一方两黄变红触发 Red Card 将立即 DQ 判负，对方直接获胜并弹出胜负结算。" class="changelog-line" />
+                                <ui:Label text="• 局域网 1v1 红蓝对抗 PK（类 MC 自动搜房 · 免服务器）：60 Hz 主从权威 UDP 联机（632 字节同步双车、双 Hive 与 56 球），采用 Multicast + 多网卡子网广播 + 主动搜房自动列出同网房间（支持 PS5 一键加入），保留手动 IP / 127.0.0.1 直连兜底。" class="changelog-line" />
+                                <ui:Label text="• 蓝方 VESPA 实车与联盟号牌：保留 100% 原版 Team 19705 红铝车身，仅将左右两侧插槽队号牌换装为联盟蓝底白字 19705；对称预装蓝方 4 球、瞄准 BlueHive，客机自动切换蓝方驾驶台与蓝侧跟车视角。" class="changelog-line" />
+                                <ui:Label text="• 官方 FTC 赛场原声 &amp; 双向 G407 红牌判负：接入官方 3-2-1 语音倒计时、TeleOp 三声电铃、30 秒 Endgame 长汽笛与 0:00 终场蜂鸣器；红蓝双向独立执行 G407 判罚（犯规直接给对方 +20 分），2:00 PK 中任意一方两黄变红立即 DQ 判负！" class="changelog-line" />
                                 <ui:Label text="• 关于作者 Credits 致谢更新：新增作者 Team 19705 WXYZ 队员标识与 AI 协作开发 Gemini 4 Neon 致谢行。" class="changelog-line" />
                             </ui:VisualElement>
 

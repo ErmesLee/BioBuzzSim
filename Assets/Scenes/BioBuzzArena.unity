@@ -14250,10 +14250,13 @@ MonoBehaviour:
   cameraRig: {fileID: 0}
   uiClickSfx: {fileID: 0}
   countdownBeepSfx: {fileID: 0}
-  matchStartSfx: {fileID: 0}
+  countdown3Sfx: {fileID: 8300000, guid: cb08b9c53a32d524cbc914a26e2865b3, type: 3}
+  countdown2Sfx: {fileID: 8300000, guid: e4fc7d566becbfc4695866bc177433f0, type: 3}
+  countdown1Sfx: {fileID: 8300000, guid: 9dbd5f56c9e9a654bba4888e761ecbba, type: 3}
+  matchStartSfx: {fileID: 8300000, guid: b602516f03c1e244e8ae1a4c800ce1f0, type: 3}
   hiveTipSfx: {fileID: 0}
-  endgameWarningSfx: {fileID: 0}
-  matchEndSfx: {fileID: 0}
+  endgameWarningSfx: {fileID: 8300000, guid: 325fc3afa2b9f4b4cac4c9bec9bdb62a, type: 3}
+  matchEndSfx: {fileID: 8300000, guid: a7dec122dca8fa04da5c18a5a27404da, type: 3}
 --- !u!4 &574235193
 Transform:
   m_ObjectHideFlags: 0
