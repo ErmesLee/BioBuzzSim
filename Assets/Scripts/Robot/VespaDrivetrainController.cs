@@ -70,17 +70,35 @@ namespace BioBuzzSim.Robot
                 markerGo.transform.localPosition = new Vector3(0f, 0.66f, 0f);
                 markerGo.transform.localScale = new Vector3(0.085f, 0.085f, 0.085f);
                 markerGo.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
+                localMarkerTransform = markerGo.transform;
 
-                Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-                localMarkerMat = new Material(shader);
                 var mr = markerGo.GetComponent<MeshRenderer>();
                 if (mr != null)
                 {
-                    mr.sharedMaterial = localMarkerMat;
+                    if (mr.sharedMaterial != null)
+                    {
+                        // Reuse the primitive's built-in URP material so standalone builds never hit stripped shaders.
+                        localMarkerMat = new Material(mr.sharedMaterial);
+                    }
+                    else
+                    {
+                        Shader shader = Shader.Find("Universal Render Pipeline/Lit")
+                                     ?? Shader.Find("Universal Render Pipeline/Unlit")
+                                     ?? Shader.Find("Sprites/Default")
+                                     ?? Shader.Find("Standard");
+                        if (shader != null)
+                        {
+                            localMarkerMat = new Material(shader);
+                        }
+                    }
+
+                    if (localMarkerMat != null)
+                    {
+                        mr.sharedMaterial = localMarkerMat;
+                    }
                     mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     mr.receiveShadows = false;
                 }
-                localMarkerTransform = markerGo.transform;
             }
 
             if (localMarkerTransform != null)
@@ -91,6 +109,11 @@ namespace BioBuzzSim.Robot
                     Color c = isBlueAlliance ? new Color(0.22f, 0.82f, 1.0f, 1f) : new Color(1.0f, 0.84f, 0.12f, 1f);
                     if (localMarkerMat.HasProperty("_BaseColor")) localMarkerMat.SetColor("_BaseColor", c);
                     if (localMarkerMat.HasProperty("_Color")) localMarkerMat.SetColor("_Color", c);
+                    if (localMarkerMat.HasProperty("_EmissionColor"))
+                    {
+                        localMarkerMat.EnableKeyword("_EMISSION");
+                        localMarkerMat.SetColor("_EmissionColor", c * 0.85f);
+                    }
                 }
             }
         }

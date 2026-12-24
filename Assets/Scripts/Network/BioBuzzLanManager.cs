@@ -509,14 +509,14 @@ namespace BioBuzzSim.Network
             Array.Clear(hostEventRing, 0, hostEventRing.Length);
             nextHostEventSeq = 1;
 
-            matchManager?.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.HostRed, HostTimedPk, LocalSlotIndex, ActiveSlotMask);
-            SubscribeHostEvents();
-
             CurrentState = LanState.HostingWaiting;
             SetStatus("lan_st_hosting", LocalIpDisplay, port);
             ConnectedPeerLabel = string.Empty;
             nextBeaconTime = 0f;
             nextRosterHeartbeatTime = 0f;
+
+            matchManager?.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.HostRed, HostTimedPk, LocalSlotIndex, ActiveSlotMask);
+            SubscribeHostEvents();
             OnLanStateChanged?.Invoke();
             return true;
         }

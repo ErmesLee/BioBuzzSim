@@ -1556,7 +1556,7 @@ namespace BioBuzzSim.Robot
             trajectoryLine.receiveShadows = false;
             trajectoryLine.enabled = false;
 
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Universal Render Pipeline/Lit");
             if (unlit != null)
             {
                 Material mat = new Material(unlit);
