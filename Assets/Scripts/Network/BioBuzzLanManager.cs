@@ -25,6 +25,7 @@ namespace BioBuzzSim.Network
     {
         public const int DefaultGamePort = 47777;
         public const int DiscoveryPort = 47778;
+        private const string MulticastGroupIpAddress = "224.0.2.69";
         private const uint PacketMagic = 0x42425A33; // "BBZ3"
         private const byte ProtocolVersion = 1;
 
@@ -34,14 +35,16 @@ namespace BioBuzzSim.Network
         private const byte PktWorldSnapshot = 4;
         private const byte PktDisconnect = 5;
         private const byte PktDiscoveryBeacon = 6;
+        private const byte PktDiscoveryQuery = 7;
 
         private const byte EvtScopeArena = 0;
         private const byte EvtScopeMech = 1;
 
         private const float SendIntervalSec = 1f / 60f;
         private const float BeaconIntervalSec = 0.50f;
+        private const float ActiveQueryIntervalSec = 1.40f;
         private const float PeerTimeoutSec = 5.0f;
-        private const float RoomExpireSec = 3.0f;
+        private const float RoomExpireSec = 3.5f;
         private const int EventRingCapacity = 4;
         private const int SIO_UDP_CONNRESET = -1744830452;
 
@@ -65,6 +68,8 @@ namespace BioBuzzSim.Network
             public string HostName;
             public bool TimedPk;
             public bool InMatch;
+            public int PlayerCount;
+            public int PingMs;
             public float LastSeenTime;
         }
 
@@ -81,6 +86,8 @@ namespace BioBuzzSim.Network
 
         private UdpClient gameSocket;
         private UdpClient discoverySocket;
+        private UdpClient querySocket;
+        private IPAddress multicastGroupIp;
         private IPEndPoint remotePeer;
         private int activeGamePort = DefaultGamePort;
 
@@ -100,17 +107,23 @@ namespace BioBuzzSim.Network
         private float nextSendTime;
         private float nextHelloTime;
         private float nextBeaconTime;
+        private float nextQueryTime;
         private float lastPeerPacketTime;
         private float smoothedRttMs;
         private bool clientNeedsFirstSnap;
         private bool savedRunInBackground;
         private bool eventsSubscribed;
+        private bool isBrowsingRooms;
+        private readonly List<IPAddress> cachedLocalIps = new List<IPAddress>(8);
+        private readonly List<IPAddress> cachedBroadcastIps = new List<IPAddress>(8);
 
         public LanState CurrentState { get; private set; } = LanState.Idle;
         public bool IsHosting => CurrentState == LanState.HostingWaiting || CurrentState == LanState.HostingConnected || CurrentState == LanState.HostingInMatch;
         public bool IsClient => CurrentState == LanState.Connecting || CurrentState == LanState.ClientLobby || CurrentState == LanState.ClientInMatch;
         public bool IsConnected => CurrentState == LanState.HostingConnected || CurrentState == LanState.HostingInMatch || CurrentState == LanState.ClientLobby || CurrentState == LanState.ClientInMatch;
         public bool IsInLanMatch => CurrentState == LanState.HostingInMatch || CurrentState == LanState.ClientInMatch;
+        public bool IsBrowsingRooms => isBrowsingRooms && !IsHosting && !IsClient;
+        public int ActiveGamePort => activeGamePort;
         public bool HostTimedPk { get; private set; } = true;
         public int PingMs => Mathf.RoundToInt(smoothedRttMs);
         public string StatusMessage { get; private set; } = "未连接 · 选择创建房间或加入主机";
@@ -124,6 +137,7 @@ namespace BioBuzzSim.Network
         private void Awake()
         {
             writer = new BinaryWriter(writeStream, Encoding.UTF8, leaveOpen: true);
+            multicastGroupIp = IPAddress.Parse(MulticastGroupIpAddress);
             if (!matchManager) matchManager = FindAnyObjectByType<BioBuzzMatchManager>();
             LocalIpDisplay = DetectLocalLanIpDisplay();
         }
@@ -150,6 +164,12 @@ namespace BioBuzzSim.Network
         {
             PollDiscoverySocket();
 
+            if (IsBrowsingRooms && Time.unscaledTime >= nextQueryTime)
+            {
+                nextQueryTime = Time.unscaledTime + ActiveQueryIntervalSec;
+                SendDiscoveryQuery();
+            }
+
             if (IsHosting)
             {
                 PollHostGameSocket();
@@ -174,7 +194,58 @@ namespace BioBuzzSim.Network
 
         public void StartRoomBrowser()
         {
-            if (discoverySocket != null || IsHosting) return;
+            isBrowsingRooms = true;
+            RefreshNetworkInterfaceTargets();
+            EnsureDiscoverySocketOpen();
+            nextQueryTime = 0f; // Trigger immediate active LAN scan query
+            SendDiscoveryQuery();
+            OnLanStateChanged?.Invoke();
+        }
+
+        public void RefreshRoomSearchNow()
+        {
+            discoveredRooms.Clear();
+            RefreshNetworkInterfaceTargets();
+            LocalIpDisplay = DetectLocalLanIpDisplay();
+            if (!IsHosting && !IsClient)
+            {
+                isBrowsingRooms = true;
+                EnsureDiscoverySocketOpen();
+                SendDiscoveryQuery();
+                nextQueryTime = Time.unscaledTime + ActiveQueryIntervalSec;
+            }
+            OnLanStateChanged?.Invoke();
+        }
+
+        public void StopRoomBrowser()
+        {
+            isBrowsingRooms = false;
+            CloseSocket(ref querySocket);
+            if (!IsHosting)
+            {
+                CloseSocket(ref discoverySocket);
+            }
+            discoveredRooms.Clear();
+        }
+
+        private void EnsureQuerySocketOpen()
+        {
+            if (querySocket != null) return;
+            try
+            {
+                querySocket = new UdpClient(0); // Ephemeral port guarantees direct unicast replies on Windows even on same PC!
+                DisableWindowsConnReset(querySocket);
+                querySocket.EnableBroadcast = true;
+            }
+            catch
+            {
+                CloseSocket(ref querySocket);
+            }
+        }
+
+        private void EnsureDiscoverySocketOpen()
+        {
+            if (discoverySocket != null) return;
             try
             {
                 discoverySocket = new UdpClient();
@@ -182,21 +253,23 @@ namespace BioBuzzSim.Network
                 DisableWindowsConnReset(discoverySocket);
                 discoverySocket.Client.Bind(new IPEndPoint(IPAddress.Any, DiscoveryPort));
                 discoverySocket.EnableBroadcast = true;
+                discoverySocket.MulticastLoopback = true;
+
+                // Join Minecraft-style IPv4 multicast group on EVERY active IPv4 interface so multi-NIC
+                // Windows PCs (Wi-Fi + VPN/Hotspot) never miss room beacons or search queries!
+                for (int i = 0; i < cachedLocalIps.Count; i++)
+                {
+                    try { discoverySocket.JoinMulticastGroup(multicastGroupIp, cachedLocalIps[i]); }
+                    catch { }
+                }
+                try { discoverySocket.JoinMulticastGroup(multicastGroupIp); }
+                catch { }
             }
             catch (Exception ex)
             {
-                Debug.LogWarning($"[BioBuzzLan] Discovery listener unavailable (direct IP still works): {ex.Message}");
+                Debug.LogWarning($"[BioBuzzLan] Discovery socket unavailable (direct IP still works): {ex.Message}");
                 CloseSocket(ref discoverySocket);
             }
-        }
-
-        public void StopRoomBrowser()
-        {
-            if (!IsHosting)
-            {
-                CloseSocket(ref discoverySocket);
-            }
-            discoveredRooms.Clear();
         }
 
         public bool StartHost(bool timedPk, int port = DefaultGamePort)
@@ -207,6 +280,7 @@ namespace BioBuzzSim.Network
 
             HostTimedPk = timedPk;
             activeGamePort = port;
+            RefreshNetworkInterfaceTargets();
             LocalIpDisplay = DetectLocalLanIpDisplay();
 
             try
@@ -221,6 +295,9 @@ namespace BioBuzzSim.Network
                 OnLanStateChanged?.Invoke();
                 return false;
             }
+
+            // Open shared DiscoverySocket so Host instantly replies unicast to Client active Search queries!
+            EnsureDiscoverySocketOpen();
 
             savedRunInBackground = Application.runInBackground;
             Application.runInBackground = true;
@@ -347,6 +424,10 @@ namespace BioBuzzSim.Network
             bool wasActive = CurrentState != LanState.Idle;
             SendDisconnectPacketIfPeer();
             CloseSocket(ref gameSocket);
+            if (!isBrowsingRooms)
+            {
+                CloseSocket(ref discoverySocket);
+            }
             remotePeer = null;
             ConnectedPeerLabel = string.Empty;
             smoothedRttMs = 0f;
@@ -382,11 +463,11 @@ namespace BioBuzzSim.Network
         {
             float now = Time.unscaledTime;
 
-            // Broadcast LAN discovery beacon every 0.5 s while waiting in lobby
-            if (CurrentState == LanState.HostingWaiting && now >= nextBeaconTime)
+            // Broadcast Minecraft-style LAN multicast + per-NIC subnet discovery beacon every 0.5 s
+            if (now >= nextBeaconTime)
             {
                 nextBeaconTime = now + BeaconIntervalSec;
-                SendDiscoveryBeacon();
+                SendDiscoveryBeacon(unicastReplyTarget: null, echoQueryMs: 0);
             }
 
             // Timeout check if Client stopped responding
@@ -533,22 +614,75 @@ namespace BioBuzzSim.Network
             SendBufferTo(target);
         }
 
-        private void SendDiscoveryBeacon()
+        private void SendDiscoveryBeacon(IPEndPoint unicastReplyTarget = null, uint echoQueryMs = 0)
         {
-            if (gameSocket == null) return;
+            UdpClient senderSock = gameSocket ?? discoverySocket;
+            if (senderSock == null) return;
+
+            bool inMatchOrFull = remotePeer != null || CurrentState == LanState.HostingInMatch;
+            byte playerCount = (byte)(remotePeer != null ? 2 : 1);
+
             writeStream.SetLength(0);
             writer.Write(PacketMagic);
             writer.Write(PktDiscoveryBeacon);
             writer.Write(ProtocolVersion);
             writer.Write((ushort)activeGamePort);
             writer.Write(HostTimedPk);
-            writer.Write(CurrentState == LanState.HostingInMatch);
+            writer.Write(inMatchOrFull);
+            writer.Write(playerCount);
+            writer.Write(echoQueryMs);
             writer.Write(Environment.MachineName ?? "BioBuzzHost");
             byte[] payload = writeStream.ToArray();
 
-            try { gameSocket.Send(payload, payload.Length, new IPEndPoint(IPAddress.Broadcast, DiscoveryPort)); }
+            if (unicastReplyTarget != null)
+            {
+                try { senderSock.Send(payload, payload.Length, unicastReplyTarget); }
+                catch (SocketException) { }
+                return;
+            }
+
+            // 1. Minecraft-style IPv4 Multicast (works across routers that filter 255.255.255.255)
+            try { senderSock.Send(payload, payload.Length, new IPEndPoint(multicastGroupIp, DiscoveryPort)); }
             catch (SocketException) { }
-            try { gameSocket.Send(payload, payload.Length, new IPEndPoint(IPAddress.Loopback, DiscoveryPort)); }
+
+            // 2. Per-NIC directed subnet broadcasts (fixes Windows multi-NIC VPN/Wi-Fi broadcast routing!)
+            for (int i = 0; i < cachedBroadcastIps.Count; i++)
+            {
+                try { senderSock.Send(payload, payload.Length, new IPEndPoint(cachedBroadcastIps[i], DiscoveryPort)); }
+                catch (SocketException) { }
+            }
+
+            // 3. Global LAN broadcast + local loopback (for same-PC dual-window testing)
+            try { senderSock.Send(payload, payload.Length, new IPEndPoint(IPAddress.Broadcast, DiscoveryPort)); }
+            catch (SocketException) { }
+            try { senderSock.Send(payload, payload.Length, new IPEndPoint(IPAddress.Loopback, DiscoveryPort)); }
+            catch (SocketException) { }
+        }
+
+        private void SendDiscoveryQuery()
+        {
+            EnsureQuerySocketOpen();
+            UdpClient senderSock = querySocket ?? discoverySocket;
+            if (senderSock == null) return;
+            uint nowMs = (uint)(Time.unscaledTimeAsDouble * 1000.0);
+
+            writeStream.SetLength(0);
+            writer.Write(PacketMagic);
+            writer.Write(PktDiscoveryQuery);
+            writer.Write(ProtocolVersion);
+            writer.Write(nowMs);
+            byte[] payload = writeStream.ToArray();
+
+            try { senderSock.Send(payload, payload.Length, new IPEndPoint(multicastGroupIp, DiscoveryPort)); }
+            catch (SocketException) { }
+            for (int i = 0; i < cachedBroadcastIps.Count; i++)
+            {
+                try { senderSock.Send(payload, payload.Length, new IPEndPoint(cachedBroadcastIps[i], DiscoveryPort)); }
+                catch (SocketException) { }
+            }
+            try { senderSock.Send(payload, payload.Length, new IPEndPoint(IPAddress.Broadcast, DiscoveryPort)); }
+            catch (SocketException) { }
+            try { senderSock.Send(payload, payload.Length, new IPEndPoint(IPAddress.Loopback, DiscoveryPort)); }
             catch (SocketException) { }
         }
 
@@ -954,43 +1088,113 @@ namespace BioBuzzSim.Network
 
         private void PollDiscoverySocket()
         {
-            if (discoverySocket == null) return;
+            bool changed = false;
+            changed |= DrainDiscoveryUdp(discoverySocket);
+            changed |= DrainDiscoveryUdp(querySocket);
+
+            float now = Time.unscaledTime;
+            for (int i = discoveredRooms.Count - 1; i >= 0; i--)
+            {
+                if (now - discoveredRooms[i].LastSeenTime > RoomExpireSec)
+                {
+                    discoveredRooms.RemoveAt(i);
+                    changed = true;
+                }
+            }
+
+            if (changed) OnLanStateChanged?.Invoke();
+        }
+
+        private bool DrainDiscoveryUdp(UdpClient sock)
+        {
+            if (sock == null) return false;
             bool changed = false;
             int guard = 0;
 
-            while (discoverySocket != null && discoverySocket.Available > 0 && guard++ < 16)
+            while (sock != null && sock.Available > 0 && guard++ < 24)
             {
                 try
                 {
                     IPEndPoint sender = new IPEndPoint(IPAddress.Any, 0);
-                    byte[] data = discoverySocket.Receive(ref sender);
-                    if (data == null || data.Length < 10) continue;
+                    byte[] data = sock.Receive(ref sender);
+                    if (data == null || data.Length < 6) continue;
 
                     using (var ms = new MemoryStream(data))
                     using (var reader = new BinaryReader(ms, Encoding.UTF8))
                     {
                         if (reader.ReadUInt32() != PacketMagic) continue;
-                        if (reader.ReadByte() != PktDiscoveryBeacon) continue;
-                        if (reader.ReadByte() != ProtocolVersion) continue;
+                        byte pktType = reader.ReadByte();
+                        byte ver = reader.ReadByte();
+                        if (ver != ProtocolVersion) continue;
+
+                        if (pktType == PktDiscoveryQuery)
+                        {
+                            // If we are Hosting, immediately reply unicast with our room beacon + echoed timestamp!
+                            if (IsHosting)
+                            {
+                                uint queryMs = reader.ReadUInt32();
+                                SendDiscoveryBeacon(unicastReplyTarget: sender, echoQueryMs: queryMs);
+                            }
+                            continue;
+                        }
+
+                        if (pktType != PktDiscoveryBeacon) continue;
+                        if (IsHosting) continue; // Host ignores its own beacons
 
                         int gamePort = reader.ReadUInt16();
                         bool timedPk = reader.ReadBoolean();
                         bool inMatch = reader.ReadBoolean();
+                        int playerCount = reader.ReadByte();
+                        uint echoQueryMs = reader.ReadUInt32();
                         string hostName = reader.ReadString();
                         string ip = sender.Address.ToString();
 
-                        int existingIdx = discoveredRooms.FindIndex(r => r.HostIp == ip && r.GamePort == gamePort);
+                        int measuredPing = -1;
+                        uint nowMs = (uint)(Time.unscaledTimeAsDouble * 1000.0);
+                        if (echoQueryMs > 0 && nowMs >= echoQueryMs && (nowMs - echoQueryMs) < 3000)
+                        {
+                            measuredPing = (int)(nowMs - echoQueryMs);
+                        }
+
+                        // Deduplicate multi-NIC replies from the same Host (e.g. Wi-Fi 192.168.x.x + VPN 26.x.x.x + 127.0.0.1)
+                        // and prefer direct RFC1918 LAN IP > loopback > virtual/VPN IP!
+                        int existingIdx = discoveredRooms.FindIndex(r =>
+                            r.GamePort == gamePort &&
+                            (r.HostIp == ip || string.Equals(r.HostName, hostName, StringComparison.OrdinalIgnoreCase)));
+
+                        string bestIp = ip;
+                        int finalPing = measuredPing;
+                        if (existingIdx >= 0)
+                        {
+                            var prev = discoveredRooms[existingIdx];
+                            if (GetIpPreferenceRank(prev.HostIp) > GetIpPreferenceRank(ip))
+                            {
+                                bestIp = prev.HostIp;
+                            }
+                            if (finalPing < 0) finalPing = prev.PingMs;
+                        }
+
                         var entry = new DiscoveredRoom
                         {
-                            HostIp = ip,
+                            HostIp = bestIp,
                             GamePort = gamePort,
                             HostName = hostName,
                             TimedPk = timedPk,
                             InMatch = inMatch,
+                            PlayerCount = playerCount,
+                            PingMs = finalPing,
                             LastSeenTime = Time.unscaledTime
                         };
 
-                        if (existingIdx >= 0) discoveredRooms[existingIdx] = entry;
+                        if (existingIdx >= 0)
+                        {
+                            var prev = discoveredRooms[existingIdx];
+                            discoveredRooms[existingIdx] = entry;
+                            if (prev.HostIp != entry.HostIp || prev.TimedPk != entry.TimedPk || prev.InMatch != entry.InMatch || prev.PlayerCount != entry.PlayerCount || prev.PingMs != entry.PingMs)
+                            {
+                                changed = true;
+                            }
+                        }
                         else
                         {
                             discoveredRooms.Add(entry);
@@ -1004,17 +1208,51 @@ namespace BioBuzzSim.Network
                 }
             }
 
-            float now = Time.unscaledTime;
-            for (int i = discoveredRooms.Count - 1; i >= 0; i--)
+            return changed;
+        }
+
+        private void RefreshNetworkInterfaceTargets()
+        {
+            cachedLocalIps.Clear();
+            cachedBroadcastIps.Clear();
+            try
             {
-                if (now - discoveredRooms[i].LastSeenTime > RoomExpireSec)
+                foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
                 {
-                    discoveredRooms.RemoveAt(i);
-                    changed = true;
+                    if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback ||
+                        ni.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
+
+                    string desc = (ni.Description ?? string.Empty).ToLowerInvariant();
+                    if (desc.Contains("vmware") || desc.Contains("virtualbox") || desc.Contains("hyper-v") || desc.Contains("wsl")) continue;
+
+                    foreach (UnicastIPAddressInformation ua in ni.GetIPProperties().UnicastAddresses)
+                    {
+                        if (ua.Address.AddressFamily != AddressFamily.InterNetwork || IPAddress.IsLoopback(ua.Address)) continue;
+                        string ipStr = ua.Address.ToString();
+                        if (ipStr.StartsWith("169.254.")) continue;
+
+                        if (!cachedLocalIps.Contains(ua.Address)) cachedLocalIps.Add(ua.Address);
+
+                        if (ua.IPv4Mask != null)
+                        {
+                            byte[] ipBytes = ua.Address.GetAddressBytes();
+                            byte[] maskBytes = ua.IPv4Mask.GetAddressBytes();
+                            if (ipBytes.Length == 4 && maskBytes.Length == 4)
+                            {
+                                byte[] bcastBytes = new byte[4];
+                                for (int k = 0; k < 4; k++)
+                                {
+                                    bcastBytes[k] = (byte)(ipBytes[k] | (byte)~maskBytes[k]);
+                                }
+                                IPAddress bcast = new IPAddress(bcastBytes);
+                                if (!cachedBroadcastIps.Contains(bcast)) cachedBroadcastIps.Add(bcast);
+                            }
+                        }
+                    }
                 }
             }
-
-            if (changed) OnLanStateChanged?.Invoke();
+            catch { }
         }
 
         // =========================================================================
@@ -1105,6 +1343,7 @@ namespace BioBuzzSim.Network
         {
             CloseSocket(ref gameSocket);
             CloseSocket(ref discoverySocket);
+            CloseSocket(ref querySocket);
         }
 
         private static void CloseSocket(ref UdpClient sock)
@@ -1190,6 +1429,16 @@ namespace BioBuzzSim.Network
         private static float DequantizePos(short q) => q / 8000f;
         private static byte QuantizeAngleByte(float deg) => (byte)(Mathf.RoundToInt(Mathf.Repeat(deg, 360f) / 360f * 255f) & 0xFF);
         private static float DequantizeAngleByte(byte b) => (b / 255f) * 360f;
+
+        private static int GetIpPreferenceRank(string ip)
+        {
+            if (string.IsNullOrEmpty(ip)) return 0;
+            if (ip.StartsWith("192.168.")) return 4;
+            if (ip.StartsWith("10.")) return 3;
+            if (ip.StartsWith("172.")) return 3;
+            if (ip == "127.0.0.1") return 2;
+            return 1;
+        }
 
         private static string DetectLocalLanIpDisplay()
         {

@@ -1794,10 +1794,17 @@
     border-top-color: #3B82F6;
 }
 
+.lan-col-header-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
 .lan-col-title {
     font-size: 18px;
     -unity-font-style: bold;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
 }
 
 .lan-col-title--red {
@@ -1811,7 +1818,7 @@
 .lan-sub-label {
     font-size: 13px;
     -unity-font-style: bold;
-    color: var(--text-muted);
+    color: #93C5FD;
     margin-bottom: 6px;
 }
 
@@ -1828,8 +1835,8 @@
 
 .lan-rooms-list {
     flex-direction: column;
-    min-height: 76px;
-    max-height: 120px;
+    min-height: 126px;
+    max-height: 158px;
     margin-bottom: 8px;
 }
 
@@ -1837,16 +1844,35 @@
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    background-color: var(--mosim-bg-row);
+    background-color: rgba(24, 42, 82, 0.92);
+    border-left-width: 4px;
+    border-left-color: #22C55E;
     border-radius: 6px;
-    padding: 8px 12px;
-    margin-bottom: 6px;
+    padding: 10px 12px;
+    margin-bottom: 7px;
+}
+
+.lan-room-entry--full {
+    border-left-color: #64748B;
+    opacity: 0.72;
+}
+
+.lan-room-text-col {
+    flex-direction: column;
+    flex-grow: 1;
+    margin-right: 8px;
 }
 
 .lan-room-info {
-    font-size: 14px;
+    font-size: 15px;
     -unity-font-style: bold;
     color: #FFFFFF;
+}
+
+.lan-room-sub {
+    font-size: 12px;
+    color: var(--text-soft);
+    margin-top: 2px;
 }
 
 .lan-rooms-empty {
@@ -1854,19 +1880,37 @@
     color: var(--text-muted);
     background-color: rgba(10, 16, 32, 0.55);
     border-radius: 6px;
-    padding: 12px 14px;
-    margin-bottom: 10px;
+    padding: 14px 14px;
+    margin-bottom: 8px;
     white-space: normal;
 }
 
+.lan-fallback-divider {
+    height: 1px;
+    background-color: rgba(148, 163, 184, 0.22);
+    margin-top: 4px;
+    margin-bottom: 8px;
+}
+
+.lan-fallback-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
 .lan-ip-row {
-    margin-bottom: 12px;
+    margin-bottom: 8px;
 }
 
 .lan-ip-field {
-    width: 220px;
-    font-size: 16px;
+    width: 175px;
+    font-size: 15px;
     color: #FFFFFF;
+}
+
+.lan-ip-join-btn {
+    margin-left: 8px;
+    min-width: 82px;
 }
 
 .lan-ip-field > .unity-base-text-field__input {

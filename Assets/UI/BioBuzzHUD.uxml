@@ -793,22 +793,27 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
 
-                        <!-- Right Column: Client (Blue Alliance) -->
+                        <!-- Right Column: Client (Blue Alliance · Minecraft-Style Auto Room Browser + IP Fallback) -->
                         <ui:VisualElement class="lan-col-card lan-col-card--blue">
-                            <ui:Label text="蓝方加入  JOIN (BLUE ALLIANCE)" class="lan-col-title lan-col-title--blue" />
+                            <ui:VisualElement class="lan-col-header-row">
+                                <ui:Label text="搜索局域网房间  LAN ROOMS" class="lan-col-title lan-col-title--blue" />
+                                <ui:Button name="BtnLanRefresh" text="刷新 Refresh" class="mosim-mini-blue-btn" />
+                            </ui:VisualElement>
                             <ui:VisualElement class="mosim-header-divider" />
 
-                            <ui:Label text="自动发现同网房间  Auto-Discovered Rooms" class="lan-sub-label" />
-                            <ui:VisualElement name="LanRoomsList" class="lan-rooms-list" />
-                            <ui:Label name="LanRoomsEmpty" text="正在扫描局域网广播（端口 47778）… 也可直接输入房主 IP 加入" class="lan-rooms-empty" />
+                            <ui:Label name="LanScanStatusLabel" text="正在自动搜索局域网房间..." class="lan-sub-label" />
+                            <ui:ScrollView name="LanRoomsList" class="lan-rooms-list" />
+                            <ui:Label name="LanRoomsEmpty" text="暂未发现附近房间 · 请确认房主已点「创建红方房间」且在同一 Wi-Fi / 手机热点下（无需输 IP，搜到后点一下即可加入）" class="lan-rooms-empty" />
 
+                            <ui:VisualElement class="lan-fallback-divider" />
+                            <ui:Label text="搜不到房间时可用 · 手动 IP 直连 Direct Connect" class="lan-fallback-label" />
                             <ui:VisualElement class="mosim-setting-row lan-ip-row">
-                                <ui:Label text="房主 IP 地址" class="mosim-row-label" />
+                                <ui:Label text="房主 IP" class="mosim-row-label" />
                                 <ui:TextField name="InputLanIp" value="127.0.0.1" class="lan-ip-field" />
+                                <ui:Button name="BtnLanJoinIp" text="IP 直连" class="mosim-mini-blue-btn lan-ip-join-btn" />
                             </ui:VisualElement>
 
                             <ui:VisualElement class="lan-btn-stack">
-                                <ui:Button name="BtnLanJoinIp" text="加入蓝方阵营  Join Host" class="mosim-blue-btn lan-action-btn" />
                                 <ui:Button name="BtnLanDisconnect" text="断开连接  Disconnect" class="pause-btn lan-action-btn hidden" />
                             </ui:VisualElement>
                         </ui:VisualElement>

@@ -234,12 +234,15 @@ namespace BioBuzzSim.UI
         private Button btnLanModeToggle;
         private Button btnLanHostToggle;
         private Button btnLanStartMatch;
-        private VisualElement lanRoomsList;
+        private Button btnLanRefresh;
+        private Label lanScanStatusLabel;
+        private ScrollView lanRoomsList;
         private Label lanRoomsEmpty;
         private TextField inputLanIp;
         private Button btnLanJoinIp;
         private Button btnLanDisconnect;
-        private string defaultVersionRightText = "v0.2.2 · LGXXXXXX";
+        private readonly List<(Button btn, string hostIp, int port)> lanRoomButtons = new List<(Button, string, int)>();
+        private string defaultVersionRightText = "v0.3 · LGXXXXXX";
 
         private bool inPlaySubmenu;
         private OverlayMode activeOverlay = OverlayMode.None;
@@ -584,7 +587,9 @@ namespace BioBuzzSim.UI
             btnLanModeToggle = root.Q<Button>("BtnLanModeToggle");
             btnLanHostToggle = root.Q<Button>("BtnLanHostToggle");
             btnLanStartMatch = root.Q<Button>("BtnLanStartMatch");
-            lanRoomsList = root.Q<VisualElement>("LanRoomsList");
+            btnLanRefresh = root.Q<Button>("BtnLanRefresh");
+            lanScanStatusLabel = root.Q<Label>("LanScanStatusLabel");
+            lanRoomsList = root.Q<ScrollView>("LanRoomsList");
             lanRoomsEmpty = root.Q<Label>("LanRoomsEmpty");
             inputLanIp = root.Q<TextField>("InputLanIp");
             btnLanJoinIp = root.Q<Button>("BtnLanJoinIp");
@@ -627,7 +632,7 @@ namespace BioBuzzSim.UI
                 btnSetDriveMode, btnSetAutoAim, sliderSlowSpeed, sliderDeadzone,
                 btnSetDefaultCam, sliderFov, btnSetShowFps, sliderVolume, btnSettingsReset,
                 btnScoresBack, btnScoresClear, btnCreditsBack, btnCreditsClose,
-                btnLanBack, btnLanModeToggle, btnLanHostToggle, btnLanStartMatch, btnLanJoinIp, btnLanDisconnect
+                btnLanBack, btnLanModeToggle, btnLanHostToggle, btnLanStartMatch, btnLanRefresh, btnLanJoinIp, btnLanDisconnect
             });
             foreach (var kv in rebindButtons)
             {
@@ -821,6 +826,12 @@ namespace BioBuzzSim.UI
                 {
                     lanManager.HostStartMatch();
                 }
+            };
+            if (btnLanRefresh != null) btnLanRefresh.clicked += () =>
+            {
+                matchManager?.PlayUiClick();
+                lanManager?.RefreshRoomSearchNow();
+                RefreshLanLobbyOverlay();
             };
             if (btnLanJoinIp != null) btnLanJoinIp.clicked += () =>
             {
@@ -1340,7 +1351,8 @@ namespace BioBuzzSim.UI
             var phase = matchManager.CurrentPhase;
             bool lanPaused = matchManager.IsLanMode && matchManager.IsLanPauseMenuOpen;
             int lanStateKey = lanManager != null ? (int)lanManager.CurrentState : 0;
-            int contextKey = ((int)activeOverlay << 14) | ((int)activeSettingsTab << 10) | ((int)phase << 5) | (lanStateKey << 2) | (lanPaused ? 2 : 0) | (inPlaySubmenu ? 1 : 0);
+            int lanRoomCount = lanManager != null ? lanManager.DiscoveredRooms.Count : 0;
+            int contextKey = ((int)activeOverlay << 18) | ((int)activeSettingsTab << 14) | ((int)phase << 9) | (lanRoomCount << 6) | (lanStateKey << 2) | (lanPaused ? 2 : 0) | (inPlaySubmenu ? 1 : 0);
             bool contextChanged = forceReset || contextKey != lastNavContextKey;
             if (!contextChanged)
             {
@@ -1460,13 +1472,34 @@ namespace BioBuzzSim.UI
                     AddNav(btnLanStartMatch, () => lanManager?.HostStartMatch(), col: 0, row: 2, highlightRow: false);
                     defaultIdx = activeNavItems.Count - 1;
                 }
+                int rightRow = 0;
+                if (btnLanRefresh != null && !btnLanRefresh.ClassListContains("hidden"))
+                {
+                    AddNav(btnLanRefresh, () => { matchManager?.PlayUiClick(); lanManager?.RefreshRoomSearchNow(); RefreshLanLobbyOverlay(); }, col: 1, row: rightRow++, highlightRow: false);
+                }
+                for (int i = 0; i < lanRoomButtons.Count; i++)
+                {
+                    var rb = lanRoomButtons[i];
+                    if (rb.btn != null && rb.btn.enabledSelf)
+                    {
+                        string ip = rb.hostIp;
+                        int port = rb.port;
+                        AddNav(rb.btn, () =>
+                        {
+                            matchManager?.PlayUiClick();
+                            inputLanIp?.SetValueWithoutNotify(ip);
+                            lanManager?.StartClient(ip, port);
+                            RefreshLanLobbyOverlay();
+                        }, col: 1, row: rightRow++, highlightRow: false);
+                    }
+                }
                 if (btnLanJoinIp != null && !btnLanJoinIp.ClassListContains("hidden"))
                 {
-                    AddNav(btnLanJoinIp, () => { if (lanManager != null) { matchManager?.PlayUiClick(); lanManager.StartClient(inputLanIp != null ? inputLanIp.value : "127.0.0.1"); RefreshLanLobbyOverlay(); } }, col: 1, row: 0, highlightRow: false);
+                    AddNav(btnLanJoinIp, () => { if (lanManager != null) { matchManager?.PlayUiClick(); lanManager.StartClient(inputLanIp != null ? inputLanIp.value : "127.0.0.1"); RefreshLanLobbyOverlay(); } }, col: 1, row: rightRow++, highlightRow: false);
                 }
                 if (btnLanDisconnect != null && !btnLanDisconnect.ClassListContains("hidden"))
                 {
-                    AddNav(btnLanDisconnect, () => { if (lanManager != null) { matchManager?.PlayUiBack(); lanManager.Disconnect(false); lanManager.StartRoomBrowser(); RefreshLanLobbyOverlay(); } }, col: 1, row: 1, highlightRow: false);
+                    AddNav(btnLanDisconnect, () => { if (lanManager != null) { matchManager?.PlayUiBack(); lanManager.Disconnect(false); lanManager.StartRoomBrowser(); RefreshLanLobbyOverlay(); } }, col: 1, row: rightRow++, highlightRow: false);
                 }
                 AddNav(btnLanBack, () => CloseOverlays(), col: 0, row: 3, highlightRow: false);
             }
@@ -2102,29 +2135,45 @@ namespace BioBuzzSim.UI
                 btnLanHostToggle.text = hosting ? "关闭红方房间  Stop Host" : "创建红方房间  Host Room";
             }
             SetVisible(btnLanStartMatch, hostConnected);
+            SetVisible(btnLanRefresh, !hosting && !client);
             SetVisible(btnLanJoinIp, !hosting && !client);
             SetVisible(btnLanDisconnect, client);
             if (inputLanIp != null) inputLanIp.SetEnabled(!hosting && !client);
 
-            // Auto-discovered LAN room cards
+            // Auto-discovered Minecraft-style LAN room cards
+            lanRoomButtons.Clear();
             if (lanRoomsList != null)
             {
                 lanRoomsList.Clear();
                 var rooms = lanManager.DiscoveredRooms;
                 bool hasRooms = !hosting && !client && rooms != null && rooms.Count > 0;
-                SetVisible(lanRoomsEmpty, !hasRooms);
+                SetVisible(lanRoomsEmpty, !hasRooms && !hosting && !client);
+                SetVisible(lanRoomsList, hasRooms);
 
                 if (hasRooms)
                 {
                     for (int i = 0; i < rooms.Count; i++)
                     {
                         var room = rooms[i];
+                        bool isFull = room.InMatch || room.PlayerCount >= 2;
                         var row = new VisualElement();
                         row.AddToClassList("lan-room-entry");
+                        if (isFull) row.AddToClassList("lan-room-entry--full");
 
-                        string modeTag = room.TimedPk ? "2:00 PK" : "自由联机";
-                        var info = new Label($"{room.HostName}  ({room.HostIp}) · {modeTag}");
+                        var textCol = new VisualElement();
+                        textCol.AddToClassList("lan-room-text-col");
+
+                        string modeTag = room.TimedPk ? "2:00 红蓝 PK" : "自由联机";
+                        var info = new Label($"{room.HostName}  ·  {modeTag}");
                         info.AddToClassList("lan-room-info");
+
+                        string pingStr = room.PingMs >= 0 ? $"{room.PingMs} ms" : "局域网";
+                        string statusStr = isFull ? "2/2 对战中" : "1/2 等待蓝方加入";
+                        var sub = new Label($"{statusStr}  ·  {room.HostIp}  ·  {pingStr}");
+                        sub.AddToClassList("lan-room-sub");
+
+                        textCol.Add(info);
+                        textCol.Add(sub);
 
                         var joinBtn = new Button(() =>
                         {
@@ -2134,13 +2183,16 @@ namespace BioBuzzSim.UI
                             RefreshLanLobbyOverlay();
                         })
                         {
-                            text = "一键加入 Join"
+                            text = isFull ? "已满" : "加入 Join"
                         };
                         joinBtn.AddToClassList("mosim-mini-blue-btn");
+                        joinBtn.SetEnabled(!isFull);
+                        BindSingleHoverNavSync(joinBtn);
 
-                        row.Add(info);
+                        row.Add(textCol);
                         row.Add(joinBtn);
                         lanRoomsList.Add(row);
+                        lanRoomButtons.Add((joinBtn, room.HostIp, room.GamePort));
                     }
                 }
             }
@@ -2157,7 +2209,29 @@ namespace BioBuzzSim.UI
             {
                 lanPingBadge.text = lanManager.IsClient && lanManager.IsConnected
                     ? $"PING {lanManager.PingMs} ms"
-                    : (lanManager.IsHosting ? $"HOST :{BioBuzzLanManager.DefaultGamePort}" : $"UDP {BioBuzzLanManager.DefaultGamePort}");
+                    : (lanManager.IsHosting ? $"HOST :{lanManager.ActiveGamePort}" : $"UDP {BioBuzzLanManager.DefaultGamePort}");
+            }
+            if (lanScanStatusLabel != null)
+            {
+                if (lanManager.IsHosting)
+                {
+                    lanScanStatusLabel.text = "当前作为红方房主广播中 · 同局域网队友将自动搜到你的房间";
+                }
+                else if (lanManager.IsClient)
+                {
+                    lanScanStatusLabel.text = lanManager.IsConnected
+                        ? $"已加入蓝方阵营 · {lanManager.ConnectedPeerLabel}"
+                        : "正在尝试连接红方主机...";
+                }
+                else
+                {
+                    int cnt = lanManager.DiscoveredRooms.Count;
+                    int dots = ((int)(Time.unscaledTime * 2.5f)) % 3 + 1;
+                    string dotStr = new string('.', dots);
+                    lanScanStatusLabel.text = cnt > 0
+                        ? $"已发现 {cnt} 个局域网房间（实时刷新中{dotStr}）"
+                        : $"正在自动搜索局域网房间（Multicast + 子网广播{dotStr}）";
+                }
             }
         }
 
