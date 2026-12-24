@@ -350,7 +350,7 @@ namespace BioBuzzSim.Game
 
         public static string FormatKeyLabel(Key key)
         {
-            if (key == Key.None) return "未设置";
+            if (key == Key.None) return BioBuzzLocalization.T("unset");
             switch (key)
             {
                 case Key.Space: return "Space";
@@ -379,14 +379,14 @@ namespace BioBuzzSim.Game
                 case GamepadBind.R1: return "PS5 R1";
                 case GamepadBind.L2: return "PS5 L2";
                 case GamepadBind.R2: return "PS5 R2";
-                case GamepadBind.DpadUp: return "PS5 十字键↑";
-                case GamepadBind.DpadDown: return "PS5 十字键↓";
-                case GamepadBind.DpadLeft: return "PS5 十字键←";
-                case GamepadBind.DpadRight: return "PS5 十字键→";
+                case GamepadBind.DpadUp: return BioBuzzLocalization.T("ps5_dpad_up");
+                case GamepadBind.DpadDown: return BioBuzzLocalization.T("ps5_dpad_down");
+                case GamepadBind.DpadLeft: return BioBuzzLocalization.T("ps5_dpad_left");
+                case GamepadBind.DpadRight: return BioBuzzLocalization.T("ps5_dpad_right");
                 case GamepadBind.L3: return "PS5 L3";
                 case GamepadBind.R3: return "PS5 R3";
                 case GamepadBind.Create: return "PS5 Create";
-                default: return "未设置";
+                default: return BioBuzzLocalization.T("unset");
             }
         }
     }

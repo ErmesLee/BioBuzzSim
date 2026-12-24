@@ -1,0 +1,54 @@
+# BioBuzzSim Release Changelog
+
+Author: **LGXXXXXX** (Captain of FTC Team 19705 WXYZ)  
+Season: FIRST Tech Challenge (FTC) 2026–2027 **BIOBUZZ™**  
+Featured Robot: Team 19705 WXYZ · **VESPA Gen-1**
+
+*(Chinese version: [CHANGELOG.md](CHANGELOG.md))*
+
+---
+
+## v0.3 Beta (2026-12-24 · Current)
+
+### Serverless LAN 1v1 Red vs Blue PK
+- **60 Hz Host-Authoritative UDP Engine**: Added `BioBuzzLanManager` where the Red Host runs authoritative PhysX physics for 2 robots, 2 Hives, and all 56 balls (~632-byte world snapshots), while the Blue Client streams 60 Hz PS5/keyboard input with packet-loss-immune monotonic edge counters and receives a 4-entry reliable EventRing for synchronized sounds and referee alerts.
+- **Minecraft-Style LAN Auto-Discovery + Manual IP Fallback**: Added a MoSim-style `LAN 1v1 PK Lobby` with full PS5 navigation using IPv4 Multicast (`224.0.2.69:47778`), per-NIC subnet broadcasts, and ephemeral active discovery queries to automatically list rooms on the same Wi-Fi/hotspot (with multi-NIC deduplication preferring `192.168.x.x` LAN IPs and live ping), alongside manual IP (port `47777`) and `127.0.0.1` loopback fallback.
+- **Authentic Blue Alliance VESPA Sign Plates**: Preserved Team 19705's original red-and-aluminum chassis on the Blue robot while swapping only the slide-in side plates to FTC Blue `19705` (`VESPA_BlueSignOverlay.asset`), spawning symmetrically on the Blue side with 4 preloaded Pollen, `BlueHive` targeting, and Blue Driver Station / Follow views.
+
+### Official FTC Audio, Bilateral G407 DQ & 6-Language Localization
+- **Official FTC Arena Sounds**: Integrated 6 classic FTC match cues — 3-2-1 English voice countdown, TeleOp 3-bell start, 0:30 Endgame whistle, and 0:00 match-end buzzer (synchronized across Solo and LAN Client).
+- **Bilateral Scoring & Instant Red Card DQ**: Added symmetric Red/Blue scoring (Hive Tip `+20`, Raised Cell `+2`, Garden A1/F6 `+1`, Loading Zone Park A5/F2 `+5`) and independent G407 referees awarding `+20` to the opponent; in **2:00 Red vs Blue PK**, a second Yellow Card triggers an **instant Red Card DQ loss**.
+- **6-Language Live i18n & Captain Credits**: Added `BioBuzzLocalization` supporting instant switching across **Simplified Chinese, English, Traditional Chinese, Spanish, Japanese, and Korean** (with `MalgunDynamicOS` Hangul fallback font and OS auto-detection), plus bilingual `README.md` / `README_EN.md` and updated **Team 19705 WXYZ Captain** & **Gemini 4 Neon** credits.
+
+---
+
+## v0.2.2 Beta (2026-12-24)
+
+- **1:1 Official Center A-Frame & Hives**: Rebuilt the splayed `49.46 × 38.95 in` Center A-Frame (`43.95 in` pivot) and `20.0 × 14.0 × 11.625 in` pentagonal Red/Blue Hive Cells (`18.8 in` gap, 7 Pollen across floor) per Competition Manual Section 9.6 and Assembly Guide V1.0.
+- **Flush Pentagonal Back Skin**: Added `PentagonalBackSkin.asset` and convex collider to replace the old rectangular back panel, eliminating protruding corners.
+- **Recalibrated 1:1 Torque Balance & Drag-Compensated Auto-Aim**: Retuned `HivePivotBalancer` (`0.474 N·m` hold torque, `0.11` linear damper, `0.004` friction) and upgraded `VespaTurretAndShooter` to target the 34° open mouth throat with closed-form linear aerodynamic drag compensation (`linearDamping = 0.25`) — 9/9 live PhysX verification tests passing.
+
+---
+
+## v0.2.1 Beta (2026-12-23)
+
+- **Dual-Sensor 4-Ball Full Protection**: Ported `disF`/`disB` `40 ms` debounce and `0.50 s` confirmation from `VespaBallSubsystem.java` and `VespaGoBildaTeleOp.java`; halts intake while holding `L2` at 4 balls, reverse-ejects jammed 5th balls on `L2` release, lights green HUD full-lock, and refines 6-slot CAD ball centers to zero clipping.
+- **44.1 kHz Procedural Audio Suite & Master Volume**: Added `BioBuzzAudioManager` (23 synthesized robot/arena/56-ball collision clips with dedicated 4+2 voice pools) and a persistent Master Volume slider.
+- **PS5 `L3` Real-Robot Alignment & 6 Audit Fixes**: Mapped single `L3` to reset default Red Field-Centric heading + Auto-Aim (with `L3 + R3` guard), added true `Time.timeScale = 0` pause freeze, heading/turret reset on restart, and unified multi-gamepad UI polling.
+
+---
+
+## v0.2 Beta (2026-12-23)
+
+- **Pure Newtonian Hive Tipping**: Replaced hard count triggers with continuous PhysX gravity torque & bistable damping (7P, 3N+2P, and 7+1 back-wall saddle stay upright; 8P floor and 3N+3P tip for `+20`).
+- **Closed-Loop 4-Bar Flower Scoop & Anti-Clip**: Exact YZ two-circle linkage (`0.000 mm` pin error), sealed Flower rear walls, `ContinuousDynamic` ball physics, and Hive-frame / green-tube sweep protection.
+- **Real-Code Drivetrain & Official G407 Penalties**: Calibrated `13:1` belt ratio (`461.5 RPM`, `2.06 m/s`) and L1 power normalization from `Vespa-12.0-Super`, plus 6-ball physical channel (`408.8 mm`) with G407 Major Fouls (`+20`), 3 s repeat fouls, and Yellow/Red Cards.
+- **Full PS5 Menu Navigation & Dual Rebinds**: Added complete controller navigation, interactive PS5 + Keyboard rebinding (keyboard empty by default), Driver Station default camera, fixed-heading follow camera, crisp Standard text rendering, and in-game Changelog tab.
+
+---
+
+## v0.1 Beta (2026-12-22 · Initial Public Beta)
+
+- Built 1:1 `12 × 12 ft` BIOBUZZ arena, gymnasium venue, 32-hole Pollen/Nectar models, and `tag36h11` AprilTags.
+- Imported open-source Team 19705 WXYZ `VESPA Gen-1` CAD with PS5 DualSense mecanum drive, contact roller intake, upper-channel Nectar bypass, deployable Flower scoop, and 360° auto-aim turret.
+- Created MoSim-inspired full-bleed main menu, robot showcase match setup, FIRST broadcast scoreboard bar, Free Practice & 2:00 Timed Challenge modes, local Top 5 leaderboard, and Credits screen.

@@ -168,6 +168,26 @@
     margin-left: 8px;
 }
 
+.lang-top-btn {
+    background-color: rgba(11, 14, 24, 0.64);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.30);
+    border-radius: 8px;
+    padding: 7px 14px;
+    margin-right: 12px;
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: var(--text-white);
+    -unity-text-align: middle-center;
+    transition-property: background-color, border-color;
+    transition-duration: 0.12s;
+}
+
+.lang-top-btn:hover {
+    background-color: rgba(46, 125, 246, 0.85);
+    border-color: rgba(255, 255, 255, 0.75);
+}
+
 .icon-circle-btn {
     width: 44px;
     height: 44px;

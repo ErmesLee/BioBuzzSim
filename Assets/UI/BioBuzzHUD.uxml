@@ -8,7 +8,7 @@
         <!-- ====================================================================== -->
         <ui:VisualElement name="MainMenuLayer" class="full-layer main-menu-layer" picking-mode="Ignore">
 
-            <!-- Top-right utility icon row & gamepad indicator -->
+            <!-- Top-right utility icon row, language switcher & gamepad indicator -->
             <ui:VisualElement class="main-top-bar" picking-mode="Ignore">
                 <ui:VisualElement name="MainTitleWatermark" class="main-brand-pill" picking-mode="Ignore">
                     <ui:VisualElement class="brand-dot-red" />
@@ -16,14 +16,15 @@
                 </ui:VisualElement>
 
                 <ui:VisualElement class="main-top-icons">
+                    <ui:Button name="BtnTopLanguage" text="语言 · 简体中文" class="lang-top-btn" tooltip="Switch Language" />
                     <ui:VisualElement name="GamepadStatusPill" class="gamepad-pill">
                         <ui:VisualElement class="svg-icon icon-gamepad" />
-                        <ui:Label name="GamepadStatusText" text="键盘 / PS5 就绪" class="gamepad-pill-text" />
+                        <ui:Label name="GamepadStatusText" text="PS5 / 键盘模式" class="gamepad-pill-text" />
                     </ui:VisualElement>
-                    <ui:Button name="BtnTopScores" class="icon-circle-btn" tooltip="历史成绩">
+                    <ui:Button name="BtnTopScores" class="icon-circle-btn" tooltip="Scores">
                         <ui:VisualElement class="svg-icon-md icon-trophy-white" />
                     </ui:Button>
-                    <ui:Button name="BtnTopSettings" class="icon-circle-btn" tooltip="键位与设置">
+                    <ui:Button name="BtnTopSettings" class="icon-circle-btn" tooltip="Settings">
                         <ui:VisualElement class="svg-icon-md icon-settings" />
                     </ui:Button>
                 </ui:VisualElement>
@@ -34,24 +35,24 @@
 
                 <!-- Root Menu Stack (Play / Scores / Settings / Credits / Quit) -->
                 <ui:VisualElement name="MainRootMenu" class="mosim-menu-stack">
-                    <ui:Button name="BtnMainPlay" text="开始游戏  Play" class="mosim-menu-item mosim-menu-item--selected" />
-                    <ui:Button name="BtnMainScores" text="历史成绩  Scores" class="mosim-menu-item" />
-                    <ui:Button name="BtnMainSettings" text="键位设置  Settings" class="mosim-menu-item" />
-                    <ui:Button name="BtnMainCredits" text="关于作者  Credits" class="mosim-menu-item" />
-                    <ui:Button name="BtnMainQuit" text="退出模拟  Quit" class="mosim-menu-item" />
+                    <ui:Button name="BtnMainPlay" text="开始游戏" class="mosim-menu-item mosim-menu-item--selected" />
+                    <ui:Button name="BtnMainScores" text="历史成绩" class="mosim-menu-item" />
+                    <ui:Button name="BtnMainSettings" text="键位设置" class="mosim-menu-item" />
+                    <ui:Button name="BtnMainCredits" text="关于作者" class="mosim-menu-item" />
+                    <ui:Button name="BtnMainQuit" text="退出模拟" class="mosim-menu-item" />
                 </ui:VisualElement>
 
                 <!-- Play Sub-Menu Stack (Free Practice / 2:00 TeleOp Timed Challenge / LAN 1v1 PK / Back) -->
                 <ui:VisualElement name="MainPlaySubmenu" class="mosim-menu-stack hidden">
-                    <ui:Label text="开始游戏  Play" class="mosim-submenu-header" />
-                    <ui:Button name="BtnSubFreePractice" text="自由练习  Free Practice" class="mosim-menu-item mosim-menu-item--selected" />
+                    <ui:Label name="Loc_menu_play_header" text="选择模式" class="mosim-submenu-header" />
+                    <ui:Button name="BtnSubFreePractice" text="自由练习" class="mosim-menu-item mosim-menu-item--selected" />
                     <ui:Button name="BtnSubTimedChallenge" text="计时挑战  2:00 TeleOp" class="mosim-menu-item" />
-                    <ui:Button name="BtnSubLanPk" text="局域网联机  LAN 1v1 PK" class="mosim-menu-item" />
-                    <ui:Button name="BtnSubBack" text="返回  Back" class="mosim-menu-item" />
+                    <ui:Button name="BtnSubLanPk" text="局域网联机  1v1 PK" class="mosim-menu-item" />
+                    <ui:Button name="BtnSubBack" text="返回" class="mosim-menu-item" />
                 </ui:VisualElement>
 
                 <ui:VisualElement class="main-bottom-right" picking-mode="Ignore">
-                    <ui:Label text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回" class="gp-nav-hint gp-nav-hint--menu" picking-mode="Ignore" />
+                    <ui:Label name="Loc_menu_nav_hint" text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回" class="gp-nav-hint gp-nav-hint--menu" picking-mode="Ignore" />
                     <ui:Label text="by LGXXXXXX  ·  v0.3 Beta" class="version-stamp" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
@@ -67,7 +68,7 @@
                 <ui:VisualElement class="setup-back-row" picking-mode="Ignore">
                     <ui:Button name="BtnSetupBack" class="mosim-blue-btn setup-back-btn">
                         <ui:VisualElement class="svg-icon icon-arrow-left" />
-                        <ui:Label text="返回  Back" class="mosim-blue-btn-label" />
+                        <ui:Label name="Loc_back" text="返回" class="mosim-blue-btn-label" />
                     </ui:Button>
                 </ui:VisualElement>
 
@@ -75,30 +76,30 @@
                     <!-- Quick Tips Panel (mirrors MoSim Tutorial strip) -->
                     <ui:VisualElement class="mosim-card setup-tips-card">
                         <ui:VisualElement class="mosim-card-header">
-                            <ui:Label text="操作要点  Quick Tips" class="mosim-card-title" />
-                            <ui:Label text="PS5 即插即用 · 键盘可自定义" class="mosim-card-subtitle" />
+                            <ui:Label name="Loc_tips_title" text="操作要点" class="mosim-card-title" />
+                            <ui:Label name="Loc_tips_subtitle" text="PS5 即插即用 · 键盘可自定义" class="mosim-card-subtitle" />
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-header-divider" />
                         <ui:VisualElement class="tips-grid">
                             <ui:VisualElement class="tip-tile tip-tile-gap">
-                                <ui:Label text="PS5  L2" class="tip-tile-key" />
-                                <ui:Label text="滚轮物理吸球" class="tip-tile-head" />
-                                <ui:Label text="接触 Pollen 卷入弹仓（满 4 颗双传感器自动停转防超持、松 L2 低速反转退卡球，卡球超载触发 G407）；Nectar 自动从上部排出" class="tip-tile-body" />
+                                <ui:Label name="Loc_tip1_key" text="PS5  L2" class="tip-tile-key" />
+                                <ui:Label name="Loc_tip1_head" text="滚轮物理吸球" class="tip-tile-head" />
+                                <ui:Label name="Loc_tip1_body" text="接触 Pollen 卷入弹仓（满 4 颗双传感器自动停转防超持、松 L2 低速反转退卡球，超载触发 G407）；Nectar 自动从上部排出" class="tip-tile-body" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tip-tile tip-tile-gap">
-                                <ui:Label text="PS5  R2" class="tip-tile-key" />
-                                <ui:Label text="360° 炮台发射" class="tip-tile-head" />
-                                <ui:Label text="按住同步推动滚轮补球，自动解算弹道投向红方高位 Cell" class="tip-tile-body" />
+                                <ui:Label name="Loc_tip2_key" text="PS5  R2" class="tip-tile-key" />
+                                <ui:Label name="Loc_tip2_head" text="360° 炮台发射" class="tip-tile-head" />
+                                <ui:Label name="Loc_tip2_body" text="按住同步推动滚轮补球，自动解算含风阻弹道投向红方高位 Cell" class="tip-tile-body" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tip-tile tip-tile-gap">
-                                <ui:Label text="PS5  十字键 ↓/↑" class="tip-tile-key" />
-                                <ui:Label text="顺墙铲出花粉" class="tip-tile-head" />
-                                <ui:Label text="十字键 ↓ 放下花铲贴近 Flower 斜坡配合 L2 吸球；十字键 ↑ 收起花铲（出筒后自动收平）" class="tip-tile-body" />
+                                <ui:Label name="Loc_tip3_key" text="PS5  十字键 ↓/↑" class="tip-tile-key" />
+                                <ui:Label name="Loc_tip3_head" text="顺墙铲出花粉" class="tip-tile-head" />
+                                <ui:Label name="Loc_tip3_body" text="十字键 ↓ 放下花铲贴近 Flower 斜坡配合 L2 吸球；十字键 ↑ 收起花铲（出筒后自动收平）" class="tip-tile-body" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tip-tile">
-                                <ui:Label text="真实力臂翻转" class="tip-tile-key" />
-                                <ui:Label text="Hive 翻转 +20" class="tip-tile-head" />
-                                <ui:Label text="真实物理力矩触发 Hive 翻转得 +20 分；终场结算 Cell +2 / Garden +1 / Park +5" class="tip-tile-body" />
+                                <ui:Label name="Loc_tip4_key" text="真实力臂翻转" class="tip-tile-key" />
+                                <ui:Label name="Loc_tip4_head" text="Hive 翻转 +20" class="tip-tile-head" />
+                                <ui:Label name="Loc_tip4_body" text="真实物理力矩触发 Hive 翻转得 +20 分；终场结算 Cell +2 / Garden +1 / Park +5" class="tip-tile-body" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
@@ -106,10 +107,10 @@
                     <!-- Robots Panel (mirrors MoSim Robots tray) -->
                     <ui:VisualElement class="mosim-card setup-robots-card">
                         <ui:VisualElement class="mosim-card-header">
-                            <ui:Label text="参赛机型  Robots" class="mosim-card-title" />
+                            <ui:Label name="Loc_robots_title" text="参赛机型" class="mosim-card-title" />
                             <ui:VisualElement class="robots-header-actions">
                                 <ui:Label text="FTC BIOBUZZ 2026-27" class="mosim-dark-pill" />
-                                <ui:Button name="BtnSetupKeybinds" text="完整键位  Keybinds" class="mosim-mini-blue-btn" />
+                                <ui:Button name="BtnSetupKeybinds" text="完整键位" class="mosim-mini-blue-btn" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-header-divider" />
@@ -119,8 +120,8 @@
                                 <ui:Label text="WXYZ · VESPA" class="robot-tile-name" />
                             </ui:VisualElement>
                             <ui:VisualElement class="robot-spec-summary">
-                                <ui:Label text="Team 19705 WXYZ · VESPA Gen-1（红方联盟）" class="robot-spec-title" />
-                                <ui:Label text="实车标定麦轮 (461.5 RPM · 13:1 两级皮带 · 2.06 m/s L1 功分) · 双传感器 4 颗满球保护滚轮 · 顺墙四连杆花铲 · 自动瞄准炮台" class="robot-spec-desc" />
+                                <ui:Label name="Loc_robot_spec_title" text="Team 19705 WXYZ · VESPA Gen-1（红方联盟）" class="robot-spec-title" />
+                                <ui:Label name="Loc_robot_spec_desc" text="实车标定麦轮 (461.5 RPM · 13:1 两级皮带 · 2.06 m/s L1 功分) · 双传感器 4 颗满球保护滚轮 · 顺墙四连杆花铲 · 自动瞄准炮台" class="robot-spec-desc" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
@@ -130,34 +131,34 @@
             <!-- Right Column: Match Settings Card (mirrors MoSim Match Settings) -->
             <ui:VisualElement class="setup-right-col">
                 <ui:VisualElement class="mosim-card match-settings-card">
-                    <ui:Label text="比赛设置  Match Settings" class="mosim-card-title mosim-card-title--center" />
+                    <ui:Label name="Loc_match_settings_title" text="比赛设置" class="mosim-card-title mosim-card-title--center" />
                     <ui:VisualElement class="mosim-header-divider" />
 
                     <ui:VisualElement class="settings-rows-list">
                         <ui:VisualElement class="mosim-setting-row">
-                            <ui:Label text="游戏模式  Mode" class="mosim-row-label" />
-                            <ui:Button name="BtnSetupModeCycle" text="自由练习 Free" class="mosim-dropdown-btn" />
+                            <ui:Label name="Loc_mode_label" text="游戏模式" class="mosim-row-label" />
+                            <ui:Button name="BtnSetupModeCycle" text="自由练习" class="mosim-dropdown-btn" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="mosim-setting-row">
-                            <ui:Label text="初始视角  Camera" class="mosim-row-label" />
-                            <ui:Button name="BtnSetupCamCycle" text="红方驾驶台" class="mosim-dropdown-btn" />
+                            <ui:Label name="Loc_camera_label" text="初始视角" class="mosim-row-label" />
+                            <ui:Button name="BtnSetupCamCycle" text="驾驶台视角 (Driver)" class="mosim-dropdown-btn" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="mosim-setting-row">
-                            <ui:Label text="操控系  Drive" class="mosim-row-label" />
-                            <ui:Button name="BtnSetupDriveCycle" text="无头场地系" class="mosim-dropdown-btn" />
+                            <ui:Label name="Loc_drive_label" text="操控坐标系" class="mosim-row-label" />
+                            <ui:Button name="BtnSetupDriveCycle" text="无头场地系 (Field)" class="mosim-dropdown-btn" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="mosim-setting-row">
-                            <ui:Label text="自动瞄准  Auto-Aim" class="mosim-row-label" />
+                            <ui:Label name="Loc_autoaim_label" text="自动瞄准" class="mosim-row-label" />
                             <ui:Button name="BtnSetupAimToggle" class="mosim-toggle-track mosim-toggle-track--on">
                                 <ui:VisualElement name="SetupAimKnob" class="mosim-toggle-knob" />
                             </ui:Button>
                         </ui:VisualElement>
 
                         <ui:VisualElement class="mosim-setting-row">
-                            <ui:Label text="驾驶台视场角  FOV" class="mosim-row-label" />
+                            <ui:Label name="Loc_fov_label" text="驾驶台视场角" class="mosim-row-label" />
                             <ui:VisualElement class="slider-wrap">
                                 <ui:Slider name="SliderSetupFov" low-value="45" high-value="75" value="58" class="mosim-slider" />
                                 <ui:Label name="ValSetupFov" text="58" class="slider-val-pill" />
@@ -165,17 +166,17 @@
                         </ui:VisualElement>
 
                         <ui:VisualElement class="mosim-info-box">
-                            <ui:Label name="SetupModeRuleTitle" text="自由练习模式" class="mosim-info-title" />
-                            <ui:Label name="SetupModeRuleDesc" text="无时间限制，实时统计 Hive 翻转得分，随时可重置全场，适合专项练习走位、花铲与连发节奏。" class="mosim-info-desc" />
+                            <ui:Label name="SetupModeRuleTitle" text="自由练习（无限时长 · 随时复位）" class="mosim-info-title" />
+                            <ui:Label name="SetupModeRuleDesc" text="无倒计时限制，保留实时 Hive 翻转记分与弹仓状态，适合反复练习麦轮走位、顺墙花铲与自动瞄准节奏，随时可重置全场。" class="mosim-info-desc" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="mosim-setting-row mosim-setting-row--best">
-                            <ui:Label text="2:00 计时最佳纪录" class="mosim-row-label" />
+                            <ui:Label name="Loc_best_record_label" text="2:00 计时最佳纪录" class="mosim-row-label" />
                             <ui:Label name="SetupBestScoreLabel" text="0 分" class="mosim-best-pill" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <ui:Button name="BtnSetupStart" text="开始比赛  Start" class="mosim-start-btn" />
+                    <ui:Button name="BtnSetupStart" text="开始比赛" class="mosim-start-btn" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -192,11 +193,11 @@
                 </ui:VisualElement>
 
                 <ui:VisualElement name="RefereeToast" class="referee-toast hidden" picking-mode="Ignore">
-                    <ui:Label name="RefereeToastText" text="[警告] G407 超载持球 (5/4)" class="referee-toast-text" />
+                    <ui:Label name="RefereeToastText" text="[警告] G407 卡球超载 (5/4)" class="referee-toast-text" />
                 </ui:VisualElement>
 
                 <ui:VisualElement name="CountdownBadge" class="countdown-badge hidden" picking-mode="Ignore">
-                    <ui:Label text="2:00 TELEOP 准备发车" class="countdown-sub" />
+                    <ui:Label name="Loc_countdown_sub" text="2:00 TELEOP 准备发车" class="countdown-sub" />
                     <ui:VisualElement class="mosim-header-divider" />
                     <ui:Label name="CountdownNum" text="3" class="countdown-num" />
                 </ui:VisualElement>
@@ -207,29 +208,29 @@
 
                 <!-- DOCKED PAUSE MENU (1:1 mirror of MoSim Game Paused above scoreboard) -->
                 <ui:VisualElement name="PausePanel" class="docked-panel hidden">
-                    <ui:Label text="Game Paused  ·  游戏暂停" class="docked-panel-title" />
+                    <ui:Label name="Loc_pause_title" text="游戏暂停" class="docked-panel-title" />
                     <ui:VisualElement class="mosim-header-divider" />
                     <ui:VisualElement class="pause-btn-stack">
-                        <ui:Button name="BtnPauseResume" text="继续游戏  Resume" class="pause-btn pause-btn--primary" />
-                        <ui:Button name="BtnPauseRestart" text="重新开始  Restart Match" class="pause-btn" />
-                        <ui:Button name="BtnPauseSettings" text="键位与设置  Open Settings" class="pause-btn" />
-                        <ui:Button name="BtnPauseScores" text="历史成绩  View Scores" class="pause-btn" />
-                        <ui:Button name="BtnPauseSetup" text="返回比赛设置  Return to Setup" class="pause-btn" />
-                        <ui:Button name="BtnPauseMainMenu" text="返回主菜单  Main Menu" class="pause-btn" />
-                        <ui:Label text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回游戏" class="gp-nav-hint gp-nav-hint--pause" picking-mode="Ignore" />
+                        <ui:Button name="BtnPauseResume" text="继续游戏" class="pause-btn pause-btn--primary" />
+                        <ui:Button name="BtnPauseRestart" text="重新开始" class="pause-btn" />
+                        <ui:Button name="BtnPauseSettings" text="键位与设置" class="pause-btn" />
+                        <ui:Button name="BtnPauseScores" text="历史成绩" class="pause-btn" />
+                        <ui:Button name="BtnPauseSetup" text="返回比赛设置" class="pause-btn" />
+                        <ui:Button name="BtnPauseMainMenu" text="返回主菜单" class="pause-btn" />
+                        <ui:Label name="Loc_pause_nav_hint" text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回游戏" class="gp-nav-hint gp-nav-hint--pause" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
                 <!-- DOCKED POST-MATCH SUMMARY (2:00 Timed Challenge / LAN 1v1 PK End) -->
                 <ui:VisualElement name="SummaryPanel" class="docked-panel hidden">
-                    <ui:Label name="SummaryTitle" text="Match Complete  ·  2:00 手动计时挑战结束" class="docked-panel-title" />
+                    <ui:Label name="SummaryTitle" text="2:00 手动计时挑战结束" class="docked-panel-title" />
                     <ui:VisualElement class="mosim-header-divider" />
 
                     <ui:VisualElement class="summary-body">
                         <ui:VisualElement class="summary-hero-bar">
                             <ui:VisualElement>
-                                <ui:Label name="SummaryCaption" text="官方最终得分  FINAL SCORE" class="summary-caption" />
-                                <ui:Label name="SummaryNewBest" text="NEW BEST RECORD!" class="new-best-pill hidden" />
+                                <ui:Label name="SummaryCaption" text="官方最终得分" class="summary-caption" />
+                                <ui:Label name="SummaryNewBest" text="新纪录！NEW BEST" class="new-best-pill hidden" />
                             </ui:VisualElement>
                             <ui:VisualElement class="summary-score-right">
                                 <ui:Label name="SummaryTotalScore" text="0" class="summary-total-num" />
@@ -239,31 +240,31 @@
 
                         <ui:VisualElement class="summary-breakdown-grid">
                             <ui:VisualElement class="summary-row">
-                                <ui:Label text="Hive 翻转（+20 分/次）" class="summary-row-label" />
+                                <ui:Label name="Loc_sum_hive_lbl" text="Hive 翻转（+20 分/次）" class="summary-row-label" />
                                 <ui:Label name="SummaryHiveRow" text="0 次 · +0" class="summary-row-val summary-row-val--gold" />
                             </ui:VisualElement>
                             <ui:VisualElement class="summary-row">
-                                <ui:Label text="高位 Cell 存球（+2 分/颗）" class="summary-row-label" />
+                                <ui:Label name="Loc_sum_cell_lbl" text="高位 Cell 存球（+2 分/颗）" class="summary-row-label" />
                                 <ui:Label name="SummaryCellRow" text="0 颗 · +0" class="summary-row-val" />
                             </ui:VisualElement>
                             <ui:VisualElement class="summary-row">
-                                <ui:Label text="Garden 存球（+1 分/颗）" class="summary-row-label" />
+                                <ui:Label name="Loc_sum_garden_lbl" text="Garden 存球（+1 分/颗）" class="summary-row-label" />
                                 <ui:Label name="SummaryGardenRow" text="0 颗 · +0" class="summary-row-val" />
                             </ui:VisualElement>
                             <ui:VisualElement class="summary-row">
-                                <ui:Label text="Loading Zone Park（+5 分）" class="summary-row-label" />
+                                <ui:Label name="Loc_sum_park_lbl" text="Loading Zone Park（+5 分）" class="summary-row-label" />
                                 <ui:Label name="SummaryParkRow" text="未停靠 · +0" class="summary-row-val" />
                             </ui:VisualElement>
                             <ui:VisualElement class="summary-row">
-                                <ui:Label text="G407 超载判罚 / 红黄牌" class="summary-row-label" />
+                                <ui:Label name="Loc_sum_penalty_lbl" text="G407 超载判罚 / 红黄牌" class="summary-row-label" />
                                 <ui:Label name="SummaryPenaltyRow" text="无犯规 · 干净完赛" class="summary-row-val" />
                             </ui:VisualElement>
                         </ui:VisualElement>
 
                         <ui:VisualElement class="summary-actions-row">
-                            <ui:Button name="BtnSummaryPlayAgain" text="再来一局  Play Again" class="pause-btn pause-btn--primary summary-act-btn" />
-                            <ui:Button name="BtnSummarySetup" text="比赛设置  Setup" class="pause-btn summary-act-btn" />
-                            <ui:Button name="BtnSummaryMainMenu" text="主菜单  Menu" class="pause-btn summary-act-btn-last" />
+                            <ui:Button name="BtnSummaryPlayAgain" text="再来一局" class="pause-btn pause-btn--primary summary-act-btn" />
+                            <ui:Button name="BtnSummarySetup" text="比赛设置" class="pause-btn summary-act-btn" />
+                            <ui:Button name="BtnSummaryMainMenu" text="主菜单" class="pause-btn summary-act-btn-last" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
@@ -334,7 +335,7 @@
                     <ui:VisualElement class="sb-subtab-row" picking-mode="Ignore">
                         <ui:VisualElement class="sb-subtab">
                             <ui:Label name="SubtabStageText" text="TELEOP" class="sb-subtab-left" />
-                            <ui:Label name="SubtabEomText" text="EOM +10" class="sb-subtab-right" />
+                            <ui:Label name="SubtabEomText" text="终盘 +0" class="sb-subtab-right" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
@@ -343,7 +344,7 @@
 
             <!-- Bottom-Right Corner FPS & subtle Esc hint (mirrors MoSim FPS: 61) -->
             <ui:VisualElement class="corner-fps-block" picking-mode="Ignore">
-                <ui:Label text="Esc 暂停 · 1-6 视角" class="corner-hint-text" />
+                <ui:Label name="Loc_corner_hint" text="Esc 暂停 · 1-6 视角" class="corner-hint-text" />
                 <ui:Label name="FpsLabel" text="FPS: 60" class="corner-fps-text" />
             </ui:VisualElement>
         </ui:VisualElement>
@@ -357,12 +358,12 @@
                 <ui:VisualElement class="tab-bar-row">
                     <ui:Button name="BtnSettingsBack" class="mosim-blue-btn tab-back-btn">
                         <ui:VisualElement class="svg-icon icon-arrow-left" />
-                        <ui:Label text="返回  Back" class="mosim-blue-btn-label" />
+                        <ui:Label name="Loc_back" text="返回" class="mosim-blue-btn-label" />
                     </ui:Button>
-                    <ui:Button name="TabControls" text="操控设置  Controls" class="mosim-tab-btn mosim-tab-btn--active" />
-                    <ui:Button name="TabKeybinds" text="按键设置  Keybinds" class="mosim-tab-btn" />
-                    <ui:Button name="TabDisplay" text="画面音效  Display" class="mosim-tab-btn" />
-                    <ui:Button name="TabChangelog" text="更新日志  Changelog" class="mosim-tab-btn mosim-tab-btn--last" />
+                    <ui:Button name="TabControls" text="操控设置" class="mosim-tab-btn mosim-tab-btn--active" />
+                    <ui:Button name="TabKeybinds" text="按键设置" class="mosim-tab-btn" />
+                    <ui:Button name="TabDisplay" text="画面音效" class="mosim-tab-btn" />
+                    <ui:Button name="TabChangelog" text="更新日志" class="mosim-tab-btn mosim-tab-btn--last" />
                 </ui:VisualElement>
 
                 <!-- Midnight-Navy Window Body -->
@@ -370,15 +371,15 @@
 
                     <!-- Tab 1: Controls -->
                     <ui:VisualElement name="PaneControls" class="tab-pane">
-                        <ui:Label text="操控与辅助  Driving &amp; Turret" class="pane-section-title" />
+                        <ui:Label name="Loc_sec_controls" text="操控与辅助" class="pane-section-title" />
                         <ui:VisualElement class="two-col-grid">
                             <ui:VisualElement class="grid-col-left">
                                 <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="操控坐标系  Drive Mode" class="mosim-row-label" />
-                                    <ui:Button name="BtnSetDriveMode" text="无头场地系" class="mosim-dropdown-btn" />
+                                    <ui:Label name="Loc_drive_label" text="操控坐标系" class="mosim-row-label" />
+                                    <ui:Button name="BtnSetDriveMode" text="无头场地系 (Field)" class="mosim-dropdown-btn" />
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="慢速模式倍率  Slow Speed" class="mosim-row-label" />
+                                    <ui:Label name="Loc_set_slow_speed" text="慢速模式倍率" class="mosim-row-label" />
                                     <ui:VisualElement class="slider-wrap">
                                         <ui:Slider name="SliderSlowSpeed" low-value="20" high-value="70" value="38" class="mosim-slider" />
                                         <ui:Label name="ValSlowSpeed" text="38%" class="slider-val-pill" />
@@ -388,13 +389,13 @@
 
                             <ui:VisualElement class="grid-col-right">
                                 <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="炮台自动瞄准  Auto-Aim" class="mosim-row-label" />
+                                    <ui:Label name="Loc_autoaim_label" text="自动瞄准" class="mosim-row-label" />
                                     <ui:Button name="BtnSetAutoAim" class="mosim-toggle-track mosim-toggle-track--on">
                                         <ui:VisualElement name="SetAimKnob" class="mosim-toggle-knob" />
                                     </ui:Button>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="摇杆死区  Stick Deadzone" class="mosim-row-label" />
+                                    <ui:Label name="Loc_set_deadzone" text="摇杆死区" class="mosim-row-label" />
                                     <ui:VisualElement class="slider-wrap">
                                         <ui:Slider name="SliderDeadzone" low-value="2" high-value="25" value="8" class="mosim-slider" />
                                         <ui:Label name="ValDeadzone" text="0.08" class="slider-val-pill" />
@@ -407,69 +408,69 @@
                     <!-- Tab 2: Keybinds (Both PS5 DualSense & Keyboard interactive rebindable; Keyboard empty by default) -->
                     <ui:VisualElement name="PaneKeybinds" class="tab-pane hidden">
                         <ui:VisualElement class="keybinds-header-row">
-                            <ui:Label text="按键设置  Keybinds（PS5 手柄与键盘均可点击自定义）" class="pane-section-title" style="margin-bottom: 0;" />
-                            <ui:Label name="KeybindListenHint" text="左列=PS5 手柄 · 右列=键盘（默认空）· Backspace 清空 · Options/Esc 取消" class="keybind-subhint" />
+                            <ui:Label name="Loc_sec_keybinds" text="按键设置（PS5 手柄与键盘均可点击自定义）" class="pane-section-title" style="margin-bottom: 0;" />
+                            <ui:Label name="KeybindListenHint" text="左列=PS5 手柄 · 右列=键盘（默认空）· Backspace / □ 清空 · 恢复默认重置" class="keybind-subhint" />
                         </ui:VisualElement>
                         <ui:VisualElement class="two-col-grid">
                             <ui:VisualElement class="grid-col-left">
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="麦轮向前" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_fwd" text="麦轮向前" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 左摇杆↑" class="ps5-tag" />
+                                        <ui:Label name="Loc_ps5_ls_up" text="PS5 左摇杆↑" class="ps5-tag" />
                                         <ui:Button name="BtnBind_MoveForward" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="麦轮向后" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_bwd" text="麦轮向后" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 左摇杆↓" class="ps5-tag" />
+                                        <ui:Label name="Loc_ps5_ls_down" text="PS5 左摇杆↓" class="ps5-tag" />
                                         <ui:Button name="BtnBind_MoveBackward" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="麦轮向左" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_left" text="麦轮向左" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 左摇杆←" class="ps5-tag" />
+                                        <ui:Label name="Loc_ps5_ls_left" text="PS5 左摇杆←" class="ps5-tag" />
                                         <ui:Button name="BtnBind_MoveLeft" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="麦轮向右" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_right" text="麦轮向右" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 左摇杆→" class="ps5-tag" />
+                                        <ui:Label name="Loc_ps5_ls_right" text="PS5 左摇杆→" class="ps5-tag" />
                                         <ui:Button name="BtnBind_MoveRight" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="车身左转" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_turnl" text="车身左转" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 右摇杆←" class="ps5-tag" />
+                                        <ui:Label name="Loc_ps5_rs_left" text="PS5 右摇杆←" class="ps5-tag" />
                                         <ui:Button name="BtnBind_TurnLeft" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="车身右转" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_turnr" text="车身右转" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
-                                        <ui:Label text="PS5 右摇杆→" class="ps5-tag" />
+                                        <ui:Label name="Loc_ps5_rs_right" text="PS5 右摇杆→" class="ps5-tag" />
                                         <ui:Button name="BtnBind_TurnRight" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="恢复默认零点+自瞄" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_reset_def" text="恢复默认零点+自瞄" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
                                         <ui:Button name="BtnGpBind_ResetDefaultHeading" text="PS5 L3" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_ResetDefaultHeading" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="当前车头设为零点" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_zero_head" text="当前车头设为零点" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
                                         <ui:Button name="BtnGpBind_ZeroHeading" text="未设置" class="rebind-btn rebind-btn--gp rebind-btn--empty" />
                                         <ui:Button name="BtnBind_ZeroHeading" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="重置场地" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_reset_field" text="重置场地" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
                                         <ui:Button name="BtnGpBind_ResetField" text="未设置" class="rebind-btn rebind-btn--gp rebind-btn--empty" />
                                         <ui:Button name="BtnBind_ResetField" text="未设置" class="rebind-btn rebind-btn--empty" />
@@ -479,56 +480,56 @@
 
                             <ui:VisualElement class="grid-col-right">
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="硅胶滚轮吸球" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_intake" text="硅胶滚轮吸球" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
                                         <ui:Button name="BtnGpBind_Intake" text="PS5 L2" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_Intake" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="发射 Pollen + 推球" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_fire" text="发射 Pollen + 推球" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
                                         <ui:Button name="BtnGpBind_Fire" text="PS5 R2" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_Fire" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="放下花铲" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_scoop_down" text="放下花铲" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
                                         <ui:Button name="BtnGpBind_ScoopDown" text="PS5 十字键↓" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_ScoopDown" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="收起花铲" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_scoop_up" text="收起花铲" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
                                         <ui:Button name="BtnGpBind_ScoopUp" text="PS5 十字键↑" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_ScoopUp" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="反转吐球 Outtake" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_outtake" text="反转吐球 Outtake" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
                                         <ui:Button name="BtnGpBind_Outtake" text="PS5 L1" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_Outtake" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="精细慢速模式" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_slow" text="精细慢速模式" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
                                         <ui:Button name="BtnGpBind_SlowMode" text="PS5 R1" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_SlowMode" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="切换无头 / 车头系" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_toggle_drive" text="切换无头 / 车头系" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
                                         <ui:Button name="BtnGpBind_ToggleDriveMode" text="PS5 Create" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_ToggleDriveMode" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
-                                    <ui:Label text="炮台自动瞄准" class="mosim-row-label" />
+                                    <ui:Label name="Loc_act_toggle_aim" text="炮台自动瞄准" class="mosim-row-label" />
                                     <ui:VisualElement class="kb-pair-wrap">
                                         <ui:Button name="BtnGpBind_ToggleAutoAim" text="PS5 ×" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_ToggleAutoAim" text="未设置" class="rebind-btn rebind-btn--empty" />
@@ -538,33 +539,37 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- Tab 3: Display & Audio -->
+                    <!-- Tab 3: Display, Audio & Language -->
                     <ui:VisualElement name="PaneDisplay" class="tab-pane hidden">
-                        <ui:Label text="画面与音效  Display &amp; Audio" class="pane-section-title" />
+                        <ui:Label name="Loc_sec_display" text="画面、音效与语言" class="pane-section-title" />
                         <ui:VisualElement class="two-col-grid">
                             <ui:VisualElement class="grid-col-left">
                                 <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="默认开场视角  Camera" class="mosim-row-label" />
-                                    <ui:Button name="BtnSetDefaultCam" text="红方驾驶台" class="mosim-dropdown-btn" />
+                                    <ui:Label name="Loc_set_default_cam" text="默认开场视角" class="mosim-row-label" />
+                                    <ui:Button name="BtnSetDefaultCam" text="驾驶台视角 (Driver)" class="mosim-dropdown-btn" />
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="驾驶台视场角  FOV" class="mosim-row-label" />
+                                    <ui:Label name="Loc_fov_label" text="驾驶台视场角" class="mosim-row-label" />
                                     <ui:VisualElement class="slider-wrap">
                                         <ui:Slider name="SliderFov" low-value="45" high-value="75" value="58" class="mosim-slider" />
                                         <ui:Label name="ValFov" text="58" class="slider-val-pill" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label name="Loc_set_language" text="界面语言" class="mosim-row-label" />
+                                    <ui:Button name="BtnSetLanguage" text="简体中文" class="mosim-dropdown-btn" />
+                                </ui:VisualElement>
                             </ui:VisualElement>
 
                             <ui:VisualElement class="grid-col-right">
                                 <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="显示右下角 FPS" class="mosim-row-label" />
+                                    <ui:Label name="Loc_set_show_fps" text="显示右下角 FPS" class="mosim-row-label" />
                                     <ui:Button name="BtnSetShowFps" class="mosim-toggle-track mosim-toggle-track--on">
                                         <ui:VisualElement name="SetFpsKnob" class="mosim-toggle-knob" />
                                     </ui:Button>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label text="主音量  Master Volume" class="mosim-row-label" />
+                                    <ui:Label name="Loc_set_volume" text="主音量" class="mosim-row-label" />
                                     <ui:VisualElement class="slider-wrap">
                                         <ui:Slider name="SliderVolume" low-value="0" high-value="100" value="80" class="mosim-slider" />
                                         <ui:Label name="ValVolume" text="80%" class="slider-val-pill" />
@@ -574,77 +579,17 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- Tab 4: Version Changelog (v0.3 Beta / v0.2.2 Beta / v0.2.1 Beta / v0.2 Beta / v0.1 Beta) -->
+                    <!-- Tab 4: Version Changelog (Dynamically populated by BioBuzzHUDController in active language) -->
                     <ui:VisualElement name="PaneChangelog" class="tab-pane hidden">
-                        <ui:Label text="版本更新日志  Release Changelog" class="pane-section-title" />
-                        <ui:ScrollView name="ChangelogScroll" class="changelog-scroll">
-                            <ui:VisualElement class="changelog-card changelog-card--latest">
-                                <ui:VisualElement class="changelog-card-head">
-                                    <ui:Label text="v0.3 Beta" class="changelog-ver" />
-                                    <ui:Label text="当前版本 LATEST" class="changelog-badge changelog-badge--gold" />
-                                    <ui:Label text="2026-12-24 · 作者 LGXXXXXX" class="changelog-date" />
-                                </ui:VisualElement>
-                                <ui:Label text="• 局域网 1v1 红蓝对抗 PK（类 MC 自动搜房 · 免服务器）：60 Hz 主从权威 UDP 联机（632 字节同步双车、双 Hive 与 56 球），采用 Multicast + 多网卡子网广播 + 主动搜房自动列出同网房间（支持 PS5 一键加入），保留手动 IP / 127.0.0.1 直连兜底。" class="changelog-line" />
-                                <ui:Label text="• 蓝方 VESPA 实车与联盟号牌：保留 100% 原版 Team 19705 红铝车身，仅将左右两侧插槽队号牌换装为联盟蓝底白字 19705；对称预装蓝方 4 球、瞄准 BlueHive，客机自动切换蓝方驾驶台与蓝侧跟车视角。" class="changelog-line" />
-                                <ui:Label text="• 官方 FTC 赛场原声 &amp; 双向 G407 红牌判负：接入官方 3-2-1 语音倒计时、TeleOp 三声电铃、30 秒 Endgame 长汽笛与 0:00 终场蜂鸣器；红蓝双向独立执行 G407 判罚（犯规直接给对方 +20 分），2:00 PK 中任意一方两黄变红立即 DQ 判负！" class="changelog-line" />
-                                <ui:Label text="• 关于作者 Credits 致谢更新：新增作者 Team 19705 WXYZ 队员标识与 AI 协作开发 Gemini 4 Neon 致谢行。" class="changelog-line" />
-                            </ui:VisualElement>
-
-                            <ui:VisualElement class="changelog-card">
-                                <ui:VisualElement class="changelog-card-head">
-                                    <ui:Label text="v0.2.2 Beta" class="changelog-ver" />
-                                    <ui:Label text="历史版本" class="changelog-badge" />
-                                    <ui:Label text="2026-12-24 · 作者 LGXXXXXX" class="changelog-date" />
-                                </ui:VisualElement>
-                                <ui:Label text="• 中央 A-Frame 与红蓝 Hive 1:1 官方尺寸重构：按 FTC 2026-2027 BIOBUZZ 竞赛手册 9.6 节与组装图重建 49.46×38.95 in 四脚外扩梯形架（转轴高 43.95 in）与 20.0×14.0×11.625 in 宽五边形 Hive Cell（双仓背对背 18.8 in），底排真实平铺 7 颗 Pollen。" class="changelog-line" />
-                                <ui:Label text="• 齐平五边形透明背板：新增 PentagonalBackSkin 专属五边形网格与凸包碰撞体替换旧矩形背板，彻底消除斜屋顶外侧探出透明边角的问题。" class="changelog-line" />
-                                <ui:Label text="• 1:1 尺寸物理力臂重标定：按 50.8 cm 宽仓实测重力力矩重校双稳态保持力矩（0.474 N·m）与液压阻尼（0.11），实测 7P、3N+2P 及「7 球铺底 + 1 球贴背墙鞍位」稳固不翻，8P 前铺底与 3N+3P 干脆倾翻计 +20。" class="changelog-line" />
-                                <ui:Label text="• 自动瞄准气动风阻补偿与入仓优化：改瞄 34° 倾斜五边形开口喉部，并接入镂空球线性空气阻力（linearDamping = 0.25）闭式解析补偿，消除高抛撞顶与风阻短射，正前/斜角/远距三连射均精准入仓触发翻转。" class="changelog-line" />
-                            </ui:VisualElement>
-
-                            <ui:VisualElement class="changelog-card">
-                                <ui:VisualElement class="changelog-card-head">
-                                    <ui:Label text="v0.2.1 Beta" class="changelog-ver" />
-                                    <ui:Label text="历史版本" class="changelog-badge" />
-                                    <ui:Label text="2026-12-23 · 作者 LGXXXXXX" class="changelog-date" />
-                                </ui:VisualElement>
-                                <ui:Label text="• 真车双传感器满球防超持保护：按 VespaBallSubsystem 与 VespaGoBildaTeleOp 源码接入 disF/disB 40 ms 防抖与 0.50 s 满球确认；满 4 颗后按 L2 停转阻断续吸、松 L2 低速反转自动顶出前喉卡球，底栏同步点亮真车同款绿灯锁定；6 槽 CAD 坐标校至零穿模。" class="changelog-line" />
-                                <ui:Label text="• 全套 44.1 kHz 赛场与机器音效系统：新增 23 组程序合成音源，覆盖麦轮变速电机、滚轮运转、分层音高吸球、双飞轮发射、花铲舵机、Hive 翻转 +20 和弦、官方倒数/开赛/Endgame/终场与 56 颗球碰撞；设置「画面音效」新增主音量滑条。" class="changelog-line" />
-                                <ui:Label text="• PS5 L3 键位 1:1 对齐真车：单按 L3 改为恢复默认红方赛场零点并重开自瞄（L3+R3 防误触），「当前车头设为零点」默认留空，彻底避免与真车 Pinpoint 定位重置产生肌肉记忆冲突。" class="changelog-line" />
-                                <ui:Label text="• 全工程代码审计与 6 项修复：独立 4+2 声道池消除音效叠播变调；暂停时冻结物理时间轴；重开自动还原无头零点与炮台朝向；统一菜单多手柄检测并同步赛前提示文案。" class="changelog-line" />
-                            </ui:VisualElement>
-
-                            <ui:VisualElement class="changelog-card">
-                                <ui:VisualElement class="changelog-card-head">
-                                    <ui:Label text="v0.2 Beta" class="changelog-ver" />
-                                    <ui:Label text="历史版本" class="changelog-badge" />
-                                    <ui:Label text="2026-12-23 · 作者 LGXXXXXX" class="changelog-date" />
-                                </ui:VisualElement>
-                                <ui:Label text="• 真实物理力臂 Hive 翻转：移除魔法计数开关，改用双稳态连续力矩模型，精准还原 8 球平铺 / 3N+3P 翻转、7+1 贴内壁不翻的真实力臂效应。" class="changelog-line" />
-                                <ui:Label text="• 四连杆花铲与防穿模：拆分舵机臂与连杆实现 0.000 mm 闭环联动；封死花筒后壁防漏球；新增下放防抱 Hive 架与花筒内收铲防卡绿管扫掠保护。" class="changelog-line" />
-                                <ui:Label text="• 真车源码标定底盘与默认键位：按 Team 19705 Vespa-12.0-Super 源码与 CAD 13:1 两级皮带（461.5 RPM）标定 2.06 m/s 满载极速与四轮 L1 功分；PS5 初始键位 1:1 对齐真车 TeleOp。" class="changelog-line" />
-                                <ui:Label text="• 6 球物理超载与 FTC G407 判罚系统：按 CAD 实测 408.8 mm 球道支持 4 合规 / 6 物理超载，接入 5/4 与 6/4 闪烁警报、蜂鸣提醒、对方蓝盟 +20 大犯规加分、每 3 秒追罚及官方黄牌 / 红牌 DQ。" class="changelog-line" />
-                                <ui:Label text="• 全界面手柄导航与双栏改键：支持 PS5 左摇杆 / 十字键 / × 确认 / ○ 返回 / L1-R1 切页（开车期锁定 UI，仅 Options 呼出）；PS5 与键盘全动作支持交互改键且键盘默认全空；优化默认红方驾驶台视角、第三人称锁定朝向与中文字距显示。" class="changelog-line" />
-                            </ui:VisualElement>
-
-                            <ui:VisualElement class="changelog-card">
-                                <ui:VisualElement class="changelog-card-head">
-                                    <ui:Label text="v0.1 Beta" class="changelog-ver" />
-                                    <ui:Label text="首个测试版" class="changelog-badge" />
-                                    <ui:Label text="2026-12-22 · 作者 LGXXXXXX" class="changelog-date" />
-                                </ui:VisualElement>
-                                <ui:Label text="• 1:1 官方赛场与场馆构建：按 FTC 2026-2027 BIOBUZZ 官方场地组装图搭建 12×12 ft 赛场、32 孔镂空 Pollen / Nectar 实模、正版 tag36h11 AprilTag 与体育馆赛场场景。" class="changelog-line" />
-                                <ui:Label text="• Team 19705 VESPA Gen-1 整车仿真：导入 Onshape 开源车体，实现麦轮无头/车头驾驶、接触式硅胶滚轮吸球、大球 Nectar 上部自动分拣通道、可动花铲与 360° 自动瞄准炮台。" class="changelog-line" />
-                                <ui:Label text="• MoSim 风格转播界面与双模式：全屏实景主菜单、赛前机型展示设置、FIRST 官方转播计分底栏、自由练习与官方 2:00 手动计时挑战（含本地 Top 5 排行榜与作者署名页）。" class="changelog-line" />
-                            </ui:VisualElement>
-                        </ui:ScrollView>
+                        <ui:Label name="Loc_sec_changelog" text="版本更新日志" class="pane-section-title" />
+                        <ui:ScrollView name="ChangelogScroll" class="changelog-scroll" />
                     </ui:VisualElement>
 
                     <!-- Bottom-right Reset button + left gamepad prompt -->
                     <ui:VisualElement class="tabbed-footer">
                         <ui:Label name="SettingsGamepadHint" text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回  ·  L1 / R1 切页" class="gp-nav-hint" picking-mode="Ignore" />
                         <ui:Button name="BtnSettingsReset" class="mosim-blue-btn">
-                            <ui:Label text="恢复默认  Reset" class="mosim-blue-btn-label" />
+                            <ui:Label name="Loc_reset_defaults" text="恢复默认" class="mosim-blue-btn-label" />
                             <ui:VisualElement class="svg-icon icon-reset" style="margin-left: 8px;" />
                         </ui:Button>
                     </ui:VisualElement>
@@ -660,89 +605,89 @@
                 <ui:VisualElement class="tab-bar-row">
                     <ui:Button name="BtnScoresBack" class="mosim-blue-btn tab-back-btn">
                         <ui:VisualElement class="svg-icon icon-arrow-left" />
-                        <ui:Label text="返回  Back" class="mosim-blue-btn-label" />
+                        <ui:Label name="Loc_back" text="返回" class="mosim-blue-btn-label" />
                     </ui:Button>
                     <ui:VisualElement class="mosim-tab-btn mosim-tab-btn--active mosim-tab-btn--single">
-                        <ui:Label text="历史成绩  2:00 TeleOp Scores" class="scores-tab-title" />
+                        <ui:Label name="Loc_scores_tab_title" text="历史成绩 · 2:00 TeleOp" class="scores-tab-title" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
                 <ui:VisualElement class="tabbed-body">
                     <ui:VisualElement class="scores-kpi-row">
                         <ui:VisualElement class="score-kpi-card score-kpi-gap">
-                            <ui:Label text="2:00 计时最高分  BEST SCORE" class="score-kpi-label" />
+                            <ui:Label name="Loc_kpi_best" text="2:00 计时最高分" class="score-kpi-label" />
                             <ui:Label name="ScoresBestVal" text="0" class="score-kpi-val score-kpi-val--gold" />
                         </ui:VisualElement>
                         <ui:VisualElement class="score-kpi-card score-kpi-gap">
-                            <ui:Label text="单局最多 Hive 翻转  MAX TIPS" class="score-kpi-label" />
+                            <ui:Label name="Loc_kpi_max_tips" text="单局最多 Hive 翻转" class="score-kpi-label" />
                             <ui:Label name="ScoresMaxTipsVal" text="0" class="score-kpi-val" />
                         </ui:VisualElement>
                         <ui:VisualElement class="score-kpi-card">
-                            <ui:Label text="已完成场次  MATCHES" class="score-kpi-label" />
+                            <ui:Label name="Loc_kpi_matches" text="已完成场次" class="score-kpi-label" />
                             <ui:Label name="ScoresMatchesVal" text="0" class="score-kpi-val" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <ui:Label text="Top 5 本地最佳记录  Local Leaderboard" class="pane-section-title" />
+                    <ui:Label name="Loc_sec_leaderboard" text="Top 5 本地最佳记录" class="pane-section-title" />
                     <ui:VisualElement name="ScoresTableContainer" class="scores-table-list" />
                     <ui:Label name="ScoresEmptyNote" text="暂无 2:00 计时挑战记录。前往「开始游戏 → 计时挑战」完成一局即可自动上榜！" class="scores-empty-note" />
 
                     <ui:VisualElement class="tabbed-footer">
-                        <ui:Label text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回" class="gp-nav-hint" picking-mode="Ignore" />
-                        <ui:Button name="BtnScoresClear" text="清空记录  Clear" class="mosim-blue-btn" />
+                        <ui:Label name="Loc_menu_nav_hint" text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回" class="gp-nav-hint" picking-mode="Ignore" />
+                        <ui:Button name="BtnScoresClear" text="清空记录" class="mosim-blue-btn" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- ====================================================================== -->
-        <!-- OVERLAY 6: CREDITS (Author LGXXXXXX & Open-Source Attribution)         -->
+        <!-- OVERLAY 6: CREDITS (Author LGXXXXXX · Team 19705 WXYZ Captain)         -->
         <!-- ====================================================================== -->
         <ui:VisualElement name="CreditsOverlay" class="full-layer overlay-center hidden">
             <ui:VisualElement class="tabbed-window">
                 <ui:VisualElement class="tab-bar-row">
                     <ui:Button name="BtnCreditsBack" class="mosim-blue-btn tab-back-btn">
                         <ui:VisualElement class="svg-icon icon-arrow-left" />
-                        <ui:Label text="返回  Back" class="mosim-blue-btn-label" />
+                        <ui:Label name="Loc_back" text="返回" class="mosim-blue-btn-label" />
                     </ui:Button>
                     <ui:VisualElement class="mosim-tab-btn mosim-tab-btn--active mosim-tab-btn--single">
-                        <ui:Label text="关于作者与致谢  Credits" class="scores-tab-title" />
+                        <ui:Label name="Loc_credits_tab_title" text="关于作者与致谢" class="scores-tab-title" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
                 <ui:VisualElement class="tabbed-body">
                     <ui:VisualElement class="tab-pane">
                         <ui:VisualElement class="credits-hero-card">
-                            <ui:Label text="AUTHOR  ·  作者  ·  FTC TEAM 19705 WXYZ 队员" class="score-kpi-label" />
+                            <ui:Label name="Loc_credits_author_role" text="AUTHOR  ·  作者  ·  FTC TEAM 19705 WXYZ 队长" class="score-kpi-label" />
                             <ui:Label text="LGXXXXXX" class="credits-author-name" />
-                            <ui:Label text="FTC BIOBUZZ 2026-2027 赛场驾驶模拟器  ·  Team 19705 WXYZ" class="credits-subtitle" />
+                            <ui:Label name="Loc_credits_subtitle" text="FTC BIOBUZZ 2026–2027 赛场驾驶模拟器  ·  Team 19705 WXYZ" class="credits-subtitle" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="mosim-setting-row">
-                            <ui:Label text="当前版本  Version" class="mosim-row-label" />
-                            <ui:Label name="CreditsVersionPill" text="v0.3 Beta (Windows 64-bit · 局域网 1v1 PK)" class="keybind-pill" />
+                            <ui:Label name="Loc_credits_ver_lbl" text="当前版本" class="mosim-row-label" />
+                            <ui:Label name="CreditsVersionPill" text="v0.3 Beta (Windows 64-bit · 局域网 1v1 PK · 6 国语言)" class="keybind-pill" />
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-setting-row">
-                            <ui:Label text="AI 协作开发  AI Co-Dev" class="mosim-row-label" />
+                            <ui:Label name="Loc_credits_ai_lbl" text="AI 协作开发" class="mosim-row-label" />
                             <ui:Label text="Gemini 4 Neon (Google DeepMind / Antigravity)" class="mosim-dark-pill" />
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-setting-row">
-                            <ui:Label text="参赛机型模型  Robot CAD" class="mosim-row-label" />
+                            <ui:Label name="Loc_credits_cad_lbl" text="参赛机型模型" class="mosim-row-label" />
                             <ui:Label text="Team 19705 WXYZ · VESPA Gen-1 (Open Source)" class="mosim-dark-pill" />
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-setting-row">
-                            <ui:Label text="赛季规则参考  Season Rules" class="mosim-row-label" />
+                            <ui:Label name="Loc_credits_rules_lbl" text="赛季规则参考" class="mosim-row-label" />
                             <ui:Label text="FIRST Tech Challenge 2026-2027 BIOBUZZ" class="mosim-dark-pill" />
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-setting-row">
-                            <ui:Label text="界面风格致敬  UI Inspiration" class="mosim-row-label" />
+                            <ui:Label name="Loc_credits_ui_lbl" text="界面风格致敬" class="mosim-row-label" />
                             <ui:Label text="Inspired by MoSimulator (MoSim) &amp; FIRST Live Broadcast" class="mosim-dark-pill" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <ui:VisualElement class="tabbed-footer">
-                        <ui:Label text="× 确认  ·  ○ 返回主菜单" class="gp-nav-hint" picking-mode="Ignore" />
-                        <ui:Button name="BtnCreditsClose" text="返回主菜单  Close" class="mosim-blue-btn" />
+                        <ui:Label name="Loc_credits_nav_hint" text="× 确认  ·  ○ 返回主菜单" class="gp-nav-hint" picking-mode="Ignore" />
+                        <ui:Button name="BtnCreditsClose" text="返回主菜单" class="mosim-blue-btn" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
@@ -756,10 +701,10 @@
                 <ui:VisualElement class="tab-bar-row">
                     <ui:Button name="BtnLanBack" class="mosim-blue-btn tab-back-btn">
                         <ui:VisualElement class="svg-icon icon-arrow-left" />
-                        <ui:Label text="返回  Back" class="mosim-blue-btn-label" />
+                        <ui:Label name="Loc_back" text="返回" class="mosim-blue-btn-label" />
                     </ui:Button>
                     <ui:VisualElement class="mosim-tab-btn mosim-tab-btn--active mosim-tab-btn--single">
-                        <ui:Label text="局域网红蓝对抗  LAN 1v1 PK Lobby" class="scores-tab-title" />
+                        <ui:Label name="Loc_lan_tab_title" text="局域网红蓝对抗 · LAN 1v1 PK 大厅" class="scores-tab-title" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
@@ -772,32 +717,32 @@
                     <ui:VisualElement class="lan-columns-row">
                         <!-- Left Column: Host (Red Alliance) -->
                         <ui:VisualElement class="lan-col-card lan-col-card--red">
-                            <ui:Label text="红方房主  HOST (RED ALLIANCE)" class="lan-col-title lan-col-title--red" />
+                            <ui:Label name="Loc_lan_host_title" text="红方房主  HOST (RED ALLIANCE)" class="lan-col-title lan-col-title--red" />
                             <ui:VisualElement class="mosim-header-divider" />
 
                             <ui:VisualElement class="mosim-setting-row">
-                                <ui:Label text="本机局域网 IP" class="mosim-row-label" />
+                                <ui:Label name="Loc_lan_local_ip" text="本机局域网 IP" class="mosim-row-label" />
                                 <ui:Label name="LanLocalIpValue" text="127.0.0.1:47777" class="mosim-dark-pill" />
                             </ui:VisualElement>
 
                             <ui:VisualElement class="mosim-setting-row">
-                                <ui:Label text="对战模式  Mode" class="mosim-row-label" />
+                                <ui:Label name="Loc_lan_mode_lbl" text="对战模式" class="mosim-row-label" />
                                 <ui:Button name="BtnLanModeToggle" text="2:00 红蓝 PK (红牌判负)" class="mosim-dropdown-btn" />
                             </ui:VisualElement>
 
-                            <ui:Label name="LanHostHint" text="红方房主负责物理运算与计分；规则 G407 超载判罚直接给对方 +20 分，两黄变红将立即判负！" class="lan-helper-note" />
+                            <ui:Label name="Loc_lan_host_hint" text="红方房主负责物理运算与计分；规则 G407 超载判罚直接给对方 +20 分，两黄变红将立即判负！" class="lan-helper-note" />
 
                             <ui:VisualElement class="lan-btn-stack">
-                                <ui:Button name="BtnLanHostToggle" text="创建红方房间  Host Room" class="mosim-blue-btn lan-action-btn" />
-                                <ui:Button name="BtnLanStartMatch" text="开始红蓝对抗  Start PK" class="mosim-start-btn lan-action-btn hidden" />
+                                <ui:Button name="BtnLanHostToggle" text="创建红方房间" class="mosim-blue-btn lan-action-btn" />
+                                <ui:Button name="BtnLanStartMatch" text="开始红蓝对抗" class="mosim-start-btn lan-action-btn hidden" />
                             </ui:VisualElement>
                         </ui:VisualElement>
 
                         <!-- Right Column: Client (Blue Alliance · Minecraft-Style Auto Room Browser + IP Fallback) -->
                         <ui:VisualElement class="lan-col-card lan-col-card--blue">
                             <ui:VisualElement class="lan-col-header-row">
-                                <ui:Label text="搜索局域网房间  LAN ROOMS" class="lan-col-title lan-col-title--blue" />
-                                <ui:Button name="BtnLanRefresh" text="刷新 Refresh" class="mosim-mini-blue-btn" />
+                                <ui:Label name="Loc_lan_rooms_title" text="搜索局域网房间" class="lan-col-title lan-col-title--blue" />
+                                <ui:Button name="BtnLanRefresh" text="刷新" class="mosim-mini-blue-btn" />
                             </ui:VisualElement>
                             <ui:VisualElement class="mosim-header-divider" />
 
@@ -806,21 +751,21 @@
                             <ui:Label name="LanRoomsEmpty" text="暂未发现附近房间 · 请确认房主已点「创建红方房间」且在同一 Wi-Fi / 手机热点下（无需输 IP，搜到后点一下即可加入）" class="lan-rooms-empty" />
 
                             <ui:VisualElement class="lan-fallback-divider" />
-                            <ui:Label text="搜不到房间时可用 · 手动 IP 直连 Direct Connect" class="lan-fallback-label" />
+                            <ui:Label name="Loc_lan_fallback_lbl" text="搜不到房间时可用 · 手动 IP 直连" class="lan-fallback-label" />
                             <ui:VisualElement class="mosim-setting-row lan-ip-row">
-                                <ui:Label text="房主 IP" class="mosim-row-label" />
+                                <ui:Label name="Loc_lan_host_ip_lbl" text="房主 IP" class="mosim-row-label" />
                                 <ui:TextField name="InputLanIp" value="127.0.0.1" class="lan-ip-field" />
                                 <ui:Button name="BtnLanJoinIp" text="IP 直连" class="mosim-mini-blue-btn lan-ip-join-btn" />
                             </ui:VisualElement>
 
                             <ui:VisualElement class="lan-btn-stack">
-                                <ui:Button name="BtnLanDisconnect" text="断开连接  Disconnect" class="pause-btn lan-action-btn hidden" />
+                                <ui:Button name="BtnLanDisconnect" text="断开连接" class="pause-btn lan-action-btn hidden" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <ui:VisualElement class="tabbed-footer">
-                        <ui:Label text="支持同 Wi-Fi / 手机热点直连 · 亦支持输入 127.0.0.1 本机双开测试 · × 确认 · ○ 返回" class="gp-nav-hint" picking-mode="Ignore" />
+                        <ui:Label name="Loc_lan_footer_hint" text="支持同 Wi-Fi / 手机热点直连 · 亦支持输入 127.0.0.1 本机双开测试 · × 确认 · ○ 返回" class="gp-nav-hint" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

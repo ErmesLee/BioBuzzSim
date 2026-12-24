@@ -63,6 +63,7 @@ namespace BioBuzzSim.UI
         // Main menu elements
         private VisualElement mainRootMenu;
         private VisualElement mainPlaySubmenu;
+        private Button btnTopLanguage;
         private VisualElement gamepadStatusPill;
         private Label gamepadStatusText;
         private Button btnTopScores;
@@ -165,6 +166,7 @@ namespace BioBuzzSim.UI
         private Button btnSetShowFps;
         private Slider sliderVolume;
         private Label valVolume;
+        private Button btnSetLanguage;
         private Button btnSettingsReset;
         private enum RebindDevice
         {
@@ -224,6 +226,7 @@ namespace BioBuzzSim.UI
         // Credits overlay elements
         private Button btnCreditsBack;
         private Button btnCreditsClose;
+        private Label creditsVersionPill;
 
         // LAN 1v1 PK Lobby overlay elements
         private Button btnLanBack;
@@ -295,6 +298,8 @@ namespace BioBuzzSim.UI
             {
                 lanManager.OnLanStateChanged += HandleLanStateChanged;
             }
+
+            BioBuzzLocalization.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
@@ -317,6 +322,15 @@ namespace BioBuzzSim.UI
             {
                 lanManager.OnLanStateChanged -= HandleLanStateChanged;
             }
+
+            BioBuzzLocalization.OnLanguageChanged -= HandleLanguageChanged;
+        }
+
+        private void HandleLanguageChanged(BioBuzzLocalization.Language _)
+        {
+            ApplyStaticLocalization();
+            RefreshChangelogCards();
+            RefreshAllUI();
         }
 
         private void OnUIReload(PanelRenderer renderer, VisualElement root, int version)
@@ -332,8 +346,11 @@ namespace BioBuzzSim.UI
             activeNavItems.Clear();
             if (Root == null) return;
 
+            BioBuzzLocalization.EnsureInitialized();
             QueryElements(Root);
             BindInteractions();
+            ApplyStaticLocalization();
+            RefreshChangelogCards();
             RefreshAllUI();
         }
 
@@ -447,6 +464,7 @@ namespace BioBuzzSim.UI
 
             mainRootMenu = root.Q<VisualElement>("MainRootMenu");
             mainPlaySubmenu = root.Q<VisualElement>("MainPlaySubmenu");
+            btnTopLanguage = root.Q<Button>("BtnTopLanguage");
             gamepadStatusPill = root.Q<VisualElement>("GamepadStatusPill");
             gamepadStatusText = root.Q<Label>("GamepadStatusText");
             btnTopScores = root.Q<Button>("BtnTopScores");
@@ -553,6 +571,7 @@ namespace BioBuzzSim.UI
             btnSetShowFps = root.Q<Button>("BtnSetShowFps");
             sliderVolume = root.Q<Slider>("SliderVolume");
             valVolume = root.Q<Label>("ValVolume");
+            btnSetLanguage = root.Q<Button>("BtnSetLanguage");
             btnSettingsReset = root.Q<Button>("BtnSettingsReset");
             keybindListenHint = root.Q<Label>("KeybindListenHint");
             settingsGamepadHint = root.Q<Label>("SettingsGamepadHint");
@@ -578,6 +597,7 @@ namespace BioBuzzSim.UI
 
             btnCreditsBack = root.Q<Button>("BtnCreditsBack");
             btnCreditsClose = root.Q<Button>("BtnCreditsClose");
+            creditsVersionPill = root.Q<Label>("CreditsVersionPill");
 
             btnLanBack = root.Q<Button>("BtnLanBack");
             lanStatusBanner = root.Q<VisualElement>("LanStatusBanner");
@@ -613,6 +633,7 @@ namespace BioBuzzSim.UI
             if (btnMainSettings != null) btnMainSettings.clicked += () => OpenSettings(0);
             if (btnMainCredits != null) btnMainCredits.clicked += OpenCredits;
             if (btnMainQuit != null) btnMainQuit.clicked += () => matchManager?.QuitApplication();
+            if (btnTopLanguage != null) btnTopLanguage.clicked += () => CycleLanguage(1);
             if (btnTopScores != null) btnTopScores.clicked += OpenScores;
             if (btnTopSettings != null) btnTopSettings.clicked += () => OpenSettings(0);
 
@@ -739,6 +760,7 @@ namespace BioBuzzSim.UI
             if (btnSetAutoAim != null) btnSetAutoAim.clicked += ToggleAutoAim;
             if (btnSetDefaultCam != null) btnSetDefaultCam.clicked += CyclePreferredCamera;
             if (btnSetShowFps != null) btnSetShowFps.clicked += ToggleShowFps;
+            if (btnSetLanguage != null) btnSetLanguage.clicked += () => CycleLanguage(1);
             if (btnSettingsReset != null) btnSettingsReset.clicked += TriggerSettingsReset;
 
             foreach (var kv in rebindButtons)
@@ -963,6 +985,116 @@ namespace BioBuzzSim.UI
             matchManager.SetShowFps(!matchManager.ShowFps);
             RefreshSettingsOverlay();
             if (fpsLabel != null) SetVisible(fpsLabel, matchManager.ShowFps);
+        }
+
+        private void CycleLanguage(int delta)
+        {
+            matchManager?.PlayUiClick();
+            BioBuzzLocalization.CycleLanguage(delta);
+        }
+
+        private void ApplyStaticLocalization()
+        {
+            if (Root == null) return;
+
+            // Auto-localize every static UXML TextElement whose name begins with "Loc_"
+            Root.Query<TextElement>().ForEach(el =>
+            {
+                if (!string.IsNullOrEmpty(el.name) && el.name.StartsWith("Loc_", StringComparison.Ordinal))
+                {
+                    el.text = BioBuzzLocalization.T(el.name.Substring(4));
+                }
+            });
+
+            // Named interactive buttons, tabs, tooltips, and dedicated labels
+            if (btnTopLanguage != null)
+            {
+                btnTopLanguage.text = BioBuzzLocalization.T("lang_pill");
+                btnTopLanguage.tooltip = BioBuzzLocalization.T("lang_tooltip");
+            }
+            if (btnTopScores != null) btnTopScores.tooltip = BioBuzzLocalization.T("tooltip_scores");
+            if (btnTopSettings != null) btnTopSettings.tooltip = BioBuzzLocalization.T("tooltip_settings");
+
+            if (btnMainPlay != null) btnMainPlay.text = BioBuzzLocalization.T("menu_play");
+            if (btnMainScores != null) btnMainScores.text = BioBuzzLocalization.T("menu_scores");
+            if (btnMainSettings != null) btnMainSettings.text = BioBuzzLocalization.T("menu_settings");
+            if (btnMainCredits != null) btnMainCredits.text = BioBuzzLocalization.T("menu_credits");
+            if (btnMainQuit != null) btnMainQuit.text = BioBuzzLocalization.T("menu_quit");
+
+            if (btnSubFreePractice != null) btnSubFreePractice.text = BioBuzzLocalization.T("menu_free_practice");
+            if (btnSubTimedChallenge != null) btnSubTimedChallenge.text = BioBuzzLocalization.T("menu_timed_challenge");
+            if (btnSubLanPk != null) btnSubLanPk.text = BioBuzzLocalization.T("menu_lan_pk");
+            if (btnSubBack != null) btnSubBack.text = BioBuzzLocalization.T("back");
+
+            if (btnSetupKeybinds != null) btnSetupKeybinds.text = BioBuzzLocalization.T("setup_keybinds_btn");
+            if (btnSetupStart != null) btnSetupStart.text = BioBuzzLocalization.T("setup_start_btn");
+
+            if (btnPauseResume != null) btnPauseResume.text = BioBuzzLocalization.T("pause_resume");
+            if (btnPauseSettings != null) btnPauseSettings.text = BioBuzzLocalization.T("pause_settings");
+            if (btnPauseScores != null) btnPauseScores.text = BioBuzzLocalization.T("pause_scores");
+            if (btnPauseSetup != null) btnPauseSetup.text = BioBuzzLocalization.T("pause_setup");
+
+            if (summaryNewBest != null) summaryNewBest.text = BioBuzzLocalization.T("sum_new_best");
+            if (btnSummaryPlayAgain != null) btnSummaryPlayAgain.text = BioBuzzLocalization.T("sum_play_again");
+
+            if (tabControls != null) tabControls.text = BioBuzzLocalization.T("tab_controls");
+            if (tabKeybinds != null) tabKeybinds.text = BioBuzzLocalization.T("tab_keybinds");
+            if (tabDisplay != null) tabDisplay.text = BioBuzzLocalization.T("tab_display");
+            if (tabChangelog != null) tabChangelog.text = BioBuzzLocalization.T("tab_changelog");
+
+            if (scoresEmptyNote != null) scoresEmptyNote.text = BioBuzzLocalization.T("scores_empty");
+            if (btnScoresClear != null) btnScoresClear.text = BioBuzzLocalization.T("scores_clear");
+
+            if (creditsVersionPill != null) creditsVersionPill.text = BioBuzzLocalization.T("credits_ver_val");
+            if (btnCreditsClose != null) btnCreditsClose.text = BioBuzzLocalization.T("credits_close");
+
+            if (btnLanStartMatch != null) btnLanStartMatch.text = BioBuzzLocalization.T("lan_start_pk");
+            if (btnLanRefresh != null) btnLanRefresh.text = BioBuzzLocalization.T("lan_refresh");
+            if (lanRoomsEmpty != null) lanRoomsEmpty.text = BioBuzzLocalization.T("lan_rooms_empty");
+            if (btnLanJoinIp != null) btnLanJoinIp.text = BioBuzzLocalization.T("lan_join_ip");
+            if (btnLanDisconnect != null) btnLanDisconnect.text = BioBuzzLocalization.T("lan_disconnect");
+        }
+
+        private void RefreshChangelogCards()
+        {
+            if (changelogScroll == null) return;
+            changelogScroll.Clear();
+
+            var entries = BioBuzzLocalization.ChangelogEntries;
+            for (int i = 0; i < entries.Length; i++)
+            {
+                var e = entries[i];
+                var card = new VisualElement();
+                card.AddToClassList("changelog-card");
+                if (e.IsLatest) card.AddToClassList("changelog-card--latest");
+
+                var head = new VisualElement();
+                head.AddToClassList("changelog-card-head");
+
+                var ver = new Label(e.Version);
+                ver.AddToClassList("changelog-ver");
+
+                var badge = new Label(BioBuzzLocalization.T(e.BadgeKey));
+                badge.AddToClassList("changelog-badge");
+                if (e.IsLatest) badge.AddToClassList("changelog-badge--gold");
+
+                var date = new Label(e.DateAuthor);
+                date.AddToClassList("changelog-date");
+
+                head.Add(ver);
+                head.Add(badge);
+                head.Add(date);
+                card.Add(head);
+
+                for (int b = 0; b < e.BulletKeys.Length; b++)
+                {
+                    var line = new Label(BioBuzzLocalization.T(e.BulletKeys[b]));
+                    line.AddToClassList("changelog-line");
+                    card.Add(line);
+                }
+
+                changelogScroll.Add(card);
+            }
         }
 
         private static Gamepad GetActiveGamepad()
@@ -1441,11 +1573,12 @@ namespace BioBuzzSim.UI
                 }
                 else if (activeSettingsTab == SettingsTab.Display)
                 {
-                    AddNav(btnSetDefaultCam, () => CyclePreferredCamera(1), col: 0, row: 0);
+                    AddNav(btnSetDefaultCam, () => CyclePreferredCamera(1), col: 0, row: 0, onHorizontal: dx => CyclePreferredCamera(dx));
                     AddSliderNav(sliderFov, step: 1f, col: 0, row: 1);
+                    AddNav(btnSetLanguage, () => CycleLanguage(1), col: 0, row: 2, onHorizontal: dx => CycleLanguage(dx));
                     AddNav(btnSetShowFps, () => ToggleShowFps(), col: 1, row: 0);
                     AddSliderNav(sliderVolume, step: 5f, col: 1, row: 1);
-                    AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 2, highlightRow: false);
+                    AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 3, highlightRow: false);
                 }
                 else
                 {
@@ -1739,7 +1872,7 @@ namespace BioBuzzSim.UI
             if (hiveTipToast == null) return;
             if (hiveTipToastText != null)
             {
-                string prefix = showAllianceTag ? (isRed ? "红方 " : "蓝方 ") : string.Empty;
+                string prefix = showAllianceTag ? BioBuzzLocalization.T(isRed ? "ref_side_red" : "ref_side_blue") + " " : string.Empty;
                 hiveTipToastText.text = $"+20   {prefix}HIVE TIP #{tipCount}!";
             }
             hiveTipToast.EnableInClassList("tip-toast--red", showAllianceTag && isRed);
@@ -1811,8 +1944,8 @@ namespace BioBuzzSim.UI
                 SetVisible(btnPauseRestart, !isLan || isHost);
                 SetVisible(btnPauseScores, !isLan);
                 SetVisible(btnPauseSetup, !isLan);
-                if (btnPauseRestart != null) btnPauseRestart.text = isLan ? "重新开赛  Restart PK" : "重新开始  Restart Match";
-                if (btnPauseMainMenu != null) btnPauseMainMenu.text = isLan ? "断开并返回主菜单  Disconnect" : "返回主菜单  Main Menu";
+                if (btnPauseRestart != null) btnPauseRestart.text = BioBuzzLocalization.T(isLan ? "pause_restart_pk" : "pause_restart");
+                if (btnPauseMainMenu != null) btnPauseMainMenu.text = BioBuzzLocalization.T(isLan ? "pause_disconnect" : "pause_main_menu");
             }
 
             if (fpsLabel != null) SetVisible(fpsLabel, matchManager.ShowFps);
@@ -1832,7 +1965,9 @@ namespace BioBuzzSim.UI
             if (gamepadStatusPill == null || gamepadStatusText == null) return;
             bool hasPad = Gamepad.all.Count > 0;
             gamepadStatusPill.EnableInClassList("gamepad-pill--connected", hasPad);
-            gamepadStatusText.text = hasPad ? $"手柄已连接 ({Gamepad.all[0].displayName})" : "PS5 / 键盘模式";
+            gamepadStatusText.text = hasPad
+                ? BioBuzzLocalization.F("gp_connected", Gamepad.all[0].displayName)
+                : BioBuzzLocalization.T("gp_ready");
         }
 
         private void RefreshMatchSetup()
@@ -1842,7 +1977,7 @@ namespace BioBuzzSim.UI
             bool isTimed = matchManager.CurrentMode == BioBuzzMatchManager.GameMode.TimedChallenge;
             if (btnSetupModeCycle != null)
             {
-                btnSetupModeCycle.text = isTimed ? "计时挑战 2:00 TeleOp" : "自由练习 Free Practice";
+                btnSetupModeCycle.text = BioBuzzLocalization.T(isTimed ? "mode_timed" : "mode_free");
             }
 
             if (btnSetupCamCycle != null)
@@ -1852,7 +1987,7 @@ namespace BioBuzzSim.UI
 
             if (btnSetupDriveCycle != null && matchManager.RobotDrive != null)
             {
-                btnSetupDriveCycle.text = matchManager.RobotDrive.IsFieldCentric ? "无头场地系 (Field)" : "车头朝向系 (Robot)";
+                btnSetupDriveCycle.text = BioBuzzLocalization.T(matchManager.RobotDrive.IsFieldCentric ? "drive_field" : "drive_robot");
             }
 
             if (btnSetupAimToggle != null && matchManager.RobotShooter != null)
@@ -1869,19 +2004,17 @@ namespace BioBuzzSim.UI
 
             if (setupModeRuleTitle != null)
             {
-                setupModeRuleTitle.text = isTimed ? "计时挑战（BIOBUZZ 官方 2:00 手动阶段）" : "自由练习（无限时长 · 随时复位）";
+                setupModeRuleTitle.text = BioBuzzLocalization.T(isTimed ? "rule_timed_title" : "rule_free_title");
             }
 
             if (setupModeRuleDesc != null)
             {
-                setupModeRuleDesc.text = isTimed
-                    ? "严格 2:00 手动计时（3 秒发车、1:00 Nectar 阶段提示、最后 30 秒 Endgame），实时统计 Hive 翻转 +20 分，终场自动结算 Cell/Garden/Park 并录入排行榜。"
-                    : "无倒计时限制，保留实时 Hive 翻转记分与弹仓状态，适合反复练习麦轮走位、顺墙花铲与自动瞄准节奏，随时可重置全场。";
+                setupModeRuleDesc.text = BioBuzzLocalization.T(isTimed ? "rule_timed_desc" : "rule_free_desc");
             }
 
             if (setupBestScoreLabel != null)
             {
-                setupBestScoreLabel.text = $"{matchManager.BestTimedScore} 分";
+                setupBestScoreLabel.text = BioBuzzLocalization.F("pts_fmt", matchManager.BestTimedScore);
             }
         }
 
@@ -1895,16 +2028,12 @@ namespace BioBuzzSim.UI
             {
                 if (isLan)
                 {
-                    string modeLabel = isTimed ? "2:00 红蓝 PK" : "局域网自由联机";
-                    scoreboardTitle.text = matchManager.LocalPlayerIsBlue
-                        ? $"LAN PK · 蓝方 (BLUE)  ·  {modeLabel}"
-                        : $"LAN PK · 红方 (RED)  ·  {modeLabel}";
+                    string modeLabel = BioBuzzLocalization.T(isTimed ? "lan_mode_short_pk" : "lan_mode_short_free");
+                    scoreboardTitle.text = BioBuzzLocalization.F(matchManager.LocalPlayerIsBlue ? "sb_lan_blue" : "sb_lan_red", modeLabel);
                 }
                 else
                 {
-                    scoreboardTitle.text = isTimed
-                        ? "BioBuzz Simulator  ·  2:00 计时挑战"
-                        : "BioBuzz Simulator  ·  自由练习";
+                    scoreboardTitle.text = BioBuzzLocalization.T(isTimed ? "sb_title_timed" : "sb_title_free");
                 }
             }
 
@@ -2012,8 +2141,8 @@ namespace BioBuzzSim.UI
             if (subtabEomText != null)
             {
                 subtabEomText.text = isLan
-                    ? $"终盘 红+{matchManager.EndOfMatchBonus} 蓝+{matchManager.BlueEndOfMatchBonus}"
-                    : $"终盘 +{matchManager.EndOfMatchBonus}";
+                    ? BioBuzzLocalization.F("sb_eom_lan", matchManager.EndOfMatchBonus, matchManager.BlueEndOfMatchBonus)
+                    : BioBuzzLocalization.F("sb_eom_solo", matchManager.EndOfMatchBonus);
             }
 
             // Local player's VESPA compact integrated indicators (Host sees Red, Client sees Blue)
@@ -2053,7 +2182,7 @@ namespace BioBuzzSim.UI
                 if (indAutoAim != null && indAutoAimText != null)
                 {
                     bool autoOn = shooter.IsAutoAimEnabled;
-                    indAutoAimText.text = autoOn ? "自瞄" : "手动";
+                    indAutoAimText.text = BioBuzzLocalization.T(autoOn ? "ind_aim_on" : "ind_aim_off");
                     indAutoAim.EnableInClassList("sb-gold-badge--muted", !autoOn);
                 }
             }
@@ -2063,14 +2192,14 @@ namespace BioBuzzSim.UI
                 bool scoopOut = shooter != null && shooter.IsScoopDeployed;
                 if (scoopOut)
                 {
-                    indDriveScoopText.text = "花铲";
+                    indDriveScoopText.text = BioBuzzLocalization.T("ind_scoop");
                     indDriveScoop.AddToClassList("sb-gold-badge--alert");
                     indDriveScoop.RemoveFromClassList("sb-gold-badge--muted");
                 }
                 else
                 {
                     bool fc = drive == null || drive.IsFieldCentric;
-                    indDriveScoopText.text = fc ? "无头" : "车头";
+                    indDriveScoopText.text = BioBuzzLocalization.T(fc ? "ind_field" : "ind_robot");
                     indDriveScoop.RemoveFromClassList("sb-gold-badge--alert");
                     indDriveScoop.EnableInClassList("sb-gold-badge--muted", !fc);
                 }
@@ -2101,11 +2230,11 @@ namespace BioBuzzSim.UI
             SetVisible(badge, show);
             if (!show) return;
 
-            string side = isLan ? (isRedBadge ? "红" : "蓝") : string.Empty;
-            string opp = isRedBadge ? "蓝" : "红";
-            if (hasRed) badge.text = $"{side}红牌 DQ · {opp}+{penaltyGiven}";
-            else if (yellowCards > 0) badge.text = $"{side}黄牌 · {opp}+{penaltyGiven}";
-            else badge.text = $"{side}G407 {opp}+{penaltyGiven}";
+            string side = isLan ? BioBuzzLocalization.T(isRedBadge ? "side_short_red" : "side_short_blue") : string.Empty;
+            string opp = BioBuzzLocalization.T(isRedBadge ? "opp_short_blue" : "opp_short_red");
+            if (hasRed) badge.text = BioBuzzLocalization.F("badge_red_dq", side, opp, penaltyGiven);
+            else if (yellowCards > 0) badge.text = BioBuzzLocalization.F("badge_yellow", side, opp, penaltyGiven);
+            else badge.text = BioBuzzLocalization.F("badge_foul", side, opp, penaltyGiven);
 
             badge.EnableInClassList("sb-card-badge--red", hasRed);
             badge.EnableInClassList("sb-card-badge--yellow", !hasRed && yellowCards > 0);
@@ -2122,7 +2251,7 @@ namespace BioBuzzSim.UI
             }
             if (btnLanModeToggle != null)
             {
-                btnLanModeToggle.text = lanManager.HostTimedPk ? "2:00 红蓝 PK (红牌判负)" : "局域网自由联机 (无限时)";
+                btnLanModeToggle.text = BioBuzzLocalization.T(lanManager.HostTimedPk ? "lan_mode_pk" : "lan_mode_free");
             }
 
             bool hosting = lanManager.IsHosting;
@@ -2132,7 +2261,7 @@ namespace BioBuzzSim.UI
 
             if (btnLanHostToggle != null)
             {
-                btnLanHostToggle.text = hosting ? "关闭红方房间  Stop Host" : "创建红方房间  Host Room";
+                btnLanHostToggle.text = BioBuzzLocalization.T(hosting ? "lan_host_stop" : "lan_host_start");
             }
             SetVisible(btnLanStartMatch, hostConnected);
             SetVisible(btnLanRefresh, !hosting && !client);
@@ -2163,12 +2292,12 @@ namespace BioBuzzSim.UI
                         var textCol = new VisualElement();
                         textCol.AddToClassList("lan-room-text-col");
 
-                        string modeTag = room.TimedPk ? "2:00 红蓝 PK" : "自由联机";
+                        string modeTag = BioBuzzLocalization.T(room.TimedPk ? "lan_mode_short_pk" : "lan_mode_short_free");
                         var info = new Label($"{room.HostName}  ·  {modeTag}");
                         info.AddToClassList("lan-room-info");
 
-                        string pingStr = room.PingMs >= 0 ? $"{room.PingMs} ms" : "局域网";
-                        string statusStr = isFull ? "2/2 对战中" : "1/2 等待蓝方加入";
+                        string pingStr = room.PingMs >= 0 ? $"{room.PingMs} ms" : BioBuzzLocalization.T("lan_room_lan");
+                        string statusStr = BioBuzzLocalization.T(isFull ? "lan_room_inmatch" : "lan_room_waiting");
                         var sub = new Label($"{statusStr}  ·  {room.HostIp}  ·  {pingStr}");
                         sub.AddToClassList("lan-room-sub");
 
@@ -2183,7 +2312,7 @@ namespace BioBuzzSim.UI
                             RefreshLanLobbyOverlay();
                         })
                         {
-                            text = isFull ? "已满" : "加入 Join"
+                            text = BioBuzzLocalization.T(isFull ? "lan_room_full" : "lan_room_join")
                         };
                         joinBtn.AddToClassList("mosim-mini-blue-btn");
                         joinBtn.SetEnabled(!isFull);
@@ -2215,13 +2344,13 @@ namespace BioBuzzSim.UI
             {
                 if (lanManager.IsHosting)
                 {
-                    lanScanStatusLabel.text = "当前作为红方房主广播中 · 同局域网队友将自动搜到你的房间";
+                    lanScanStatusLabel.text = BioBuzzLocalization.T("lan_scan_hosting");
                 }
                 else if (lanManager.IsClient)
                 {
                     lanScanStatusLabel.text = lanManager.IsConnected
-                        ? $"已加入蓝方阵营 · {lanManager.ConnectedPeerLabel}"
-                        : "正在尝试连接红方主机...";
+                        ? BioBuzzLocalization.F("lan_scan_joined", lanManager.ConnectedPeerLabel)
+                        : BioBuzzLocalization.T("lan_scan_connecting");
                 }
                 else
                 {
@@ -2229,8 +2358,8 @@ namespace BioBuzzSim.UI
                     int dots = ((int)(Time.unscaledTime * 2.5f)) % 3 + 1;
                     string dotStr = new string('.', dots);
                     lanScanStatusLabel.text = cnt > 0
-                        ? $"已发现 {cnt} 个局域网房间（实时刷新中{dotStr}）"
-                        : $"正在自动搜索局域网房间（Multicast + 子网广播{dotStr}）";
+                        ? BioBuzzLocalization.F("lan_scan_found", cnt, dotStr)
+                        : BioBuzzLocalization.F("lan_scan_searching", dotStr);
                 }
             }
         }
@@ -2247,89 +2376,89 @@ namespace BioBuzzSim.UI
                 switch (matchManager.Outcome)
                 {
                     case BioBuzzMatchManager.MatchOutcome.RedWinByBlueDQ:
-                        titleText = "蓝方红牌判负 · RED ALLIANCE WINS (DQ)!";
-                        heroText = "红方胜 (DQ)";
-                        subText = $"蓝方两黄变红被取消资格  ·  终盘 红 {matchManager.TotalScore} : 蓝 DQ";
+                        titleText = BioBuzzLocalization.T("pk_red_dq_win_title");
+                        heroText = BioBuzzLocalization.T("pk_red_dq_win_hero");
+                        subText = BioBuzzLocalization.F("pk_red_dq_win_sub", matchManager.TotalScore);
                         break;
                     case BioBuzzMatchManager.MatchOutcome.BlueWinByRedDQ:
-                        titleText = "红方红牌判负 · BLUE ALLIANCE WINS (DQ)!";
-                        heroText = "蓝方胜 (DQ)";
-                        subText = $"红方两黄变红被取消资格  ·  终盘 红 DQ : 蓝 {matchManager.BlueTotalScore}";
+                        titleText = BioBuzzLocalization.T("pk_blue_dq_win_title");
+                        heroText = BioBuzzLocalization.T("pk_blue_dq_win_hero");
+                        subText = BioBuzzLocalization.F("pk_blue_dq_win_sub", matchManager.BlueTotalScore);
                         break;
                     case BioBuzzMatchManager.MatchOutcome.RedWinByScore:
-                        titleText = "Match Complete · 红方联盟获胜 (RED WINS)!";
+                        titleText = BioBuzzLocalization.T("pk_red_win_title");
                         heroText = $"{matchManager.TotalScore} : {matchManager.BlueTotalScore}";
-                        subText = "红方 RED  vs  蓝方 BLUE · 官方终盘总分";
+                        subText = BioBuzzLocalization.T("pk_score_sub");
                         break;
                     case BioBuzzMatchManager.MatchOutcome.BlueWinByScore:
-                        titleText = "Match Complete · 蓝方联盟获胜 (BLUE WINS)!";
+                        titleText = BioBuzzLocalization.T("pk_blue_win_title");
                         heroText = $"{matchManager.TotalScore} : {matchManager.BlueTotalScore}";
-                        subText = "红方 RED  vs  蓝方 BLUE · 官方终盘总分";
+                        subText = BioBuzzLocalization.T("pk_score_sub");
                         break;
                     default:
-                        titleText = "Match Complete · 红蓝平局 (DRAW)!";
+                        titleText = BioBuzzLocalization.T("pk_draw_title");
                         heroText = $"{matchManager.TotalScore} : {matchManager.BlueTotalScore}";
-                        subText = "红方 RED  vs  蓝方 BLUE · 平分秋色";
+                        subText = BioBuzzLocalization.T("pk_draw_sub");
                         break;
                 }
 
                 if (summaryTitle != null) summaryTitle.text = titleText;
-                if (summaryCaption != null) summaryCaption.text = "红蓝 1v1 最终胜负  PK RESULT";
+                if (summaryCaption != null) summaryCaption.text = BioBuzzLocalization.T("sum_pk_caption");
                 if (summaryTotalScore != null) summaryTotalScore.text = heroText;
                 if (summaryBestScore != null) summaryBestScore.text = subText;
                 if (summaryNewBest != null) SetVisible(summaryNewBest, false);
 
-                if (summaryHiveRow != null) summaryHiveRow.text = $"红 {matchManager.HiveTipCount}次 (+{matchManager.HiveTipPoints})  |  蓝 {matchManager.BlueHiveTipCount}次 (+{matchManager.BlueHiveTipPoints})";
-                if (summaryCellRow != null) summaryCellRow.text = $"红 {matchManager.RaisedCellBallCount}颗 (+{matchManager.RaisedCellPoints})  |  蓝 {matchManager.BlueRaisedCellBallCount}颗 (+{matchManager.BlueRaisedCellPoints})";
-                if (summaryGardenRow != null) summaryGardenRow.text = $"红 {matchManager.RedGardenBallCount}颗 (+{matchManager.RedGardenPoints})  |  蓝 {matchManager.BlueGardenBallCount}颗 (+{matchManager.BlueGardenPoints})";
-                if (summaryParkRow != null) summaryParkRow.text = $"红 {(matchManager.IsRobotParked ? "+5" : "+0")}  |  蓝 {(matchManager.IsBlueRobotParked ? "+5" : "+0")}";
+                if (summaryHiveRow != null) summaryHiveRow.text = BioBuzzLocalization.F("pk_row_hive", matchManager.HiveTipCount, matchManager.HiveTipPoints, matchManager.BlueHiveTipCount, matchManager.BlueHiveTipPoints);
+                if (summaryCellRow != null) summaryCellRow.text = BioBuzzLocalization.F("pk_row_ball", matchManager.RaisedCellBallCount, matchManager.RaisedCellPoints, matchManager.BlueRaisedCellBallCount, matchManager.BlueRaisedCellPoints);
+                if (summaryGardenRow != null) summaryGardenRow.text = BioBuzzLocalization.F("pk_row_ball", matchManager.RedGardenBallCount, matchManager.RedGardenPoints, matchManager.BlueGardenBallCount, matchManager.BlueGardenPoints);
+                if (summaryParkRow != null) summaryParkRow.text = BioBuzzLocalization.F("pk_row_park", matchManager.IsRobotParked ? "+5" : "+0", matchManager.IsBlueRobotParked ? "+5" : "+0");
                 if (summaryPenaltyRow != null)
                 {
-                    string redCardStr = matchManager.HasRedCard ? "红牌DQ" : (matchManager.YellowCardCount > 0 ? "黄牌" : "干净");
-                    string blueCardStr = matchManager.BlueHasRedCard ? "红牌DQ" : (matchManager.BlueYellowCardCount > 0 ? "黄牌" : "干净");
-                    summaryPenaltyRow.text = $"红犯规{matchManager.MajorFoulCount}({redCardStr}, 蓝+{matchManager.OpponentPenaltyPoints}) | 蓝犯规{matchManager.BlueMajorFoulCount}({blueCardStr}, 红+{matchManager.RedPenaltyBonusPoints})";
+                    string redCardStr = BioBuzzLocalization.T(matchManager.HasRedCard ? "pk_card_red" : (matchManager.YellowCardCount > 0 ? "pk_card_yellow" : "pk_card_clean"));
+                    string blueCardStr = BioBuzzLocalization.T(matchManager.BlueHasRedCard ? "pk_card_red" : (matchManager.BlueYellowCardCount > 0 ? "pk_card_yellow" : "pk_card_clean"));
+                    summaryPenaltyRow.text = BioBuzzLocalization.F("pk_row_penalty", matchManager.MajorFoulCount, redCardStr, matchManager.OpponentPenaltyPoints, matchManager.BlueMajorFoulCount, blueCardStr, matchManager.RedPenaltyBonusPoints);
                 }
 
                 bool isHost = lanManager != null && lanManager.IsHosting;
                 SetVisible(btnSummaryPlayAgain, isHost);
                 SetVisible(btnSummarySetup, isHost);
-                if (btnSummarySetup != null) btnSummarySetup.text = "返回大厅  Lobby";
-                if (btnSummaryMainMenu != null) btnSummaryMainMenu.text = isHost ? "关闭房间  Quit" : "断开连接  Leave";
+                if (btnSummarySetup != null) btnSummarySetup.text = BioBuzzLocalization.T("sum_lobby");
+                if (btnSummaryMainMenu != null) btnSummaryMainMenu.text = BioBuzzLocalization.T(isHost ? "sum_close_room" : "sum_leave_room");
                 return;
             }
 
-            if (summaryTitle != null) summaryTitle.text = "Match Complete  ·  2:00 手动计时挑战结束";
-            if (summaryCaption != null) summaryCaption.text = "官方最终得分  FINAL SCORE";
+            if (summaryTitle != null) summaryTitle.text = BioBuzzLocalization.T("sum_solo_title");
+            if (summaryCaption != null) summaryCaption.text = BioBuzzLocalization.T("sum_solo_caption");
             SetVisible(btnSummaryPlayAgain, true);
             SetVisible(btnSummarySetup, true);
-            if (btnSummarySetup != null) btnSummarySetup.text = "比赛设置  Setup";
-            if (btnSummaryMainMenu != null) btnSummaryMainMenu.text = "主菜单  Menu";
+            if (btnSummarySetup != null) btnSummarySetup.text = BioBuzzLocalization.T("sum_setup");
+            if (btnSummaryMainMenu != null) btnSummaryMainMenu.text = BioBuzzLocalization.T("sum_menu");
 
             if (summaryTotalScore != null) summaryTotalScore.text = matchManager.HasRedCard ? "DQ" : matchManager.TotalScore.ToString();
-            if (summaryBestScore != null) summaryBestScore.text = $"历史最高 BEST: {matchManager.BestTimedScore}";
+            if (summaryBestScore != null) summaryBestScore.text = BioBuzzLocalization.F("sum_best_fmt", matchManager.BestTimedScore);
             if (summaryNewBest != null) SetVisible(summaryNewBest, matchManager.IsNewBestScore);
 
-            if (summaryHiveRow != null) summaryHiveRow.text = $"{matchManager.HiveTipCount} 次 · +{matchManager.HiveTipPoints}";
-            if (summaryCellRow != null) summaryCellRow.text = $"{matchManager.RaisedCellBallCount} 颗 · +{matchManager.RaisedCellPoints}";
-            if (summaryGardenRow != null) summaryGardenRow.text = $"{matchManager.RedGardenBallCount} 颗 · +{matchManager.RedGardenPoints}";
-            if (summaryParkRow != null) summaryParkRow.text = matchManager.IsRobotParked ? "已停靠 · +5" : "未停靠 · +0";
+            if (summaryHiveRow != null) summaryHiveRow.text = BioBuzzLocalization.F("sum_times_fmt", matchManager.HiveTipCount, matchManager.HiveTipPoints);
+            if (summaryCellRow != null) summaryCellRow.text = BioBuzzLocalization.F("sum_balls_fmt", matchManager.RaisedCellBallCount, matchManager.RaisedCellPoints);
+            if (summaryGardenRow != null) summaryGardenRow.text = BioBuzzLocalization.F("sum_balls_fmt", matchManager.RedGardenBallCount, matchManager.RedGardenPoints);
+            if (summaryParkRow != null) summaryParkRow.text = BioBuzzLocalization.T(matchManager.IsRobotParked ? "sum_parked" : "sum_not_parked");
             if (summaryPenaltyRow != null)
             {
                 if (matchManager.HasRedCard)
                 {
-                    summaryPenaltyRow.text = $"{matchManager.MajorFoulCount} 次大犯规 (蓝盟 +{matchManager.OpponentPenaltyPoints}) · 红牌 DQ";
+                    summaryPenaltyRow.text = BioBuzzLocalization.F("sum_foul_red", matchManager.MajorFoulCount, matchManager.OpponentPenaltyPoints);
                 }
                 else if (matchManager.YellowCardCount > 0)
                 {
-                    summaryPenaltyRow.text = $"{matchManager.MajorFoulCount} 次大犯规 (蓝盟 +{matchManager.OpponentPenaltyPoints}) · 黄牌";
+                    summaryPenaltyRow.text = BioBuzzLocalization.F("sum_foul_yellow", matchManager.MajorFoulCount, matchManager.OpponentPenaltyPoints);
                 }
                 else if (matchManager.MajorFoulCount > 0)
                 {
-                    summaryPenaltyRow.text = $"{matchManager.MajorFoulCount} 次大犯规 (蓝盟 +{matchManager.OpponentPenaltyPoints})";
+                    summaryPenaltyRow.text = BioBuzzLocalization.F("sum_foul_only", matchManager.MajorFoulCount, matchManager.OpponentPenaltyPoints);
                 }
                 else
                 {
-                    summaryPenaltyRow.text = "无犯规 · 干净完赛";
+                    summaryPenaltyRow.text = BioBuzzLocalization.T("sum_foul_clean");
                 }
             }
         }
@@ -2353,7 +2482,7 @@ namespace BioBuzzSim.UI
             {
                 if (btnSetDriveMode != null)
                 {
-                    btnSetDriveMode.text = matchManager.RobotDrive.IsFieldCentric ? "无头场地系 (Field)" : "车头朝向系 (Robot)";
+                    btnSetDriveMode.text = BioBuzzLocalization.T(matchManager.RobotDrive.IsFieldCentric ? "drive_field" : "drive_robot");
                 }
                 float slowPct = matchManager.RobotDrive.SlowModeMultiplier * 100f;
                 sliderSlowSpeed?.SetValueWithoutNotify(slowPct);
@@ -2393,19 +2522,24 @@ namespace BioBuzzSim.UI
                 if (valVolume != null) valVolume.text = $"{Mathf.RoundToInt(volPct)}%";
             }
 
+            if (btnSetLanguage != null)
+            {
+                btnSetLanguage.text = BioBuzzLocalization.CurrentLanguageNativeName;
+            }
+
             if (settingsGamepadHint != null)
             {
                 if (activeSettingsTab == SettingsTab.Keybinds)
                 {
-                    settingsGamepadHint.text = "左摇杆 / 方向键 移动  ·  × 改键（支持 PS5 与键盘）  ·  □ 清空单键  ·  ○ 返回  ·  L1 / R1 切页";
+                    settingsGamepadHint.text = BioBuzzLocalization.T("set_gp_hint_kb");
                 }
                 else if (activeSettingsTab == SettingsTab.Changelog)
                 {
-                    settingsGamepadHint.text = "左摇杆 / 方向键 上下滚动日志  ·  ○ 返回  ·  L1 / R1 切页";
+                    settingsGamepadHint.text = BioBuzzLocalization.T("set_gp_hint_cl");
                 }
                 else
                 {
-                    settingsGamepadHint.text = "左摇杆 / 方向键 移动  ·  × 确认 / 滑条左右调节  ·  ○ 返回  ·  L1 / R1 切页";
+                    settingsGamepadHint.text = BioBuzzLocalization.T("set_gp_hint_std");
                 }
             }
 
@@ -2519,7 +2653,7 @@ namespace BioBuzzSim.UI
 
                 btn.EnableInClassList("rebind-btn--listening", isListening);
                 btn.EnableInClassList("rebind-btn--empty", !isListening && bound == Key.None);
-                btn.text = isListening ? "按键盘键..." : BioBuzzKeybinds.FormatKeyLabel(bound);
+                btn.text = isListening ? BioBuzzLocalization.T("kb_press_key") : BioBuzzKeybinds.FormatKeyLabel(bound);
             }
 
             foreach (var kv in gpRebindButtons)
@@ -2533,22 +2667,22 @@ namespace BioBuzzSim.UI
 
                 btn.EnableInClassList("rebind-btn--listening", isListening);
                 btn.EnableInClassList("rebind-btn--empty", !isListening && bound == BioBuzzKeybinds.GamepadBind.None);
-                btn.text = isListening ? "按手柄键..." : BioBuzzKeybinds.FormatGamepadLabel(bound);
+                btn.text = isListening ? BioBuzzLocalization.T("kb_press_gp") : BioBuzzKeybinds.FormatGamepadLabel(bound);
             }
 
             if (keybindListenHint != null)
             {
                 if (listeningDevice == RebindDevice.Gamepad)
                 {
-                    keybindListenHint.text = "正在监听 PS5 手柄：请按任意手柄按键绑定 · Options / Esc 取消 · Backspace 清空";
+                    keybindListenHint.text = BioBuzzLocalization.T("kb_hint_gp");
                 }
                 else if (listeningDevice == RebindDevice.Keyboard)
                 {
-                    keybindListenHint.text = "正在监听键盘：请按任意键盘按键绑定 · Backspace / □ 清空 · Esc / ○ 取消";
+                    keybindListenHint.text = BioBuzzLocalization.T("kb_hint_kb");
                 }
                 else
                 {
-                    keybindListenHint.text = "左列=PS5 手柄 · 右列=键盘（默认空）· Backspace / □ 清空 · 恢复默认重置";
+                    keybindListenHint.text = BioBuzzLocalization.T("kb_hint_idle");
                 }
             }
         }
@@ -2579,10 +2713,10 @@ namespace BioBuzzSim.UI
                 var rankLbl = new Label($"#{i + 1}");
                 rankLbl.AddToClassList("score-entry-rank");
 
-                var scoreLbl = new Label($"{r.FinalScore} 分");
+                var scoreLbl = new Label(BioBuzzLocalization.F("pts_fmt", r.FinalScore));
                 scoreLbl.AddToClassList("score-entry-score");
 
-                var detailLbl = new Label($"Hive 翻转 {r.HiveTips} 次 (+{r.HiveTips * 20})  ·  终盘结算 +{r.EndOfMatchBonus}");
+                var detailLbl = new Label(BioBuzzLocalization.F("score_detail_fmt", r.HiveTips, r.HiveTips * 20, r.EndOfMatchBonus));
                 detailLbl.AddToClassList("score-entry-detail");
 
                 var timeLbl = new Label(r.Timestamp);
@@ -2614,12 +2748,12 @@ namespace BioBuzzSim.UI
         {
             switch (preset)
             {
-                case ArenaCameraRig.CameraPreset.Broadcast: return "转播视角 (Broadcast)";
-                case ArenaCameraRig.CameraPreset.RobotFollow: return "跟车视角 (Follow)";
-                case ArenaCameraRig.CameraPreset.TopDown: return "顶视俯瞰 (Top-Down)";
-                case ArenaCameraRig.CameraPreset.FreeOrbit: return "自由环绕 (Free)";
+                case ArenaCameraRig.CameraPreset.Broadcast: return BioBuzzLocalization.T("cam_broadcast");
+                case ArenaCameraRig.CameraPreset.RobotFollow: return BioBuzzLocalization.T("cam_follow");
+                case ArenaCameraRig.CameraPreset.TopDown: return BioBuzzLocalization.T("cam_topdown");
+                case ArenaCameraRig.CameraPreset.FreeOrbit: return BioBuzzLocalization.T("cam_free");
                 case ArenaCameraRig.CameraPreset.RedDriverStation:
-                default: return "红方驾驶台 (Driver)";
+                default: return BioBuzzLocalization.T("cam_driver");
             }
         }
 

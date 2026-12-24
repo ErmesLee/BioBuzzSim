@@ -18,6 +18,7 @@ MonoBehaviour:
   m_DefaultFontAssetPath: Fonts & Materials/
   m_FallbackFontAssets:
   - {fileID: 11400000, guid: 8c0955dc887b81e4bb4449bac8884a99, type: 2}
+  - {fileID: 11400000, guid: f4b8c3d91a2e47f09d5e6c8a1b3f2048, type: 2}
   m_MatchMaterialPreset: 0
   m_MissingCharacterUnicode: 0
   m_ClearDynamicDataOnBuild: 1

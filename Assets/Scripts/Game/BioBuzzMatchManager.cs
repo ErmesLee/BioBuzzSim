@@ -559,35 +559,35 @@ namespace BioBuzzSim.Game
                     if (isRed == !LocalPlayerIsBlue)
                     {
                         audioManager?.PlayRefereeAlarm();
-                        OnRefereeAlert?.Invoke(RefereeAlertLevel.Warning, $"[警告] G407 卡球超载 ({held}/4)！松开 L2 退球，或按 L1 / 发射！");
+                        OnRefereeAlert?.Invoke(RefereeAlertLevel.Warning, BioBuzzLocalization.F("ref_warn", held, 4));
                     }
                     break;
                 }
                 case NetEvtMajorFoul:
                 {
                     bool isRed = arg1 != 0;
-                    string offender = isRed ? "红方" : "蓝方";
-                    string beneficiary = isRed ? "蓝盟" : "红盟";
+                    string offender = BioBuzzLocalization.T(isRed ? "ref_side_red" : "ref_side_blue");
+                    string beneficiary = BioBuzzLocalization.T(isRed ? "ref_ally_blue" : "ref_ally_red");
                     audioManager?.PlayRefereeWhistle();
-                    OnRefereeAlert?.Invoke(RefereeAlertLevel.MajorFoul, $"[大犯规] {offender} G407 超载 ({arg2}/4) · {beneficiary} +{MajorFoulPointValue} 分！");
+                    OnRefereeAlert?.Invoke(RefereeAlertLevel.MajorFoul, BioBuzzLocalization.F("ref_major", offender, arg2, 4, beneficiary, MajorFoulPointValue));
                     break;
                 }
                 case NetEvtYellowCard:
                 {
                     bool isRed = arg1 != 0;
-                    string offender = isRed ? "红方" : "蓝方";
-                    string beneficiary = isRed ? "蓝盟" : "红盟";
+                    string offender = BioBuzzLocalization.T(isRed ? "ref_side_red" : "ref_side_blue");
+                    string beneficiary = BioBuzzLocalization.T(isRed ? "ref_ally_blue" : "ref_ally_red");
                     audioManager?.PlayRefereeWhistle();
-                    OnRefereeAlert?.Invoke(RefereeAlertLevel.YellowCard, $"[黄牌] {offender} YELLOW CARD (G407 {arg2}/4) · {beneficiary} +{MajorFoulPointValue}！");
+                    OnRefereeAlert?.Invoke(RefereeAlertLevel.YellowCard, BioBuzzLocalization.F("ref_yellow", offender, arg2, 4, beneficiary, MajorFoulPointValue));
                     break;
                 }
                 case NetEvtRedCardDQ:
                 {
                     bool isRed = arg1 != 0;
-                    string offender = isRed ? "红方" : "蓝方";
-                    string winner = isRed ? "蓝方" : "红方";
+                    string offender = BioBuzzLocalization.T(isRed ? "ref_side_red" : "ref_side_blue");
+                    string winner = BioBuzzLocalization.T(isRed ? "ref_side_blue" : "ref_side_red");
                     audioManager?.PlayRefereeWhistle();
-                    OnRefereeAlert?.Invoke(RefereeAlertLevel.RedCard, $"[红牌 DQ] {offender} 两黄变红直接判负！{winner}获胜！");
+                    OnRefereeAlert?.Invoke(RefereeAlertLevel.RedCard, BioBuzzLocalization.F("ref_red_pk", offender, winner));
                     break;
                 }
             }
@@ -1251,7 +1251,7 @@ namespace BioBuzzSim.Game
                     audioManager?.PlayRefereeAlarm();
                     OnRefereeAlert?.Invoke(
                         RefereeAlertLevel.Warning,
-                        $"[警告] G407 卡球超载 ({held}/{limit})！松开 L2 自动反转吐出，或按 L1 / 发射！");
+                        BioBuzzLocalization.F("ref_warn", held, limit));
                 }
                 else
                 {
@@ -1294,8 +1294,8 @@ namespace BioBuzzSim.Game
 
             audioManager?.PlayRefereeWhistle();
 
-            string offender = offenderIsRed ? "红方" : "蓝方";
-            string beneficiary = offenderIsRed ? "蓝盟" : "红盟";
+            string offender = BioBuzzLocalization.T(offenderIsRed ? "ref_side_red" : "ref_side_blue");
+            string beneficiary = BioBuzzLocalization.T(offenderIsRed ? "ref_ally_blue" : "ref_ally_red");
             byte redFlag = (byte)(offenderIsRed ? 1 : 0);
 
             bool shouldEscalateCard = (isStrategic || state.MajorFoulCount == 2) && state.YellowCardCount == 0;
@@ -1304,13 +1304,13 @@ namespace BioBuzzSim.Game
             if (shouldEscalateRed)
             {
                 state.YellowCardCount = 2;
-                string winner = offenderIsRed ? "蓝方" : "红方";
+                string winner = BioBuzzLocalization.T(offenderIsRed ? "ref_side_blue" : "ref_side_red");
                 OnArenaNetworkEvent?.Invoke(NetEvtRedCardDQ, redFlag, (byte)held);
                 OnRefereeAlert?.Invoke(
                     RefereeAlertLevel.RedCard,
                     IsLanMode
-                        ? $"[红牌 DQ] {offender} 两黄变红直接判负！{winner}获胜！"
-                        : $"[红牌 DQ] RED CARD · 累计两张黄牌 (G407 {held}/{limit})！{beneficiary} +{MajorFoulPointValue}");
+                        ? BioBuzzLocalization.F("ref_red_pk", offender, winner)
+                        : BioBuzzLocalization.F("ref_red_solo", held, limit, beneficiary, MajorFoulPointValue));
 
                 // In LAN 2:00 PK mode, a Red Card immediately disqualifies the offending alliance and ends the match!
                 if (CurrentMode == GameMode.LanPkTimed && CurrentPhase == MatchPhase.Playing)
@@ -1324,14 +1324,14 @@ namespace BioBuzzSim.Game
                 OnArenaNetworkEvent?.Invoke(NetEvtYellowCard, redFlag, (byte)held);
                 OnRefereeAlert?.Invoke(
                     RefereeAlertLevel.YellowCard,
-                    $"[黄牌] {offender} YELLOW CARD · 策略性超持 (G407 {held}/{limit})！{beneficiary} +{MajorFoulPointValue}");
+                    BioBuzzLocalization.F("ref_yellow", offender, held, limit, beneficiary, MajorFoulPointValue));
             }
             else
             {
                 OnArenaNetworkEvent?.Invoke(NetEvtMajorFoul, redFlag, (byte)held);
                 OnRefereeAlert?.Invoke(
                     RefereeAlertLevel.MajorFoul,
-                    $"[大犯规] {offender} MAJOR FOUL (G407 {held}/{limit}) · {beneficiary} +{MajorFoulPointValue} 分！");
+                    BioBuzzLocalization.F("ref_major", offender, held, limit, beneficiary, MajorFoulPointValue));
             }
         }
 

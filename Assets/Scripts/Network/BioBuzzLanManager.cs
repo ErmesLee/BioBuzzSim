@@ -126,7 +126,15 @@ namespace BioBuzzSim.Network
         public int ActiveGamePort => activeGamePort;
         public bool HostTimedPk { get; private set; } = true;
         public int PingMs => Mathf.RoundToInt(smoothedRttMs);
-        public string StatusMessage { get; private set; } = "未连接 · 选择创建房间或加入主机";
+        private string statusKey = "lan_st_idle";
+        private object[] statusArgs = Array.Empty<object>();
+        public string StatusMessage => BioBuzzLocalization.F(statusKey, statusArgs);
+
+        private void SetStatus(string key, params object[] args)
+        {
+            statusKey = key;
+            statusArgs = args ?? Array.Empty<object>();
+        }
         public string LocalIpDisplay { get; private set; } = "127.0.0.1";
         public string ConnectedPeerLabel { get; private set; } = string.Empty;
         public string LastTargetIp => PlayerPrefs.GetString(LastIpPrefsKey, "127.0.0.1");
@@ -291,7 +299,7 @@ namespace BioBuzzSim.Network
             }
             catch (Exception ex)
             {
-                StatusMessage = $"创建房间失败（端口 {port} 被占用）：{ex.Message}";
+                SetStatus("lan_st_host_fail", port, ex.Message);
                 OnLanStateChanged?.Invoke();
                 return false;
             }
@@ -312,7 +320,7 @@ namespace BioBuzzSim.Network
             matchManager?.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.HostRed, HostTimedPk);
 
             CurrentState = LanState.HostingWaiting;
-            StatusMessage = $"已创建红方主机 ({LocalIpDisplay}:{port}) · 等待蓝方玩家加入...";
+            SetStatus("lan_st_hosting", LocalIpDisplay, port);
             ConnectedPeerLabel = string.Empty;
             nextBeaconTime = 0f;
             OnLanStateChanged?.Invoke();
@@ -347,7 +355,7 @@ namespace BioBuzzSim.Network
 
             if (parsedIp == null)
             {
-                StatusMessage = $"无效的 IP 地址：{trimmed}";
+                SetStatus("lan_st_bad_ip", trimmed);
                 OnLanStateChanged?.Invoke();
                 return false;
             }
@@ -362,7 +370,7 @@ namespace BioBuzzSim.Network
             }
             catch (Exception ex)
             {
-                StatusMessage = $"初始化客户端网络失败：{ex.Message}";
+                SetStatus("lan_st_client_fail", ex.Message);
                 OnLanStateChanged?.Invoke();
                 return false;
             }
@@ -383,7 +391,7 @@ namespace BioBuzzSim.Network
             matchManager?.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.ClientBlue, HostTimedPk);
 
             CurrentState = LanState.Connecting;
-            StatusMessage = $"正在连接红方主机 {parsedIp}:{port} ...";
+            SetStatus("lan_st_connecting", parsedIp, port);
             ConnectedPeerLabel = $"{parsedIp}:{port}";
             OnLanStateChanged?.Invoke();
             return true;
@@ -397,7 +405,7 @@ namespace BioBuzzSim.Network
             }
 
             CurrentState = LanState.HostingInMatch;
-            StatusMessage = HostTimedPk ? "红蓝 2:00 对抗进行中" : "局域网自由联机进行中";
+            SetStatus(HostTimedPk ? "lan_st_pk_live" : "lan_st_free_live");
             matchManager?.StartLanMatchAsHost(HostTimedPk);
             SendWorldSnapshotToClient();
             OnLanStateChanged?.Invoke();
@@ -412,9 +420,8 @@ namespace BioBuzzSim.Network
                 matchManager.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.HostRed, HostTimedPk);
             }
             CurrentState = remotePeer != null ? LanState.HostingConnected : LanState.HostingWaiting;
-            StatusMessage = remotePeer != null
-                ? $"蓝方已连接 ({ConnectedPeerLabel}) · 准备就绪"
-                : $"已创建红方主机 ({LocalIpDisplay}:{activeGamePort}) · 等待蓝方加入...";
+            if (remotePeer != null) SetStatus("lan_st_blue_ready", ConnectedPeerLabel);
+            else SetStatus("lan_st_hosting", LocalIpDisplay, activeGamePort);
             if (remotePeer != null) SendWorldSnapshotToClient();
             OnLanStateChanged?.Invoke();
         }
@@ -438,7 +445,7 @@ namespace BioBuzzSim.Network
             }
 
             CurrentState = LanState.Idle;
-            StatusMessage = "未连接 · 选择创建房间或加入主机";
+            SetStatus("lan_st_idle");
 
             if (matchManager != null)
             {
@@ -490,7 +497,7 @@ namespace BioBuzzSim.Network
                     matchManager?.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.HostRed, HostTimedPk);
                 }
                 CurrentState = LanState.HostingWaiting;
-                StatusMessage = $"蓝方连接已断开 · 重新等待蓝方加入 ({LocalIpDisplay}:{activeGamePort})";
+                SetStatus("lan_st_blue_lost", LocalIpDisplay, activeGamePort);
                 OnLanStateChanged?.Invoke();
                 return;
             }
@@ -548,7 +555,7 @@ namespace BioBuzzSim.Network
                     if (CurrentState == LanState.HostingWaiting)
                     {
                         CurrentState = LanState.HostingConnected;
-                        StatusMessage = $"蓝方已加入 ({ConnectedPeerLabel}) · 点击「开始比赛」发车！";
+                        SetStatus("lan_st_blue_joined", ConnectedPeerLabel);
                         matchManager?.PlayUiConfirm();
                         OnLanStateChanged?.Invoke();
                     }
@@ -596,7 +603,7 @@ namespace BioBuzzSim.Network
                         matchManager?.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.HostRed, HostTimedPk);
                     }
                     CurrentState = LanState.HostingWaiting;
-                    StatusMessage = $"蓝方已主动退出 · 等待新玩家加入 ({LocalIpDisplay}:{activeGamePort})";
+                    SetStatus("lan_st_blue_left", LocalIpDisplay, activeGamePort);
                     OnLanStateChanged?.Invoke();
                 }
             }
@@ -785,7 +792,7 @@ namespace BioBuzzSim.Network
                 if ((now - lastPeerPacketTime) > 6.5f)
                 {
                     Disconnect(returnToMainMenu: false);
-                    StatusMessage = "连接超时 · 请确认房主已创建房间且在同一局域网（或放行防火墙）";
+                    SetStatus("lan_st_timeout");
                     OnLanStateChanged?.Invoke();
                 }
                 return;
@@ -794,7 +801,7 @@ namespace BioBuzzSim.Network
             if ((now - lastPeerPacketTime) > PeerTimeoutSec)
             {
                 Disconnect(returnToMainMenu: true);
-                StatusMessage = "与红方主机连接中断（超时）";
+                SetStatus("lan_st_host_lost");
                 OnLanStateChanged?.Invoke();
                 return;
             }
@@ -854,7 +861,7 @@ namespace BioBuzzSim.Network
                     if (CurrentState == LanState.Connecting)
                     {
                         CurrentState = LanState.ClientLobby;
-                        StatusMessage = $"已连接红方主机 {ConnectedPeerLabel} · 等待房主开始比赛...";
+                        SetStatus("lan_st_connected_wait", ConnectedPeerLabel);
                         matchManager?.PlayUiConfirm();
                         OnLanStateChanged?.Invoke();
                     }
@@ -970,9 +977,8 @@ namespace BioBuzzSim.Network
                     if (desiredState != CurrentState)
                     {
                         CurrentState = desiredState;
-                        StatusMessage = desiredState == LanState.ClientInMatch
-                            ? "红蓝对抗进行中"
-                            : $"已连接红方主机 {ConnectedPeerLabel} · 等待房主开赛...";
+                        if (desiredState == LanState.ClientInMatch) SetStatus("lan_st_pk_live");
+                        else SetStatus("lan_st_connected_wait", ConnectedPeerLabel);
                         OnLanStateChanged?.Invoke();
                     }
 
@@ -998,7 +1004,7 @@ namespace BioBuzzSim.Network
                 else if (pktType == PktDisconnect)
                 {
                     Disconnect(returnToMainMenu: true);
-                    StatusMessage = "红方房主已关闭房间";
+                    SetStatus("lan_st_host_closed");
                     OnLanStateChanged?.Invoke();
                 }
             }
