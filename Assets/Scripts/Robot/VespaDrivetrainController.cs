@@ -75,25 +75,34 @@ namespace BioBuzzSim.Robot
                 var mr = markerGo.GetComponent<MeshRenderer>();
                 if (mr != null)
                 {
-                    if (mr.sharedMaterial != null)
+                    Shader shader = null;
+                    // Grab live compiled URP/Lit shader from this robot's own renderers (CreatePrimitive uses legacy Standard in standalone!)
+                    var ownRenderers = GetComponentsInChildren<MeshRenderer>(true);
+                    for (int i = 0; i < ownRenderers.Length; i++)
                     {
-                        // Reuse the primitive's built-in URP material so standalone builds never hit stripped shaders.
-                        localMarkerMat = new Material(mr.sharedMaterial);
-                    }
-                    else
-                    {
-                        Shader shader = Shader.Find("Universal Render Pipeline/Lit")
-                                     ?? Shader.Find("Universal Render Pipeline/Unlit")
-                                     ?? Shader.Find("Sprites/Default")
-                                     ?? Shader.Find("Standard");
-                        if (shader != null)
+                        var r = ownRenderers[i];
+                        if (r == null || r == mr || r.sharedMaterial == null || r.sharedMaterial.shader == null) continue;
+                        if (r.sharedMaterial.shader.name == "Universal Render Pipeline/Lit")
                         {
-                            localMarkerMat = new Material(shader);
+                            shader = r.sharedMaterial.shader;
+                            break;
                         }
                     }
 
-                    if (localMarkerMat != null)
+                    if (shader == null)
                     {
+                        var rp = UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline;
+                        if (rp != null && rp.defaultMaterial != null) shader = rp.defaultMaterial.shader;
+                    }
+                    if (shader == null)
+                    {
+                        shader = Shader.Find("Universal Render Pipeline/Lit")
+                              ?? Shader.Find("Universal Render Pipeline/Unlit");
+                    }
+
+                    if (shader != null)
+                    {
+                        localMarkerMat = new Material(shader);
                         mr.sharedMaterial = localMarkerMat;
                     }
                     mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

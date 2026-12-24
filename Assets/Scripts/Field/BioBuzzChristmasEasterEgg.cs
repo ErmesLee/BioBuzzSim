@@ -43,7 +43,7 @@ namespace BioBuzzSim.Field
         private readonly List<ParticleSystem> celebrationBursts = new List<ParticleSystem>(6);
         private readonly List<float> celebrationWaveTimes = new List<float>(3);
 
-        private Material templateLitMat;
+        private Shader urpLitShader;
         private Mesh coneMesh;
         private Mesh sphereMesh;
         private Mesh cubeMesh;
@@ -387,35 +387,48 @@ namespace BioBuzzSim.Field
         {
             var tmpCube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             cubeMesh = tmpCube.GetComponent<MeshFilter>()?.sharedMesh;
-            var cubeMr = tmpCube.GetComponent<MeshRenderer>();
-            if (cubeMr != null && cubeMr.sharedMaterial != null)
-            {
-                templateLitMat = cubeMr.sharedMaterial;
-            }
             Destroy(tmpCube);
 
             var tmpSphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             sphereMesh = tmpSphere.GetComponent<MeshFilter>()?.sharedMesh;
             Destroy(tmpSphere);
 
+            urpLitShader = FindLiveUrpLitShader();
             coneMesh = CreateConeMesh(16, 0.5f, 1.0f);
+        }
+
+        private static Shader FindLiveUrpLitShader()
+        {
+            // 1. Grab the live, guaranteed-compiled URP/Lit shader directly from an active scene renderer.
+            //    (CreatePrimitive uses legacy Built-in Standard in standalone builds, which renders magenta in URP!)
+            var renderers = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                var mat = renderers[i] != null ? renderers[i].sharedMaterial : null;
+                var sh = mat != null ? mat.shader : null;
+                if (sh != null && sh.name == "Universal Render Pipeline/Lit")
+                {
+                    return sh;
+                }
+            }
+
+            // 2. Fallback to URP RenderPipelineAsset's default material shader
+            var rp = UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline;
+            if (rp != null && rp.defaultMaterial != null && rp.defaultMaterial.shader != null)
+            {
+                return rp.defaultMaterial.shader;
+            }
+
+            // 3. Final fallback by shader name
+            return Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Simple Lit");
         }
 
         private Material MakeMat(Color baseColor, float smoothness = 0.35f, Color? emission = null)
         {
-            Material m;
-            if (templateLitMat != null)
-            {
-                m = new Material(templateLitMat);
-            }
-            else
-            {
-                Shader sh = Shader.Find("Universal Render Pipeline/Lit")
-                         ?? Shader.Find("Universal Render Pipeline/Unlit")
-                         ?? Shader.Find("Standard");
-                if (sh == null) return null;
-                m = new Material(sh);
-            }
+            if (urpLitShader == null) urpLitShader = FindLiveUrpLitShader();
+            if (urpLitShader == null) return null;
+
+            Material m = new Material(urpLitShader);
 
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", baseColor);
             if (m.HasProperty("_Color")) m.SetColor("_Color", baseColor);
