@@ -1731,3 +1731,172 @@
     white-space: normal;
     margin-bottom: 5px;
 }
+
+/* LAN 1v1 Red vs Blue PK Lobby */
+.lan-window {
+    width: 1120px;
+}
+
+.lan-status-banner {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    background-color: rgba(16, 28, 56, 0.88);
+    border-left-width: 4px;
+    border-left-color: var(--first-gold);
+    border-radius: 7px;
+    padding: 12px 18px;
+    margin-bottom: 16px;
+}
+
+.lan-status-banner--connected {
+    border-left-color: #22C55E;
+}
+
+.lan-status-text {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: #FFFFFF;
+}
+
+.lan-ping-badge {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: #111319;
+    background-color: var(--first-gold);
+    border-radius: 4px;
+    padding: 4px 10px;
+}
+
+.lan-columns-row {
+    flex-direction: row;
+    flex-grow: 1;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.lan-col-card {
+    flex-grow: 1;
+    flex-basis: 0;
+    background-color: rgba(16, 25, 48, 0.78);
+    border-radius: 8px;
+    border-top-width: 4px;
+    padding: 16px 18px;
+    flex-direction: column;
+}
+
+.lan-col-card--red {
+    border-top-color: #EF4444;
+    margin-right: 14px;
+}
+
+.lan-col-card--blue {
+    border-top-color: #3B82F6;
+}
+
+.lan-col-title {
+    font-size: 18px;
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+
+.lan-col-title--red {
+    color: #FCA5A5;
+}
+
+.lan-col-title--blue {
+    color: #93C5FD;
+}
+
+.lan-sub-label {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+.lan-helper-note {
+    font-size: 13px;
+    color: var(--text-soft);
+    white-space: normal;
+    margin-top: 8px;
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    background-color: rgba(10, 16, 32, 0.55);
+    border-radius: 6px;
+}
+
+.lan-rooms-list {
+    flex-direction: column;
+    min-height: 76px;
+    max-height: 120px;
+    margin-bottom: 8px;
+}
+
+.lan-room-entry {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    background-color: var(--mosim-bg-row);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+}
+
+.lan-room-info {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: #FFFFFF;
+}
+
+.lan-rooms-empty {
+    font-size: 13px;
+    color: var(--text-muted);
+    background-color: rgba(10, 16, 32, 0.55);
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    white-space: normal;
+}
+
+.lan-ip-row {
+    margin-bottom: 12px;
+}
+
+.lan-ip-field {
+    width: 220px;
+    font-size: 16px;
+    color: #FFFFFF;
+}
+
+.lan-ip-field > .unity-base-text-field__input {
+    background-color: #0D1528;
+    border-color: rgba(96, 165, 250, 0.55);
+    border-width: 1.5px;
+    border-radius: 5px;
+    color: #FFFFFF;
+    padding: 6px 10px;
+    -unity-font-style: bold;
+}
+
+.lan-btn-stack {
+    margin-top: auto;
+    flex-direction: column;
+}
+
+.lan-action-btn {
+    width: 100%;
+    height: 46px;
+    margin-top: 8px;
+    justify-content: center;
+}
+
+.tip-toast--blue {
+    background-color: rgba(29, 78, 216, 0.94);
+    border-color: #93C5FD;
+}
+
+.tip-toast--red {
+    background-color: rgba(185, 28, 28, 0.94);
+    border-color: #FCA5A5;
+}

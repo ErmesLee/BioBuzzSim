@@ -143,16 +143,38 @@ namespace BioBuzzSim.Robot
         private float linkageRodLocalX = -0.16898f;
         private readonly Collider[] scoopOverlapBuffer = new Collider[24];
 
-        public int HeldPollenCount => pollenHopper.Count;
+        // LAN remote input / network replica support
+        private RobotRemoteInputState remoteInput;
+        private byte lastRemoteToggleAimSeq;
+        private byte lastRemoteScoopToggleSeq;
+        private byte lastRemoteOuttakeTapSeq;
+        private int replicaHeldCount;
+        private bool replicaConfirmedFull;
+
+        public bool IsRedAlliance => isRedAlliance;
+        public RobotControlSource ControlSource { get; set; } = RobotControlSource.LocalHardware;
+        public bool LocalAudioEnabled { get; set; } = true;
+        public float CurrentTurretYawDeg => currentTurretYawDeg;
+        public event System.Action<bool, byte, byte> OnMechanismEvent;
+
+        public const byte MechEventLaunch = 1;
+        public const byte MechEventPickup = 2;
+        public const byte MechEventNectar = 3;
+        public const byte MechEventScoop = 4;
+        public const byte MechEventFullLock = 5;
+        public const byte MechEventSpit = 6;
+        public const byte MechEventToggle = 7;
+
+        public int HeldPollenCount => ControlSource == RobotControlSource.NetworkReplica ? replicaHeldCount : pollenHopper.Count;
         public int PassingNectarCount => upperChannelNectars.Count;
-        public int HeldCount => pollenHopper.Count;
+        public int HeldCount => HeldPollenCount;
         public int LegalPollenLimit => legalPollenLimit;
         public int MaxPhysicalCapacity => maxTotalCapacity;
-        public bool IsOverloaded => pollenHopper.Count > legalPollenLimit;
+        public bool IsOverloaded => HeldPollenCount > legalPollenLimit;
         public bool IsFullHopperProtectionEnabled => enableFullHopperProtection;
         public bool IsFrontSensorDetected => frontSensorStable;
         public bool IsBackSensorDetected => backSensorStable;
-        public bool IsConfirmedBallsFull => confirmedBallsFull;
+        public bool IsConfirmedBallsFull => ControlSource == RobotControlSource.NetworkReplica ? replicaConfirmedFull : confirmedBallsFull;
         public bool IsFullAutoReverseActive { get; private set; }
         public float CurrentIntakePower => currentIntakePower;
         public bool IsAutoAimEnabled => autoAimEnabled;
@@ -161,6 +183,65 @@ namespace BioBuzzSim.Robot
         public bool IsOuttakeActive { get; private set; }
         public bool IsScoopDeployed => scoopDeployed;
         public float CurrentScoopAngleDeg => scoopAngleDeg;
+
+        public void SetRemoteInput(in RobotRemoteInputState input)
+        {
+            remoteInput = input;
+        }
+
+        public void ResetRemoteEdgeState()
+        {
+            remoteInput = default;
+            lastRemoteToggleAimSeq = 0;
+            lastRemoteScoopToggleSeq = 0;
+            lastRemoteOuttakeTapSeq = 0;
+        }
+
+        public void SetNetworkReplicaMode(bool isReplica)
+        {
+            if (isReplica)
+            {
+                // Release any locally captured balls cleanly without enabling physics on Client
+                pollenHopper.Clear();
+                upperChannelNectars.Clear();
+                ControlSource = RobotControlSource.NetworkReplica;
+            }
+            else
+            {
+                ControlSource = RobotControlSource.LocalHardware;
+            }
+        }
+
+        public void ApplyNetworkVisualState(
+            float targetTurretYawDeg,
+            float targetScoopDeg,
+            float intakePower,
+            int heldCount,
+            bool isConfirmedFull,
+            bool isAutoAim,
+            bool isScoopDep,
+            bool snap = false)
+        {
+            float t = snap ? 1f : (1f - Mathf.Exp(-24f * Time.deltaTime));
+            currentTurretYawDeg = Mathf.LerpAngle(currentTurretYawDeg, targetTurretYawDeg, t);
+            scoopAngleDeg = Mathf.Lerp(scoopAngleDeg, targetScoopDeg, t);
+            currentIntakePower = intakePower;
+            replicaHeldCount = heldCount;
+            replicaConfirmedFull = isConfirmedFull;
+            autoAimEnabled = isAutoAim;
+            scoopDeployed = isScoopDep;
+
+            if (turret360Transform != null)
+            {
+                turret360Transform.localRotation = Quaternion.Euler(0f, currentTurretYawDeg, 0f);
+            }
+            if (flowerScoopTransform != null)
+            {
+                flowerScoopTransform.localRotation = Quaternion.Euler(scoopAngleDeg, 0f, 0f);
+            }
+            UpdateScoopFourBarLinkage(scoopAngleDeg);
+            UpdateRollerVisualSpin();
+        }
         private bool inputLocked;
         private float inputUnlockGraceUntil;
 
@@ -212,11 +293,19 @@ namespace BioBuzzSim.Robot
             audioManager = FindAnyObjectByType<BioBuzzAudioManager>();
             CacheFieldBalls();
             IgnoreFlowerBottomRimCollisions();
-            PreloadInitialHopperBalls();
+            if (ControlSource != RobotControlSource.NetworkReplica)
+            {
+                PreloadInitialHopperBalls();
+            }
         }
 
         private void Update()
         {
+            if (ControlSource == RobotControlSource.NetworkReplica)
+            {
+                return;
+            }
+
             if (!InputLocked)
             {
                 UpdateBallSensorsAndFullConfirmation(Time.deltaTime);
@@ -241,11 +330,13 @@ namespace BioBuzzSim.Robot
 
         private void LateUpdate()
         {
+            if (ControlSource == RobotControlSource.NetworkReplica) return;
             UpdateHeldBallPositions();
         }
 
         private void FixedUpdate()
         {
+            if (ControlSource == RobotControlSource.NetworkReplica) return;
             if (IsIntakeActive && !IsOuttakeActive)
             {
                 RunContactOnlyRollerIntake();
@@ -295,7 +386,8 @@ namespace BioBuzzSim.Robot
                 }
                 else
                 {
-                    EnsureAudioManager()?.PlayHopperFullLock();
+                    if (LocalAudioEnabled) EnsureAudioManager()?.PlayHopperFullLock();
+                    OnMechanismEvent?.Invoke(isRedAlliance, MechEventFullLock, (byte)pollenHopper.Count);
                 }
             }
         }
@@ -358,38 +450,83 @@ namespace BioBuzzSim.Robot
 
         private void HandleMechanismInputs()
         {
-            Gamepad gp = GetActiveGamepad();
+            bool toggleAimPressed;
+            bool hasSeparateUp;
+            bool scoopDownHeld;
+            bool scoopUpHeld;
+            bool scoopTogglePressed;
+            bool outtakeHeld;
+            bool outtakeTapped;
+            bool fireHeld;
+            bool holdIntake;
+            float manualInput = 0f;
+
+            if (ControlSource == RobotControlSource.RemoteInjected)
+            {
+                toggleAimPressed = remoteInput.ToggleAutoAimSeq != lastRemoteToggleAimSeq;
+                if (toggleAimPressed) lastRemoteToggleAimSeq = remoteInput.ToggleAutoAimSeq;
+
+                hasSeparateUp = remoteInput.HasSeparateScoopUp;
+                scoopDownHeld = remoteInput.ScoopDownHeld;
+                scoopUpHeld = remoteInput.ScoopUpHeld;
+                scoopTogglePressed = remoteInput.ScoopToggleSeq != lastRemoteScoopToggleSeq;
+                if (scoopTogglePressed) lastRemoteScoopToggleSeq = remoteInput.ScoopToggleSeq;
+
+                outtakeHeld = remoteInput.OuttakeHeld;
+                outtakeTapped = remoteInput.OuttakeTapSeq != lastRemoteOuttakeTapSeq;
+                if (outtakeTapped) lastRemoteOuttakeTapSeq = remoteInput.OuttakeTapSeq;
+
+                fireHeld = remoteInput.FireHeld;
+                holdIntake = remoteInput.IntakeHeld || intakeToggleOn;
+                manualInput = remoteInput.ManualTurretDir;
+            }
+            else
+            {
+                Gamepad gp = GetActiveGamepad();
+                toggleAimPressed = BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleAutoAim);
+                hasSeparateUp = BioBuzzKeybinds.GetGamepadBind(BioBuzzKeybinds.ActionId.ScoopUp) != BioBuzzKeybinds.GamepadBind.None ||
+                                BioBuzzKeybinds.GetKey(BioBuzzKeybinds.ActionId.ScoopUp) != Key.None;
+                scoopDownHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.ScoopDown);
+                scoopUpHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.ScoopUp);
+                scoopTogglePressed = BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ScoopDown);
+                outtakeHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Outtake);
+                outtakeTapped = BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.Outtake);
+                fireHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Fire, 0.10f);
+                holdIntake = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Intake, 0.10f) || intakeToggleOn;
+                if (gp != null)
+                {
+                    if (gp.dpad.right.isPressed) manualInput += 1f;
+                    if (gp.dpad.left.isPressed) manualInput -= 1f;
+                }
+            }
 
             // Toggle Auto-Aim (rebindable PS5 + Keyboard; PS5 default: Cross)
-            if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleAutoAim))
+            if (toggleAimPressed)
             {
                 autoAimEnabled = !autoAimEnabled;
-                EnsureAudioManager()?.PlayToggle(autoAimEnabled);
+                if (LocalAudioEnabled) EnsureAudioManager()?.PlayToggle(autoAimEnabled);
+                OnMechanismEvent?.Invoke(isRedAlliance, MechEventToggle, (byte)(autoAimEnabled ? 1 : 0));
             }
 
             // Flower Scoop Down / Up (rebindable PS5 + Keyboard; PS5 defaults: D-Pad Down / Up).
             // If ScoopUp is unbound on both PS5 & Keyboard, ScoopDown acts as a convenient single-button toggle!
             bool prevScoopDeployed = scoopDeployed;
-            bool hasSeparateUp = BioBuzzKeybinds.GetGamepadBind(BioBuzzKeybinds.ActionId.ScoopUp) != BioBuzzKeybinds.GamepadBind.None ||
-                                 BioBuzzKeybinds.GetKey(BioBuzzKeybinds.ActionId.ScoopUp) != Key.None;
             if (hasSeparateUp)
             {
-                if (BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.ScoopDown)) scoopDeployed = true;
-                if (BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.ScoopUp)) scoopDeployed = false;
+                if (scoopDownHeld) scoopDeployed = true;
+                if (scoopUpHeld) scoopDeployed = false;
             }
-            else if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ScoopDown))
+            else if (scoopTogglePressed)
             {
                 scoopDeployed = !scoopDeployed;
             }
             if (scoopDeployed != prevScoopDeployed)
             {
-                EnsureAudioManager()?.PlayScoopServo(scoopDeployed);
+                if (LocalAudioEnabled) EnsureAudioManager()?.PlayScoopServo(scoopDeployed);
+                OnMechanismEvent?.Invoke(isRedAlliance, MechEventScoop, (byte)(scoopDeployed ? 1 : 0));
             }
 
             // Outtake / Spit reverse rollers (rebindable PS5 + Keyboard; PS5 default: L1, highest priority)
-            bool outtakeHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Outtake);
-            bool outtakeTapped = BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.Outtake);
-
             if (outtakeHeld || outtakeTapped)
             {
                 currentIntakePower = -0.80f;
@@ -403,12 +540,6 @@ namespace BioBuzzSim.Robot
                 }
                 return;
             }
-
-            // Fire / Shoot Pollen ONLY out of 360 Turret (rebindable PS5 + Keyboard; PS5 default: R2 > 0.10)
-            bool fireHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Fire, 0.10f);
-
-            // Intake request: hold PS5 L2 (> 0.10) / custom bind
-            bool holdIntake = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Intake, 0.10f) || intakeToggleOn;
 
             // Exact Team 19705 VespaGoBildaTeleOp.handleIntakeAndFeed() protection priority:
             //   1. Fire (R2) -> feed forward (+0.85) so remaining balls push up into the shooter
@@ -461,12 +592,6 @@ namespace BioBuzzSim.Robot
             // Manual turret rotation when Auto-Aim is off (PS5 D-Pad Left/Right)
             if (!autoAimEnabled)
             {
-                float manualInput = 0f;
-                if (gp != null)
-                {
-                    if (gp.dpad.right.isPressed) manualInput += 1f;
-                    if (gp.dpad.left.isPressed) manualInput -= 1f;
-                }
                 manualTurretYawDeg = Mathf.Repeat(manualTurretYawDeg + manualInput * 180f * Time.deltaTime, 360f);
             }
 
@@ -817,7 +942,8 @@ namespace BioBuzzSim.Robot
 
             if (!snapToSlot)
             {
-                EnsureAudioManager()?.PlayPollenPickup(pollenHopper.Count);
+                if (LocalAudioEnabled) EnsureAudioManager()?.PlayPollenPickup(pollenHopper.Count);
+                OnMechanismEvent?.Invoke(isRedAlliance, MechEventPickup, (byte)pollenHopper.Count);
             }
         }
 
@@ -866,7 +992,8 @@ namespace BioBuzzSim.Robot
                 StartTime = Time.time,
                 EntryLocalPos = clampedEntry
             });
-            EnsureAudioManager()?.PlayNectarPass();
+            if (LocalAudioEnabled) EnsureAudioManager()?.PlayNectarPass();
+            OnMechanismEvent?.Invoke(isRedAlliance, MechEventNectar, 0);
         }
 
         private static Vector3 EvalUpperNectarChannelLocal(Vector3 entryLocal, float t)
@@ -922,7 +1049,8 @@ namespace BioBuzzSim.Robot
             Vector3 spinAxis = Vector3.Cross(Vector3.up, lastSolvedLaunchVel.normalized);
             ball.angularVelocity = spinAxis * 22f;
             reintakeLockoutUntil[ball] = Time.time + 0.45f;
-            EnsureAudioManager()?.PlayPollenLaunch();
+            if (LocalAudioEnabled) EnsureAudioManager()?.PlayPollenLaunch();
+            OnMechanismEvent?.Invoke(isRedAlliance, MechEventLaunch, 0);
         }
 
         private void EjectPollenFront(float ejectSpeed, bool gentleAutoReject = false)
@@ -947,7 +1075,8 @@ namespace BioBuzzSim.Robot
             ball.angularVelocity = transform.right * 24f;
             reintakeLockoutUntil[ball] = Time.time + 0.55f;
             nextIntakeTime = Time.time + 0.25f;
-            EnsureAudioManager()?.PlayPollenSpit(gentleAutoReject);
+            if (LocalAudioEnabled) EnsureAudioManager()?.PlayPollenSpit(gentleAutoReject);
+            OnMechanismEvent?.Invoke(isRedAlliance, MechEventSpit, (byte)(gentleAutoReject ? 1 : 0));
         }
 
         private void UpdateHeldBallPositions()
@@ -1355,6 +1484,7 @@ namespace BioBuzzSim.Robot
 
         public void ReloadPreloadBalls()
         {
+            if (ControlSource == RobotControlSource.NetworkReplica) return;
             PreloadInitialHopperBalls();
         }
 

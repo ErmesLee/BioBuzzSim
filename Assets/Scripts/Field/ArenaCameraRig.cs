@@ -45,6 +45,13 @@ namespace BioBuzzSim.Field
 
         private Vector3 positionVelocity;
         private Camera cachedCamera;
+        private bool followFromBlueSide;
+
+        public void SetFollowTarget(Transform target, bool isBlueAlliance = false)
+        {
+            followTarget = target;
+            followFromBlueSide = isBlueAlliance;
+        }
 
         private static readonly Vector3 BroadcastPos = new Vector3(-3.72f, 2.52f, -3.92f);
         private static readonly Vector3 BroadcastLook = new Vector3(0.04f, 0.45f, 0.04f);
@@ -259,16 +266,17 @@ namespace BioBuzzSim.Field
                     ResolveFollowTarget();
                     if (followTarget != null)
                     {
-                        // Fixed-heading third-person follow aligned with Red Driver Station (+X):
+                        // Fixed-heading third-person follow aligned with the local driver station (+X Red / -X Blue):
                         // Tracks robot position smoothly WITHOUT rotating when the chassis spins!
-                        position = followTarget.position + new Vector3(-1.55f, 1.18f, 0f);
-                        rotation = Quaternion.LookRotation((followTarget.position + new Vector3(0.18f, 0.24f, 0f)) - position, Vector3.up);
+                        float sideSign = followFromBlueSide ? 1f : -1f;
+                        position = followTarget.position + new Vector3(sideSign * 1.55f, 1.18f, 0f);
+                        rotation = Quaternion.LookRotation((followTarget.position + new Vector3(-sideSign * 0.18f, 0.24f, 0f)) - position, Vector3.up);
                         fov = 54f;
                     }
                     else
                     {
-                        position = RedDriverPos;
-                        rotation = Quaternion.LookRotation(RedDriverLook - RedDriverPos, Vector3.up);
+                        position = followFromBlueSide ? BlueDriverPos : RedDriverPos;
+                        rotation = Quaternion.LookRotation((followFromBlueSide ? BlueDriverLook : RedDriverLook) - position, Vector3.up);
                         fov = driverStationFov;
                     }
                     break;

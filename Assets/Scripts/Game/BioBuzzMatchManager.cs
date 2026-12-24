@@ -16,8 +16,37 @@ namespace BioBuzzSim.Game
         public enum GameMode
         {
             FreePractice = 0,
-            TimedChallenge = 1
+            TimedChallenge = 1,
+            LanPkTimed = 2,
+            LanPkFree = 3
         }
+
+        public enum MatchOutcome
+        {
+            None = 0,
+            RedWinByScore = 1,
+            BlueWinByScore = 2,
+            Draw = 3,
+            RedWinByBlueDQ = 4,
+            BlueWinByRedDQ = 5
+        }
+
+        public enum LanSessionRole
+        {
+            Solo = 0,
+            HostRed = 1,
+            ClientBlue = 2
+        }
+
+        public const byte NetEvtCountdownBeep = 1;
+        public const byte NetEvtMatchStart = 2;
+        public const byte NetEvtEndgame = 3;
+        public const byte NetEvtMatchEnd = 4;
+        public const byte NetEvtHiveTip = 5;
+        public const byte NetEvtOverloadWarn = 6;
+        public const byte NetEvtMajorFoul = 7;
+        public const byte NetEvtYellowCard = 8;
+        public const byte NetEvtRedCardDQ = 9;
 
         public enum MatchPhase
         {
@@ -73,6 +102,8 @@ namespace BioBuzzSim.Game
         [SerializeField] private FieldResetController fieldResetController;
         [SerializeField] private VespaDrivetrainController robotDrive;
         [SerializeField] private VespaTurretAndShooter robotShooter;
+        [SerializeField] private VespaDrivetrainController blueRobotDrive;
+        [SerializeField] private VespaTurretAndShooter blueRobotShooter;
         [SerializeField] private HivePivotBalancer redHive;
         [SerializeField] private HivePivotBalancer blueHive;
         [SerializeField] private ArenaCameraRig cameraRig;
@@ -93,23 +124,53 @@ namespace BioBuzzSim.Game
         private float elapsedMatchTime;
         private float remainingMatchTime;
         private int lastKnownRedTipCount;
+        private int lastKnownBlueTipCount;
         private bool endgameAlertFired;
         private float nextScoreEvalTime;
 
-        // Official FTC 2026-2027 BIOBUZZ Rule G407 (No more than 4 Scoring Elements) referee tracker
+        // Official FTC 2026-2027 BIOBUZZ Rule G407 (No more than 4 Scoring Elements) dual-alliance tracker
+        private struct OverloadTrackerState
+        {
+            public float Timer;
+            public bool WarningSent;
+            public bool FoulIssuedThisEpisode;
+            public float NextContinuousFoulAt;
+            public float NextBeepTime;
+            public int MajorFoulCount;
+            public int YellowCardCount;
+            public bool IsOverloaded;
+            public float NextFoulRemaining;
+
+            public void Reset()
+            {
+                Timer = 0f;
+                WarningSent = false;
+                FoulIssuedThisEpisode = false;
+                NextContinuousFoulAt = 0f;
+                NextBeepTime = 0f;
+                MajorFoulCount = 0;
+                YellowCardCount = 0;
+                IsOverloaded = false;
+                NextFoulRemaining = 0f;
+            }
+        }
+
         private const int MajorFoulPointValue = 20;
         private const float OverloadGraceSeconds5 = 1.50f;
         private const float OverloadGraceSeconds6 = 0.80f;
         private const float ContinuousFoulIntervalSeconds = 3.00f;
-        private float overloadTimer;
-        private bool overloadWarningSent;
-        private bool foulIssuedThisEpisode;
-        private float nextContinuousFoulAt;
-        private float nextOverloadBeepTime;
+        private OverloadTrackerState redG407;
+        private OverloadTrackerState blueG407;
         private BioBuzzAudioManager audioManager;
 
         public GameMode CurrentMode { get; private set; } = GameMode.FreePractice;
         public MatchPhase CurrentPhase { get; private set; } = MatchPhase.MainMenu;
+        public LanSessionRole NetworkRole { get; private set; } = LanSessionRole.Solo;
+        public MatchOutcome Outcome { get; private set; } = MatchOutcome.None;
+        public bool IsLanMode => NetworkRole != LanSessionRole.Solo;
+        public bool IsTimedMode => CurrentMode == GameMode.TimedChallenge || CurrentMode == GameMode.LanPkTimed;
+        public bool LocalPlayerIsBlue => NetworkRole == LanSessionRole.ClientBlue;
+        public bool IsLanPauseMenuOpen { get; private set; }
         public ArenaCameraRig.CameraPreset PreferredCameraPreset { get; private set; } = ArenaCameraRig.CameraPreset.RedDriverStation;
         public bool ShowFps { get; private set; } = true;
 
@@ -118,20 +179,36 @@ namespace BioBuzzSim.Game
         public float CountdownRemaining => countdownRemaining;
         public float TeleOpDuration => teleOpDurationSeconds;
 
-        // Live official BIOBUZZ scoring:
-        // During active play, LiveScore reflects instant Hive Tip points (+20 each, starting cleanly at 0).
-        // End-of-match pieces (Cell +2, Garden +1, Park +5) are tracked live as EndOfMatchBonus and
-        // added into TotalScore at 0:00 (matching official FTC BIOBUZZ scoring rules).
+        // Live official BIOBUZZ dual-alliance scoring:
+        // Red Live = Red Hive Tips (+20) + Penalty Points from Blue G407 Fouls (+20)
+        // Blue Live = Blue Hive Tips (+20) + Penalty Points from Red G407 Fouls (+20)
+        // End-of-match pieces (Cell +2, Garden +1, Park +5) are added into TotalScore at 0:00.
         public int HiveTipCount { get; private set; }
         public int HiveTipPoints => HiveTipCount * 20;
+        public int RedPenaltyBonusPoints { get; private set; }
         public int BlueHiveTipCount { get; private set; }
+        public int BlueHiveTipPoints => BlueHiveTipCount * 20;
         public int OpponentPenaltyPoints { get; private set; }
-        public int MajorFoulCount { get; private set; }
-        public int YellowCardCount { get; private set; }
-        public bool HasRedCard => YellowCardCount >= 2;
-        public bool IsOverloaded { get; private set; }
-        public float NextFoulRemainingSeconds { get; private set; }
-        public int BlueLiveScore => BlueHiveTipCount * 20 + OpponentPenaltyPoints;
+
+        public int MajorFoulCount => redG407.MajorFoulCount;
+        public int YellowCardCount => redG407.YellowCardCount;
+        public bool HasRedCard => redG407.YellowCardCount >= 2;
+        public bool IsOverloaded => redG407.IsOverloaded;
+        public float NextFoulRemainingSeconds => redG407.NextFoulRemaining;
+
+        public int BlueMajorFoulCount => blueG407.MajorFoulCount;
+        public int BlueYellowCardCount => blueG407.YellowCardCount;
+        public bool BlueHasRedCard => blueG407.YellowCardCount >= 2;
+        public bool IsBlueOverloaded => blueG407.IsOverloaded;
+        public float BlueNextFoulRemainingSeconds => blueG407.NextFoulRemaining;
+
+        public bool LocalIsOverloaded => LocalPlayerIsBlue ? IsBlueOverloaded : IsOverloaded;
+        public int LocalMajorFoulCount => LocalPlayerIsBlue ? BlueMajorFoulCount : MajorFoulCount;
+        public int LocalYellowCardCount => LocalPlayerIsBlue ? BlueYellowCardCount : YellowCardCount;
+        public bool LocalHasRedCard => LocalPlayerIsBlue ? BlueHasRedCard : HasRedCard;
+        public float LocalNextFoulRemainingSeconds => LocalPlayerIsBlue ? BlueNextFoulRemainingSeconds : NextFoulRemainingSeconds;
+        public int LocalHiveTipCount => LocalPlayerIsBlue ? BlueHiveTipCount : HiveTipCount;
+
         public int RaisedCellBallCount { get; private set; }
         public int RaisedCellPoints => RaisedCellBallCount * 2;
         public int RedGardenBallCount { get; private set; }
@@ -139,9 +216,20 @@ namespace BioBuzzSim.Game
         public bool IsRobotParked { get; private set; }
         public int ParkPoints => IsRobotParked ? 5 : 0;
 
-        public int LiveScore => HiveTipPoints;
+        public int BlueRaisedCellBallCount { get; private set; }
+        public int BlueRaisedCellPoints => BlueRaisedCellBallCount * 2;
+        public int BlueGardenBallCount { get; private set; }
+        public int BlueGardenPoints => BlueGardenBallCount;
+        public bool IsBlueRobotParked { get; private set; }
+        public int BlueParkPoints => IsBlueRobotParked ? 5 : 0;
+
+        public int LiveScore => HiveTipPoints + RedPenaltyBonusPoints;
         public int EndOfMatchBonus => RaisedCellPoints + RedGardenPoints + ParkPoints;
         public int TotalScore => LiveScore + EndOfMatchBonus;
+
+        public int BlueLiveScore => BlueHiveTipPoints + OpponentPenaltyPoints;
+        public int BlueEndOfMatchBonus => BlueRaisedCellPoints + BlueGardenPoints + BlueParkPoints;
+        public int BlueTotalScore => BlueLiveScore + BlueEndOfMatchBonus;
 
         public int BestTimedScore { get; private set; }
         public int BestHiveTips { get; private set; }
@@ -151,8 +239,14 @@ namespace BioBuzzSim.Game
 
         public VespaDrivetrainController RobotDrive => robotDrive;
         public VespaTurretAndShooter RobotShooter => robotShooter;
+        public VespaDrivetrainController BlueRobotDrive => blueRobotDrive;
+        public VespaTurretAndShooter BlueRobotShooter => blueRobotShooter;
+        public VespaDrivetrainController LocalRobotDrive => LocalPlayerIsBlue && blueRobotDrive != null ? blueRobotDrive : robotDrive;
+        public VespaTurretAndShooter LocalRobotShooter => LocalPlayerIsBlue && blueRobotShooter != null ? blueRobotShooter : robotShooter;
         public ArenaCameraRig CameraRig => cameraRig;
         public HivePivotBalancer RedHive => redHive;
+        public HivePivotBalancer BlueHive => blueHive;
+        public FieldResetController FieldReset => fieldResetController;
         public BioBuzzAudioManager AudioManager => audioManager;
         public float MasterVolume => audioManager != null ? audioManager.MasterVolume : 0.80f;
 
@@ -160,7 +254,7 @@ namespace BioBuzzSim.Game
         {
             get
             {
-                if (CurrentMode == GameMode.FreePractice) return TeleOpStage.Practice;
+                if (!IsTimedMode) return TeleOpStage.Practice;
                 if (CurrentPhase == MatchPhase.Finished || remainingMatchTime <= 0.01f) return TeleOpStage.TimeUp;
                 if (remainingMatchTime <= 30f) return TeleOpStage.Endgame;
                 if (remainingMatchTime <= 60f) return TeleOpStage.NectarUnlocked;
@@ -170,7 +264,9 @@ namespace BioBuzzSim.Game
 
         public event Action<MatchPhase> OnPhaseChanged;
         public event Action<int> OnHiveTipScored;
+        public event Action<bool, int> OnAllianceHiveTipScored;
         public event Action<RefereeAlertLevel, string> OnRefereeAlert;
+        public event Action<byte, byte, byte> OnArenaNetworkEvent;
         public event Action OnMatchFinished;
 
         private void Awake()
@@ -189,6 +285,12 @@ namespace BioBuzzSim.Game
 
         private void Update()
         {
+            // LAN Client receives authoritative clock, scoring, and phase from Host snapshots
+            if (NetworkRole == LanSessionRole.ClientBlue)
+            {
+                return;
+            }
+
             if (CurrentPhase == MatchPhase.Countdown)
             {
                 countdownRemaining -= Time.deltaTime;
@@ -197,6 +299,7 @@ namespace BioBuzzSim.Game
                 {
                     lastCountdownWhole = whole;
                     audioManager?.PlayCountdownBeep(countdownBeepSfx);
+                    OnArenaNetworkEvent?.Invoke(NetEvtCountdownBeep, (byte)whole, 0);
                 }
 
                 if (countdownRemaining <= 0f)
@@ -213,7 +316,7 @@ namespace BioBuzzSim.Game
 
             elapsedMatchTime += Time.deltaTime;
 
-            if (CurrentMode == GameMode.TimedChallenge)
+            if (IsTimedMode)
             {
                 remainingMatchTime = Mathf.Max(0f, teleOpDurationSeconds - elapsedMatchTime);
 
@@ -221,6 +324,7 @@ namespace BioBuzzSim.Game
                 {
                     endgameAlertFired = true;
                     audioManager?.PlayEndgameWarning(endgameWarningSfx);
+                    OnArenaNetworkEvent?.Invoke(NetEvtEndgame, 0, 0);
                 }
 
                 if (remainingMatchTime <= 0f)
@@ -230,9 +334,13 @@ namespace BioBuzzSim.Game
                 }
             }
 
-            EvaluateRuleG407Overload(Time.deltaTime);
+            EvaluateRuleG407Overload(Time.deltaTime, isRed: true, robotShooter, ref redG407);
+            if (NetworkRole == LanSessionRole.HostRed && blueRobotShooter != null && blueRobotShooter.gameObject.activeInHierarchy && CurrentPhase == MatchPhase.Playing)
+            {
+                EvaluateRuleG407Overload(Time.deltaTime, isRed: false, blueRobotShooter, ref blueG407);
+            }
 
-            if (Time.time >= nextScoreEvalTime)
+            if (CurrentPhase == MatchPhase.Playing && Time.time >= nextScoreEvalTime)
             {
                 EvaluateLiveScore();
                 nextScoreEvalTime = Time.time + 0.10f;
@@ -244,10 +352,253 @@ namespace BioBuzzSim.Game
             Time.timeScale = 1f;
         }
 
+        public void ConfigureLanSession(LanSessionRole role, bool timedPk)
+        {
+            ResolveSceneReferences();
+            NetworkRole = role;
+            IsLanPauseMenuOpen = false;
+            Outcome = MatchOutcome.None;
+
+            bool enableBlue = role != LanSessionRole.Solo;
+            if (blueRobotDrive != null)
+            {
+                blueRobotDrive.gameObject.SetActive(enableBlue);
+            }
+
+            bool isClient = role == LanSessionRole.ClientBlue;
+            if (redHive != null) redHive.SetNetworkReplicaMode(isClient);
+            if (blueHive != null) blueHive.SetNetworkReplicaMode(isClient);
+            if (fieldResetController != null) fieldResetController.SetClientBallKinematicMode(isClient);
+
+            if (robotDrive != null)
+            {
+                robotDrive.SetNetworkReplicaMode(isClient);
+                robotDrive.ControlSource = isClient ? RobotControlSource.NetworkReplica : RobotControlSource.LocalHardware;
+                robotDrive.IsLocalAudioOwner = !isClient;
+            }
+            if (robotShooter != null)
+            {
+                robotShooter.SetNetworkReplicaMode(isClient);
+                robotShooter.ControlSource = isClient ? RobotControlSource.NetworkReplica : RobotControlSource.LocalHardware;
+                robotShooter.LocalAudioEnabled = !isClient;
+            }
+
+            if (blueRobotDrive != null)
+            {
+                blueRobotDrive.SetNetworkReplicaMode(isClient);
+                blueRobotDrive.ControlSource = role == LanSessionRole.HostRed
+                    ? RobotControlSource.RemoteInjected
+                    : (isClient ? RobotControlSource.NetworkReplica : RobotControlSource.LocalHardware);
+                blueRobotDrive.IsLocalAudioOwner = false;
+                blueRobotDrive.ResetRemoteEdgeState();
+            }
+            if (blueRobotShooter != null)
+            {
+                blueRobotShooter.SetNetworkReplicaMode(isClient);
+                blueRobotShooter.ControlSource = role == LanSessionRole.HostRed
+                    ? RobotControlSource.RemoteInjected
+                    : (isClient ? RobotControlSource.NetworkReplica : RobotControlSource.LocalHardware);
+                blueRobotShooter.LocalAudioEnabled = false;
+                blueRobotShooter.ResetRemoteEdgeState();
+            }
+
+            if (enableBlue)
+            {
+                CurrentMode = timedPk ? GameMode.LanPkTimed : GameMode.LanPkFree;
+            }
+
+            if (cameraRig != null)
+            {
+                Transform follow = isClient && blueRobotDrive != null ? blueRobotDrive.transform : (robotDrive != null ? robotDrive.transform : null);
+                cameraRig.SetFollowTarget(follow, isBlueAlliance: isClient);
+            }
+
+            audioManager?.SetAudioFollowRobot(LocalRobotDrive, LocalRobotShooter);
+        }
+
+        public void StartLanMatchAsHost(bool timedPk)
+        {
+            Time.timeScale = 1f;
+            PlayUiConfirm();
+            ConfigureLanSession(LanSessionRole.HostRed, timedPk);
+            ResetMatchStateAndField(applyDriverCamera: false);
+            if (cameraRig != null)
+            {
+                cameraRig.SetPreset(ArenaCameraRig.CameraPreset.RedDriverStation);
+            }
+
+            if (timedPk)
+            {
+                CurrentPhase = MatchPhase.Countdown;
+                countdownRemaining = countdownSeconds;
+                lastCountdownWhole = Mathf.CeilToInt(countdownSeconds) + 1;
+                SetGameplayInputLocked(true);
+                OnPhaseChanged?.Invoke(CurrentPhase);
+            }
+            else
+            {
+                BeginActivePlay();
+            }
+        }
+
+        public void ApplyClientNetworkMatchState(
+            GameMode mode,
+            MatchPhase phase,
+            float clockSec,
+            float countdownSec,
+            MatchOutcome outcome,
+            int redTips,
+            int redPenaltyBonus,
+            int redRaisedCells,
+            int redGarden,
+            bool redParked,
+            int redFouls,
+            int redCards,
+            bool redOverloaded,
+            float redNextFoulSec,
+            int blueTips,
+            int bluePenaltyFromRed,
+            int blueRaisedCells,
+            int blueGarden,
+            bool blueParked,
+            int blueFouls,
+            int blueCards,
+            bool blueOverloaded,
+            float blueNextFoulSec)
+        {
+            MatchPhase prevPhase = CurrentPhase;
+            CurrentMode = mode;
+            Outcome = outcome;
+
+            if (IsTimedMode)
+            {
+                remainingMatchTime = clockSec;
+                elapsedMatchTime = Mathf.Max(0f, teleOpDurationSeconds - clockSec);
+            }
+            else
+            {
+                elapsedMatchTime = clockSec;
+                remainingMatchTime = teleOpDurationSeconds;
+            }
+            countdownRemaining = countdownSec;
+
+            HiveTipCount = redTips;
+            RedPenaltyBonusPoints = redPenaltyBonus;
+            RaisedCellBallCount = redRaisedCells;
+            RedGardenBallCount = redGarden;
+            IsRobotParked = redParked;
+            redG407.MajorFoulCount = redFouls;
+            redG407.YellowCardCount = redCards;
+            redG407.IsOverloaded = redOverloaded;
+            redG407.NextFoulRemaining = redNextFoulSec;
+
+            BlueHiveTipCount = blueTips;
+            OpponentPenaltyPoints = bluePenaltyFromRed;
+            BlueRaisedCellBallCount = blueRaisedCells;
+            BlueGardenBallCount = blueGarden;
+            IsBlueRobotParked = blueParked;
+            blueG407.MajorFoulCount = blueFouls;
+            blueG407.YellowCardCount = blueCards;
+            blueG407.IsOverloaded = blueOverloaded;
+            blueG407.NextFoulRemaining = blueNextFoulSec;
+
+            if (phase != prevPhase)
+            {
+                CurrentPhase = phase;
+                if (phase == MatchPhase.Countdown || (phase == MatchPhase.Playing && prevPhase == MatchPhase.MainMenu))
+                {
+                    IsLanPauseMenuOpen = false;
+                    if (cameraRig != null)
+                    {
+                        cameraRig.SetPreset(ArenaCameraRig.CameraPreset.BlueDriverStation);
+                    }
+                }
+                else if (phase == MatchPhase.Finished)
+                {
+                    IsLanPauseMenuOpen = false;
+                }
+
+                SetGameplayInputLocked(phase != MatchPhase.Playing || IsLanPauseMenuOpen);
+                OnPhaseChanged?.Invoke(CurrentPhase);
+                if (phase == MatchPhase.Finished)
+                {
+                    OnMatchFinished?.Invoke();
+                }
+            }
+        }
+
+        public void HandleClientArenaEvent(byte evtType, byte arg1, byte arg2)
+        {
+            switch (evtType)
+            {
+                case NetEvtCountdownBeep:
+                    audioManager?.PlayCountdownBeep(countdownBeepSfx);
+                    break;
+                case NetEvtMatchStart:
+                    audioManager?.PlayMatchStart(matchStartSfx);
+                    break;
+                case NetEvtEndgame:
+                    audioManager?.PlayEndgameWarning(endgameWarningSfx);
+                    break;
+                case NetEvtMatchEnd:
+                    audioManager?.PlayMatchEnd(matchEndSfx);
+                    break;
+                case NetEvtHiveTip:
+                    bool tipIsRed = arg1 != 0;
+                    audioManager?.PlayHiveTip(hiveTipSfx);
+                    OnAllianceHiveTipScored?.Invoke(tipIsRed, arg2);
+                    if (!tipIsRed || !LocalPlayerIsBlue) OnHiveTipScored?.Invoke(arg2);
+                    break;
+                case NetEvtOverloadWarn:
+                {
+                    bool isRed = arg1 != 0;
+                    int held = arg2;
+                    if (isRed == !LocalPlayerIsBlue)
+                    {
+                        audioManager?.PlayRefereeAlarm();
+                        OnRefereeAlert?.Invoke(RefereeAlertLevel.Warning, $"[警告] G407 卡球超载 ({held}/4)！松开 L2 退球，或按 L1 / 发射！");
+                    }
+                    break;
+                }
+                case NetEvtMajorFoul:
+                {
+                    bool isRed = arg1 != 0;
+                    string offender = isRed ? "红方" : "蓝方";
+                    string beneficiary = isRed ? "蓝盟" : "红盟";
+                    audioManager?.PlayRefereeWhistle();
+                    OnRefereeAlert?.Invoke(RefereeAlertLevel.MajorFoul, $"[大犯规] {offender} G407 超载 ({arg2}/4) · {beneficiary} +{MajorFoulPointValue} 分！");
+                    break;
+                }
+                case NetEvtYellowCard:
+                {
+                    bool isRed = arg1 != 0;
+                    string offender = isRed ? "红方" : "蓝方";
+                    string beneficiary = isRed ? "蓝盟" : "红盟";
+                    audioManager?.PlayRefereeWhistle();
+                    OnRefereeAlert?.Invoke(RefereeAlertLevel.YellowCard, $"[黄牌] {offender} YELLOW CARD (G407 {arg2}/4) · {beneficiary} +{MajorFoulPointValue}！");
+                    break;
+                }
+                case NetEvtRedCardDQ:
+                {
+                    bool isRed = arg1 != 0;
+                    string offender = isRed ? "红方" : "蓝方";
+                    string winner = isRed ? "蓝方" : "红方";
+                    audioManager?.PlayRefereeWhistle();
+                    OnRefereeAlert?.Invoke(RefereeAlertLevel.RedCard, $"[红牌 DQ] {offender} 两黄变红直接判负！{winner}获胜！");
+                    break;
+                }
+            }
+        }
+
         public void ShowMainMenu(bool snapCamera = false)
         {
             Time.timeScale = 1f;
             if (!snapCamera) PlayUiClick();
+            if (NetworkRole != LanSessionRole.Solo)
+            {
+                ConfigureLanSession(LanSessionRole.Solo, false);
+            }
+            IsLanPauseMenuOpen = false;
             CurrentPhase = MatchPhase.MainMenu;
             SetGameplayInputLocked(true);
 
@@ -303,6 +654,7 @@ namespace BioBuzzSim.Game
         {
             Time.timeScale = 1f;
             PlayUiConfirm();
+            if (NetworkRole != LanSessionRole.Solo) ConfigureLanSession(LanSessionRole.Solo, false);
             CurrentMode = GameMode.FreePractice;
             ResetMatchStateAndField(applyDriverCamera: true);
             BeginActivePlay();
@@ -312,6 +664,7 @@ namespace BioBuzzSim.Game
         {
             Time.timeScale = 1f;
             PlayUiConfirm();
+            if (NetworkRole != LanSessionRole.Solo) ConfigureLanSession(LanSessionRole.Solo, false);
             CurrentMode = GameMode.TimedChallenge;
             ResetMatchStateAndField(applyDriverCamera: true);
 
@@ -329,6 +682,14 @@ namespace BioBuzzSim.Game
                 return;
             }
             PlayUiClick();
+            if (IsLanMode)
+            {
+                // Never freeze Time.timeScale in LAN multiplayer! Open local pause menu & lock only local input.
+                IsLanPauseMenuOpen = true;
+                SetLocalInputLockedOnly(true);
+                OnPhaseChanged?.Invoke(CurrentPhase);
+                return;
+            }
             CurrentPhase = MatchPhase.Paused;
             Time.timeScale = 0f;
             SetGameplayInputLocked(true);
@@ -337,6 +698,15 @@ namespace BioBuzzSim.Game
 
         public void ResumeMatch()
         {
+            if (IsLanMode)
+            {
+                if (!IsLanPauseMenuOpen) return;
+                PlayUiClick();
+                IsLanPauseMenuOpen = false;
+                SetLocalInputLockedOnly(CurrentPhase != MatchPhase.Playing);
+                OnPhaseChanged?.Invoke(CurrentPhase);
+                return;
+            }
             if (CurrentPhase != MatchPhase.Paused)
             {
                 return;
@@ -355,7 +725,11 @@ namespace BioBuzzSim.Game
 
         public void RestartCurrentMode()
         {
-            if (CurrentMode == GameMode.TimedChallenge)
+            if (NetworkRole == LanSessionRole.HostRed)
+            {
+                StartLanMatchAsHost(CurrentMode == GameMode.LanPkTimed);
+            }
+            else if (CurrentMode == GameMode.TimedChallenge)
             {
                 StartTimedChallenge();
             }
@@ -489,48 +863,79 @@ namespace BioBuzzSim.Game
         private void BeginActivePlay()
         {
             CurrentPhase = MatchPhase.Playing;
+            IsLanPauseMenuOpen = false;
             SetGameplayInputLocked(false);
             audioManager?.PlayMatchStart(matchStartSfx);
+            OnArenaNetworkEvent?.Invoke(NetEvtMatchStart, 0, 0);
             EvaluateLiveScore();
             OnPhaseChanged?.Invoke(CurrentPhase);
         }
 
         public void FinishTimedMatch()
         {
+            EvaluateLiveScore();
+            MatchOutcome decided = MatchOutcome.None;
+            if (IsLanMode)
+            {
+                if (HasRedCard && !BlueHasRedCard) decided = MatchOutcome.BlueWinByRedDQ;
+                else if (BlueHasRedCard && !HasRedCard) decided = MatchOutcome.RedWinByBlueDQ;
+                else if (TotalScore > BlueTotalScore) decided = MatchOutcome.RedWinByScore;
+                else if (BlueTotalScore > TotalScore) decided = MatchOutcome.BlueWinByScore;
+                else decided = MatchOutcome.Draw;
+            }
+            FinishMatchWithOutcome(decided);
+        }
+
+        public void FinishMatchWithOutcome(MatchOutcome outcome)
+        {
             Time.timeScale = 1f;
             EvaluateLiveScore();
+            Outcome = outcome;
             CurrentPhase = MatchPhase.Finished;
-            remainingMatchTime = 0f;
+            IsLanPauseMenuOpen = false;
+            if (outcome == MatchOutcome.None || outcome == MatchOutcome.RedWinByScore || outcome == MatchOutcome.BlueWinByScore || outcome == MatchOutcome.Draw)
+            {
+                remainingMatchTime = 0f;
+            }
             SetGameplayInputLocked(true);
 
-            int finalScore = TotalScore;
-            IsNewBestScore = !HasRedCard && finalScore > BestTimedScore;
-            if (IsNewBestScore)
+            // Solo 2:00 TeleOp records to local personal leaderboard; LAN PK shows head-to-head result
+            if (!IsLanMode)
             {
-                BestTimedScore = finalScore;
-                PlayerPrefs.SetInt(BestScorePrefsKey, BestTimedScore);
+                int finalScore = TotalScore;
+                IsNewBestScore = !HasRedCard && finalScore > BestTimedScore;
+                if (IsNewBestScore)
+                {
+                    BestTimedScore = finalScore;
+                    PlayerPrefs.SetInt(BestScorePrefsKey, BestTimedScore);
+                }
+
+                if (!HasRedCard && HiveTipCount > BestHiveTips)
+                {
+                    BestHiveTips = HiveTipCount;
+                    PlayerPrefs.SetInt(BestTipsPrefsKey, BestHiveTips);
+                }
+
+                MatchesCompleted++;
+                PlayerPrefs.SetInt(MatchesCountPrefsKey, MatchesCompleted);
+
+                RecordScoreEntry(new ScoreRecord
+                {
+                    FinalScore = finalScore,
+                    HiveTips = HiveTipCount,
+                    EndOfMatchBonus = EndOfMatchBonus,
+                    Timestamp = DateTime.Now.ToString("MM-dd HH:mm")
+                });
+
+                PlayerPrefs.Save();
             }
-
-            if (!HasRedCard && HiveTipCount > BestHiveTips)
+            else
             {
-                BestHiveTips = HiveTipCount;
-                PlayerPrefs.SetInt(BestTipsPrefsKey, BestHiveTips);
+                IsNewBestScore = false;
             }
-
-            MatchesCompleted++;
-            PlayerPrefs.SetInt(MatchesCountPrefsKey, MatchesCompleted);
-
-            RecordScoreEntry(new ScoreRecord
-            {
-                FinalScore = finalScore,
-                HiveTips = HiveTipCount,
-                EndOfMatchBonus = EndOfMatchBonus,
-                Timestamp = DateTime.Now.ToString("MM-dd HH:mm")
-            });
-
-            PlayerPrefs.Save();
 
             audioManager?.PlayMatchEnd(matchEndSfx);
+            OnArenaNetworkEvent?.Invoke(NetEvtMatchEnd, (byte)outcome, 0);
             OnPhaseChanged?.Invoke(CurrentPhase);
             OnMatchFinished?.Invoke();
         }
@@ -539,22 +944,22 @@ namespace BioBuzzSim.Game
         {
             elapsedMatchTime = 0f;
             remainingMatchTime = teleOpDurationSeconds;
+            Outcome = MatchOutcome.None;
+            IsLanPauseMenuOpen = false;
             HiveTipCount = 0;
+            RedPenaltyBonusPoints = 0;
             BlueHiveTipCount = 0;
             OpponentPenaltyPoints = 0;
-            MajorFoulCount = 0;
-            YellowCardCount = 0;
-            IsOverloaded = false;
-            overloadTimer = 0f;
-            overloadWarningSent = false;
-            foulIssuedThisEpisode = false;
-            nextContinuousFoulAt = 0f;
-            nextOverloadBeepTime = 0f;
-            NextFoulRemainingSeconds = 0f;
+            redG407.Reset();
+            blueG407.Reset();
             lastKnownRedTipCount = 0;
+            lastKnownBlueTipCount = 0;
             RaisedCellBallCount = 0;
             RedGardenBallCount = 0;
             IsRobotParked = false;
+            BlueRaisedCellBallCount = 0;
+            BlueGardenBallCount = 0;
+            IsBlueRobotParked = false;
             IsNewBestScore = false;
             endgameAlertFired = false;
 
@@ -572,7 +977,7 @@ namespace BioBuzzSim.Game
 
         private void EvaluateLiveScore()
         {
-            // 1. Red Hive Tips (+20 pts each) + Raised Cell balls (+2 pts each end-of-match)
+            // 1. Red & Blue Hive Tips (+20 pts each) + Raised Cell balls (+2 pts each end-of-match)
             if (redHive != null)
             {
                 if (redHive.TipCount > lastKnownRedTipCount)
@@ -580,6 +985,8 @@ namespace BioBuzzSim.Game
                     lastKnownRedTipCount = redHive.TipCount;
                     HiveTipCount = redHive.TipCount;
                     audioManager?.PlayHiveTip(hiveTipSfx);
+                    OnArenaNetworkEvent?.Invoke(NetEvtHiveTip, 1, (byte)HiveTipCount);
+                    OnAllianceHiveTipScored?.Invoke(true, HiveTipCount);
                     OnHiveTipScored?.Invoke(HiveTipCount);
                 }
                 else
@@ -592,40 +999,81 @@ namespace BioBuzzSim.Game
 
             if (blueHive != null)
             {
-                BlueHiveTipCount = blueHive.TipCount;
+                if (blueHive.TipCount > lastKnownBlueTipCount)
+                {
+                    lastKnownBlueTipCount = blueHive.TipCount;
+                    BlueHiveTipCount = blueHive.TipCount;
+                    audioManager?.PlayHiveTip(hiveTipSfx);
+                    OnArenaNetworkEvent?.Invoke(NetEvtHiveTip, 0, (byte)BlueHiveTipCount);
+                    OnAllianceHiveTipScored?.Invoke(false, BlueHiveTipCount);
+                }
+                else
+                {
+                    BlueHiveTipCount = Mathf.Max(BlueHiveTipCount, blueHive.TipCount);
+                }
+
+                BlueRaisedCellBallCount = blueHive.RaisedBallCount;
             }
 
-            // 2. Red Garden (Tile A1: x in [-1.8288, -1.2192], z in [-1.8288, -1.2192]) = +1 pt/ball end-of-match
-            float gardenMinX = -HalfField;
-            float gardenMaxX = -HalfField + TileSize;
-            float gardenMinZ = -HalfField;
-            float gardenMaxZ = -HalfField + TileSize;
+            // 2. Red Garden (Tile A1: x in [-1.8288, -1.2192], z in [-1.8288, -1.2192])
+            //    Blue Garden (Tile F6: x in [+1.2192, +1.8288], z in [+1.2192, +1.8288])
+            float redGardenMinX = -HalfField;
+            float redGardenMaxX = -HalfField + TileSize;
+            float redGardenMinZ = -HalfField;
+            float redGardenMaxZ = -HalfField + TileSize;
 
-            int gardenCount = 0;
+            float blueGardenMinX = HalfField - TileSize;
+            float blueGardenMaxX = HalfField;
+            float blueGardenMinZ = HalfField - TileSize;
+            float blueGardenMaxZ = HalfField;
+
+            int redGardenCount = 0;
+            int blueGardenCount = 0;
             for (int i = 0; i < scoringBalls.Count; i++)
             {
                 Rigidbody rb = scoringBalls[i];
                 if (rb == null || rb.isKinematic) continue;
                 Vector3 p = rb.position;
-                if (p.y <= 0.22f &&
-                    p.x >= gardenMinX && p.x <= gardenMaxX &&
-                    p.z >= gardenMinZ && p.z <= gardenMaxZ)
+                if (p.y > 0.22f) continue;
+
+                if (p.x >= redGardenMinX && p.x <= redGardenMaxX &&
+                    p.z >= redGardenMinZ && p.z <= redGardenMaxZ)
                 {
-                    gardenCount++;
+                    redGardenCount++;
+                }
+                else if (p.x >= blueGardenMinX && p.x <= blueGardenMaxX &&
+                         p.z >= blueGardenMinZ && p.z <= blueGardenMaxZ)
+                {
+                    blueGardenCount++;
                 }
             }
-            RedGardenBallCount = gardenCount;
+            RedGardenBallCount = redGardenCount;
+            BlueGardenBallCount = blueGardenCount;
 
-            // 3. Red Loading Zone Park (Tile A5: x in [-1.8288, -1.2192], z in [+0.6096, +1.2192]) = +5 pts end-of-match
+            // 3. Red Loading Zone Park (Tile A5) & Blue Loading Zone Park (Tile F2) = +5 pts end-of-match
+            float pad = 0.18f;
             if (robotDrive != null)
             {
                 Vector3 rp = robotDrive.transform.position;
-                float pad = 0.18f;
                 float loadMinX = -HalfField - pad;
                 float loadMaxX = -HalfField + TileSize + pad;
                 float loadMinZ = -HalfField + TileSize * 4f - pad;
                 float loadMaxZ = -HalfField + TileSize * 5f + pad;
                 IsRobotParked = rp.x >= loadMinX && rp.x <= loadMaxX && rp.z >= loadMinZ && rp.z <= loadMaxZ;
+            }
+
+            if (blueRobotDrive != null && blueRobotDrive.gameObject.activeInHierarchy)
+            {
+                Vector3 bp = blueRobotDrive.transform.position;
+                float loadMinX = HalfField - TileSize - pad;
+                float loadMaxX = HalfField + pad;
+                float loadMinZ = -HalfField + TileSize - pad;
+                float loadMaxZ = -HalfField + TileSize * 2f + pad;
+                IsBlueRobotParked = bp.x >= loadMinX && bp.x <= loadMaxX && bp.z >= loadMinZ && bp.z <= loadMaxZ;
+            }
+            else
+            {
+                IsBlueRobotParked = false;
             }
         }
 
@@ -633,15 +1081,47 @@ namespace BioBuzzSim.Game
         {
             if (robotDrive != null) robotDrive.InputLocked = locked;
             if (robotShooter != null) robotShooter.InputLocked = locked;
+            if (blueRobotDrive != null) blueRobotDrive.InputLocked = locked;
+            if (blueRobotShooter != null) blueRobotShooter.InputLocked = locked;
             if (cameraRig != null) cameraRig.InputLocked = locked;
+        }
+
+        private void SetLocalInputLockedOnly(bool locked)
+        {
+            if (LocalPlayerIsBlue)
+            {
+                if (cameraRig != null) cameraRig.InputLocked = locked;
+            }
+            else
+            {
+                if (robotDrive != null) robotDrive.InputLocked = locked;
+                if (robotShooter != null) robotShooter.InputLocked = locked;
+                if (cameraRig != null) cameraRig.InputLocked = locked;
+            }
         }
 
         private void ResolveSceneReferences()
         {
             if (!fieldResetController) fieldResetController = FindAnyObjectByType<FieldResetController>();
+            if (!cameraRig) cameraRig = FindAnyObjectByType<ArenaCameraRig>();
+
+            VespaTurretAndShooter[] shooters = FindObjectsByType<VespaTurretAndShooter>(FindObjectsInactive.Include);
+            for (int i = 0; i < shooters.Length; i++)
+            {
+                if (shooters[i].IsRedAlliance)
+                {
+                    if (!robotShooter) robotShooter = shooters[i];
+                    if (!robotDrive) robotDrive = shooters[i].GetComponent<VespaDrivetrainController>();
+                }
+                else
+                {
+                    if (!blueRobotShooter) blueRobotShooter = shooters[i];
+                    if (!blueRobotDrive) blueRobotDrive = shooters[i].GetComponent<VespaDrivetrainController>();
+                }
+            }
+
             if (!robotDrive) robotDrive = FindAnyObjectByType<VespaDrivetrainController>();
             if (!robotShooter) robotShooter = FindAnyObjectByType<VespaTurretAndShooter>();
-            if (!cameraRig) cameraRig = FindAnyObjectByType<ArenaCameraRig>();
 
             HivePivotBalancer[] hives = FindObjectsByType<HivePivotBalancer>();
             for (int i = 0; i < hives.Length; i++)
@@ -730,99 +1210,125 @@ namespace BioBuzzSim.Game
             PlayerPrefs.SetString(HistoryPrefsKey, string.Join(";", serialized));
         }
 
-        private void EvaluateRuleG407Overload(float dt)
+        private void EvaluateRuleG407Overload(float dt, bool isRed, VespaTurretAndShooter shooter, ref OverloadTrackerState state)
         {
-            if (robotShooter == null)
+            if (shooter == null)
             {
-                IsOverloaded = false;
-                NextFoulRemainingSeconds = 0f;
+                state.IsOverloaded = false;
+                state.NextFoulRemaining = 0f;
                 return;
             }
 
-            int held = robotShooter.HeldPollenCount;
-            int limit = robotShooter.LegalPollenLimit;
+            int held = shooter.HeldPollenCount;
+            int limit = shooter.LegalPollenLimit;
 
             if (held <= limit)
             {
-                IsOverloaded = false;
-                overloadTimer = 0f;
-                overloadWarningSent = false;
-                foulIssuedThisEpisode = false;
-                nextContinuousFoulAt = 0f;
-                nextOverloadBeepTime = 0f;
-                NextFoulRemainingSeconds = 0f;
+                state.IsOverloaded = false;
+                state.Timer = 0f;
+                state.WarningSent = false;
+                state.FoulIssuedThisEpisode = false;
+                state.NextContinuousFoulAt = 0f;
+                state.NextBeepTime = 0f;
+                state.NextFoulRemaining = 0f;
                 return;
             }
 
-            IsOverloaded = true;
-            overloadTimer += dt;
+            state.IsOverloaded = true;
+            state.Timer += dt;
             bool isBlatantHoarding = held >= limit + 2; // 6/4 physical max stuffed into throat
             float grace = isBlatantHoarding ? OverloadGraceSeconds6 : OverloadGraceSeconds5;
 
-            if (!overloadWarningSent)
+            if (!state.WarningSent)
             {
-                overloadWarningSent = true;
-                audioManager?.PlayRefereeAlarm();
-                nextOverloadBeepTime = Time.time + 0.70f;
-                OnRefereeAlert?.Invoke(
-                    RefereeAlertLevel.Warning,
-                    $"[警告] G407 卡球超载 ({held}/{limit})！松开 L2 自动反转吐出，或按 L1 / 发射！");
+                state.WarningSent = true;
+                state.NextBeepTime = Time.time + 0.70f;
+                if (isRed)
+                {
+                    audioManager?.PlayRefereeAlarm();
+                    OnRefereeAlert?.Invoke(
+                        RefereeAlertLevel.Warning,
+                        $"[警告] G407 卡球超载 ({held}/{limit})！松开 L2 自动反转吐出，或按 L1 / 发射！");
+                }
+                else
+                {
+                    OnArenaNetworkEvent?.Invoke(NetEvtOverloadWarn, 0, (byte)held);
+                }
             }
-            else if (!foulIssuedThisEpisode && Time.time >= nextOverloadBeepTime)
+            else if (!state.FoulIssuedThisEpisode && Time.time >= state.NextBeepTime)
             {
-                audioManager?.PlayRefereeAlarm();
-                nextOverloadBeepTime = Time.time + 0.70f;
+                if (isRed) audioManager?.PlayRefereeAlarm();
+                else OnArenaNetworkEvent?.Invoke(NetEvtOverloadWarn, 0, (byte)held);
+                state.NextBeepTime = Time.time + 0.70f;
             }
 
-            if (!foulIssuedThisEpisode)
+            if (!state.FoulIssuedThisEpisode)
             {
-                NextFoulRemainingSeconds = Mathf.Max(0f, grace - overloadTimer);
-                if (overloadTimer >= grace)
+                state.NextFoulRemaining = Mathf.Max(0f, grace - state.Timer);
+                if (state.Timer >= grace)
                 {
-                    foulIssuedThisEpisode = true;
-                    nextContinuousFoulAt = overloadTimer + ContinuousFoulIntervalSeconds;
-                    AssessG407MajorFoul(held, limit, isStrategic: isBlatantHoarding);
+                    state.FoulIssuedThisEpisode = true;
+                    state.NextContinuousFoulAt = state.Timer + ContinuousFoulIntervalSeconds;
+                    AssessG407MajorFoul(isRed, ref state, held, limit, isStrategic: isBlatantHoarding);
                 }
             }
             else
             {
-                NextFoulRemainingSeconds = Mathf.Max(0f, nextContinuousFoulAt - overloadTimer);
-                if (overloadTimer >= nextContinuousFoulAt)
+                state.NextFoulRemaining = Mathf.Max(0f, state.NextContinuousFoulAt - state.Timer);
+                if (state.Timer >= state.NextContinuousFoulAt)
                 {
-                    nextContinuousFoulAt += ContinuousFoulIntervalSeconds;
-                    AssessG407MajorFoul(held, limit, isStrategic: isBlatantHoarding);
+                    state.NextContinuousFoulAt += ContinuousFoulIntervalSeconds;
+                    AssessG407MajorFoul(isRed, ref state, held, limit, isStrategic: isBlatantHoarding);
                 }
             }
         }
 
-        private void AssessG407MajorFoul(int held, int limit, bool isStrategic)
+        private void AssessG407MajorFoul(bool offenderIsRed, ref OverloadTrackerState state, int held, int limit, bool isStrategic)
         {
-            MajorFoulCount++;
-            OpponentPenaltyPoints += MajorFoulPointValue;
+            state.MajorFoulCount++;
+            if (offenderIsRed) OpponentPenaltyPoints += MajorFoulPointValue;
+            else RedPenaltyBonusPoints += MajorFoulPointValue;
+
             audioManager?.PlayRefereeWhistle();
 
-            bool shouldEscalateCard = (isStrategic || MajorFoulCount == 2) && YellowCardCount == 0;
-            bool shouldEscalateRed = ((isStrategic && YellowCardCount == 1) || MajorFoulCount >= 4) && YellowCardCount == 1;
+            string offender = offenderIsRed ? "红方" : "蓝方";
+            string beneficiary = offenderIsRed ? "蓝盟" : "红盟";
+            byte redFlag = (byte)(offenderIsRed ? 1 : 0);
+
+            bool shouldEscalateCard = (isStrategic || state.MajorFoulCount == 2) && state.YellowCardCount == 0;
+            bool shouldEscalateRed = ((isStrategic && state.YellowCardCount == 1) || state.MajorFoulCount >= 4) && state.YellowCardCount == 1;
 
             if (shouldEscalateRed)
             {
-                YellowCardCount = 2;
+                state.YellowCardCount = 2;
+                string winner = offenderIsRed ? "蓝方" : "红方";
+                OnArenaNetworkEvent?.Invoke(NetEvtRedCardDQ, redFlag, (byte)held);
                 OnRefereeAlert?.Invoke(
                     RefereeAlertLevel.RedCard,
-                    $"[红牌 DQ] RED CARD · 累计两张黄牌 (G407 {held}/{limit})！蓝盟 +{MajorFoulPointValue}");
+                    IsLanMode
+                        ? $"[红牌 DQ] {offender} 两黄变红直接判负！{winner}获胜！"
+                        : $"[红牌 DQ] RED CARD · 累计两张黄牌 (G407 {held}/{limit})！{beneficiary} +{MajorFoulPointValue}");
+
+                // In LAN 2:00 PK mode, a Red Card immediately disqualifies the offending alliance and ends the match!
+                if (CurrentMode == GameMode.LanPkTimed && CurrentPhase == MatchPhase.Playing)
+                {
+                    FinishMatchWithOutcome(offenderIsRed ? MatchOutcome.BlueWinByRedDQ : MatchOutcome.RedWinByBlueDQ);
+                }
             }
             else if (shouldEscalateCard)
             {
-                YellowCardCount = 1;
+                state.YellowCardCount = 1;
+                OnArenaNetworkEvent?.Invoke(NetEvtYellowCard, redFlag, (byte)held);
                 OnRefereeAlert?.Invoke(
                     RefereeAlertLevel.YellowCard,
-                    $"[黄牌] YELLOW CARD · 策略性超持 (G407 {held}/{limit})！蓝盟 +{MajorFoulPointValue}");
+                    $"[黄牌] {offender} YELLOW CARD · 策略性超持 (G407 {held}/{limit})！{beneficiary} +{MajorFoulPointValue}");
             }
             else
             {
+                OnArenaNetworkEvent?.Invoke(NetEvtMajorFoul, redFlag, (byte)held);
                 OnRefereeAlert?.Invoke(
                     RefereeAlertLevel.MajorFoul,
-                    $"[大犯规] MAJOR FOUL (G407) · 超载判罚 ({held}/{limit}) 蓝盟 +{MajorFoulPointValue} 分！");
+                    $"[大犯规] {offender} MAJOR FOUL (G407 {held}/{limit}) · {beneficiary} +{MajorFoulPointValue} 分！");
             }
         }
 

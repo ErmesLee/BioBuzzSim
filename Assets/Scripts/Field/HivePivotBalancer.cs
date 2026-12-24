@@ -58,6 +58,44 @@ namespace BioBuzzSim.Field
         private float lastRaisedCellMassKg;
         private float lastRaisedLeverTorqueNm;
         private int lastRaisedBallCount;
+        private bool networkReplicaMode;
+
+        public void SetNetworkReplicaMode(bool isReplica)
+        {
+            networkReplicaMode = isReplica;
+            if (rb != null)
+            {
+                if (isReplica)
+                {
+                    if (!rb.isKinematic)
+                    {
+                        rb.linearVelocity = Vector3.zero;
+                        rb.angularVelocity = Vector3.zero;
+                    }
+                    rb.isKinematic = true;
+                }
+                else
+                {
+                    rb.isKinematic = false;
+                }
+            }
+        }
+
+        public void ApplyNetworkState(float tiltDeg, int tipCount, int raisedBallCount, bool snap = false)
+        {
+            Quaternion targetRot = Quaternion.Euler(tiltDeg, 0f, 0f);
+            if (snap)
+            {
+                transform.localRotation = targetRot;
+            }
+            else
+            {
+                float t = 1f - Mathf.Exp(-24f * Time.deltaTime);
+                transform.localRotation = Quaternion.Slerp(transform.localRotation, targetRot, t);
+            }
+            TipCount = tipCount;
+            lastRaisedBallCount = raisedBallCount;
+        }
 
         public bool IsRedAlliance => isRedAlliance;
         public float RaisedCellMassKg => lastRaisedCellMassKg;
@@ -133,7 +171,7 @@ namespace BioBuzzSim.Field
 
         private void FixedUpdate()
         {
-            if (rb == null || hinge == null)
+            if (networkReplicaMode || rb == null || hinge == null)
             {
                 return;
             }

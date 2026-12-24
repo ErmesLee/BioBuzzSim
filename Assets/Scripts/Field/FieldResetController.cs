@@ -54,6 +54,35 @@ namespace BioBuzzSim.Field
             RegisterHierarchy(hivesRoot);
         }
 
+        public void SetClientBallKinematicMode(bool isClientReplica)
+        {
+            for (int i = 0; i < savedBodies.Count; i++)
+            {
+                Rigidbody body = savedBodies[i].Body;
+                if (body == null) continue;
+                string n = body.gameObject.name;
+                if (!n.StartsWith("Pollen_") && !n.StartsWith("Nectar_")) continue;
+
+                if (isClientReplica)
+                {
+                    if (!body.isKinematic)
+                    {
+                        body.linearVelocity = Vector3.zero;
+                        body.angularVelocity = Vector3.zero;
+                    }
+                    body.isKinematic = true;
+                    Collider col = body.GetComponent<Collider>();
+                    if (col != null) col.enabled = false;
+                }
+                else
+                {
+                    body.isKinematic = false;
+                    Collider col = body.GetComponent<Collider>();
+                    if (col != null) col.enabled = true;
+                }
+            }
+        }
+
         public void ResetField()
         {
             VespaTurretAndShooter[] shooters = FindObjectsByType<VespaTurretAndShooter>();

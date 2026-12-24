@@ -41,17 +41,18 @@
                     <ui:Button name="BtnMainQuit" text="退出模拟  Quit" class="mosim-menu-item" />
                 </ui:VisualElement>
 
-                <!-- Play Sub-Menu Stack (Free Practice / 2:00 TeleOp Timed Challenge / Back) -->
+                <!-- Play Sub-Menu Stack (Free Practice / 2:00 TeleOp Timed Challenge / LAN 1v1 PK / Back) -->
                 <ui:VisualElement name="MainPlaySubmenu" class="mosim-menu-stack hidden">
                     <ui:Label text="开始游戏  Play" class="mosim-submenu-header" />
                     <ui:Button name="BtnSubFreePractice" text="自由练习  Free Practice" class="mosim-menu-item mosim-menu-item--selected" />
                     <ui:Button name="BtnSubTimedChallenge" text="计时挑战  2:00 TeleOp" class="mosim-menu-item" />
+                    <ui:Button name="BtnSubLanPk" text="局域网联机  LAN 1v1 PK" class="mosim-menu-item" />
                     <ui:Button name="BtnSubBack" text="返回  Back" class="mosim-menu-item" />
                 </ui:VisualElement>
 
                 <ui:VisualElement class="main-bottom-right" picking-mode="Ignore">
                     <ui:Label text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回" class="gp-nav-hint gp-nav-hint--menu" picking-mode="Ignore" />
-                    <ui:Label text="by LGXXXXXX  ·  v0.2.2 Beta" class="version-stamp" picking-mode="Ignore" />
+                    <ui:Label text="by LGXXXXXX  ·  v0.3 Beta" class="version-stamp" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -219,15 +220,15 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
 
-                <!-- DOCKED POST-MATCH SUMMARY (2:00 Timed Challenge End) -->
+                <!-- DOCKED POST-MATCH SUMMARY (2:00 Timed Challenge / LAN 1v1 PK End) -->
                 <ui:VisualElement name="SummaryPanel" class="docked-panel hidden">
-                    <ui:Label text="Match Complete  ·  2:00 手动计时挑战结束" class="docked-panel-title" />
+                    <ui:Label name="SummaryTitle" text="Match Complete  ·  2:00 手动计时挑战结束" class="docked-panel-title" />
                     <ui:VisualElement class="mosim-header-divider" />
 
                     <ui:VisualElement class="summary-body">
                         <ui:VisualElement class="summary-hero-bar">
                             <ui:VisualElement>
-                                <ui:Label text="官方最终得分  FINAL SCORE" class="summary-caption" />
+                                <ui:Label name="SummaryCaption" text="官方最终得分  FINAL SCORE" class="summary-caption" />
                                 <ui:Label name="SummaryNewBest" text="NEW BEST RECORD!" class="new-best-pill hidden" />
                             </ui:VisualElement>
                             <ui:VisualElement class="summary-score-right">
@@ -246,7 +247,7 @@
                                 <ui:Label name="SummaryCellRow" text="0 颗 · +0" class="summary-row-val" />
                             </ui:VisualElement>
                             <ui:VisualElement class="summary-row">
-                                <ui:Label text="红方 Garden 存球（+1 分/颗）" class="summary-row-label" />
+                                <ui:Label text="Garden 存球（+1 分/颗）" class="summary-row-label" />
                                 <ui:Label name="SummaryGardenRow" text="0 颗 · +0" class="summary-row-val" />
                             </ui:VisualElement>
                             <ui:VisualElement class="summary-row">
@@ -275,9 +276,10 @@
                             <ui:Label text="19705" class="sb-brand-red" />
                             <ui:Label text="VESPA" class="sb-brand-blue" />
                             <ui:Label name="RefereeCardBadge" text="黄牌" class="sb-card-badge hidden" />
+                            <ui:Label name="BlueRefereeCardBadge" text="蓝黄牌" class="sb-card-badge hidden" />
                         </ui:VisualElement>
                         <ui:Label name="ScoreboardTitle" text="BioBuzz Simulator · 自由练习" class="sb-center-title" />
-                        <ui:Label text="v0.2.2 · LGXXXXXX" class="sb-version-right" />
+                        <ui:Label name="ScoreboardVersionRight" text="v0.3 · LGXXXXXX" class="sb-version-right" />
                     </ui:VisualElement>
 
                     <!-- Main Blue / White Clock / Red Bar -->
@@ -572,14 +574,26 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- Tab 4: Version Changelog (v0.2.2 Beta / v0.2.1 Beta / v0.2 Beta / v0.1 Beta) -->
+                    <!-- Tab 4: Version Changelog (v0.3 Beta / v0.2.2 Beta / v0.2.1 Beta / v0.2 Beta / v0.1 Beta) -->
                     <ui:VisualElement name="PaneChangelog" class="tab-pane hidden">
                         <ui:Label text="版本更新日志  Release Changelog" class="pane-section-title" />
                         <ui:ScrollView name="ChangelogScroll" class="changelog-scroll">
                             <ui:VisualElement class="changelog-card changelog-card--latest">
                                 <ui:VisualElement class="changelog-card-head">
-                                    <ui:Label text="v0.2.2 Beta" class="changelog-ver" />
+                                    <ui:Label text="v0.3 Beta" class="changelog-ver" />
                                     <ui:Label text="当前版本 LATEST" class="changelog-badge changelog-badge--gold" />
+                                    <ui:Label text="2026-12-24 · 作者 LGXXXXXX" class="changelog-date" />
+                                </ui:VisualElement>
+                                <ui:Label text="• 局域网 1v1 红蓝对抗 PK（免服务器）：全新 60 Hz 主从权威 UDP 联机引擎（单包仅 632 字节同步双车、四连杆花铲、双 Hive 倾角与全部 56 颗球），支持同 Wi-Fi / 热点自动发现房间（47778 端口）与手动输入 IP / 127.0.0.1 双开直连。" class="changelog-line" />
+                                <ui:Label text="• 蓝方 VESPA 实车与对称视角：新增联盟蓝涂装 VESPA_19705_Blue 对称停放蓝区，自动瞄准 BlueHive、自动预装蓝方 4 球；蓝方客机自动切换蓝方驾驶台视角与专属蓝车跟车视角，底栏实时显示自身弹仓与 RTT 延迟。" class="changelog-line" />
+                                <ui:Label text="• 红蓝双向 G407 判罚与红牌直接判负：双方均独立执行 G407 超载裁判——犯规直接给对方加 +20 分并亮出红/蓝黄牌徽章；在 2:00 红蓝 PK 模式中，任意一方两黄变红触发 Red Card 将立即 DQ 判负，对方直接获胜并弹出胜负结算。" class="changelog-line" />
+                                <ui:Label text="• 关于作者 Credits 致谢更新：新增作者 Team 19705 WXYZ 队员标识与 AI 协作开发 Gemini 4 Neon 致谢行。" class="changelog-line" />
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="changelog-card">
+                                <ui:VisualElement class="changelog-card-head">
+                                    <ui:Label text="v0.2.2 Beta" class="changelog-ver" />
+                                    <ui:Label text="历史版本" class="changelog-badge" />
                                     <ui:Label text="2026-12-24 · 作者 LGXXXXXX" class="changelog-date" />
                                 </ui:VisualElement>
                                 <ui:Label text="• 中央 A-Frame 与红蓝 Hive 1:1 官方尺寸重构：按 FTC 2026-2027 BIOBUZZ 竞赛手册 9.6 节与组装图重建 49.46×38.95 in 四脚外扩梯形架（转轴高 43.95 in）与 20.0×14.0×11.625 in 宽五边形 Hive Cell（双仓背对背 18.8 in），底排真实平铺 7 颗 Pollen。" class="changelog-line" />
@@ -699,14 +713,18 @@
                 <ui:VisualElement class="tabbed-body">
                     <ui:VisualElement class="tab-pane">
                         <ui:VisualElement class="credits-hero-card">
-                            <ui:Label text="AUTHOR  ·  作者" class="score-kpi-label" />
+                            <ui:Label text="AUTHOR  ·  作者  ·  FTC TEAM 19705 WXYZ 队员" class="score-kpi-label" />
                             <ui:Label text="LGXXXXXX" class="credits-author-name" />
-                            <ui:Label text="FTC BIOBUZZ 2026-2027 赛场驾驶模拟器  ·  BioBuzzSim v0.2.2 Beta" class="credits-subtitle" />
+                            <ui:Label text="FTC BIOBUZZ 2026-2027 赛场驾驶模拟器  ·  Team 19705 WXYZ" class="credits-subtitle" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="mosim-setting-row">
                             <ui:Label text="当前版本  Version" class="mosim-row-label" />
-                            <ui:Label text="v0.2.2 Beta (Windows 64-bit 测试版)" class="keybind-pill" />
+                            <ui:Label name="CreditsVersionPill" text="v0.3 Beta (Windows 64-bit · 局域网 1v1 PK)" class="keybind-pill" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="mosim-setting-row">
+                            <ui:Label text="AI 协作开发  AI Co-Dev" class="mosim-row-label" />
+                            <ui:Label text="Gemini 4 Neon (Google DeepMind / Antigravity)" class="mosim-dark-pill" />
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-setting-row">
                             <ui:Label text="参赛机型模型  Robot CAD" class="mosim-row-label" />
@@ -725,6 +743,79 @@
                     <ui:VisualElement class="tabbed-footer">
                         <ui:Label text="× 确认  ·  ○ 返回主菜单" class="gp-nav-hint" picking-mode="Ignore" />
                         <ui:Button name="BtnCreditsClose" text="返回主菜单  Close" class="mosim-blue-btn" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- ====================================================================== -->
+        <!-- OVERLAY 7: LAN 1v1 RED vs BLUE PK LOBBY                                -->
+        <!-- ====================================================================== -->
+        <ui:VisualElement name="LanLobbyOverlay" class="full-layer overlay-center hidden">
+            <ui:VisualElement class="tabbed-window lan-window">
+                <ui:VisualElement class="tab-bar-row">
+                    <ui:Button name="BtnLanBack" class="mosim-blue-btn tab-back-btn">
+                        <ui:VisualElement class="svg-icon icon-arrow-left" />
+                        <ui:Label text="返回  Back" class="mosim-blue-btn-label" />
+                    </ui:Button>
+                    <ui:VisualElement class="mosim-tab-btn mosim-tab-btn--active mosim-tab-btn--single">
+                        <ui:Label text="局域网红蓝对抗  LAN 1v1 PK Lobby" class="scores-tab-title" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="tabbed-body">
+                    <ui:VisualElement name="LanStatusBanner" class="lan-status-banner">
+                        <ui:Label name="LanStatusText" text="未连接 · 请选择创建红方房间或加入蓝方" class="lan-status-text" />
+                        <ui:Label name="LanPingBadge" text="PORT 47777" class="lan-ping-badge" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="lan-columns-row">
+                        <!-- Left Column: Host (Red Alliance) -->
+                        <ui:VisualElement class="lan-col-card lan-col-card--red">
+                            <ui:Label text="红方房主  HOST (RED ALLIANCE)" class="lan-col-title lan-col-title--red" />
+                            <ui:VisualElement class="mosim-header-divider" />
+
+                            <ui:VisualElement class="mosim-setting-row">
+                                <ui:Label text="本机局域网 IP" class="mosim-row-label" />
+                                <ui:Label name="LanLocalIpValue" text="127.0.0.1:47777" class="mosim-dark-pill" />
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="mosim-setting-row">
+                                <ui:Label text="对战模式  Mode" class="mosim-row-label" />
+                                <ui:Button name="BtnLanModeToggle" text="2:00 红蓝 PK (红牌判负)" class="mosim-dropdown-btn" />
+                            </ui:VisualElement>
+
+                            <ui:Label name="LanHostHint" text="红方房主负责物理运算与计分；规则 G407 超载判罚直接给对方 +20 分，两黄变红将立即判负！" class="lan-helper-note" />
+
+                            <ui:VisualElement class="lan-btn-stack">
+                                <ui:Button name="BtnLanHostToggle" text="创建红方房间  Host Room" class="mosim-blue-btn lan-action-btn" />
+                                <ui:Button name="BtnLanStartMatch" text="开始红蓝对抗  Start PK" class="mosim-start-btn lan-action-btn hidden" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- Right Column: Client (Blue Alliance) -->
+                        <ui:VisualElement class="lan-col-card lan-col-card--blue">
+                            <ui:Label text="蓝方加入  JOIN (BLUE ALLIANCE)" class="lan-col-title lan-col-title--blue" />
+                            <ui:VisualElement class="mosim-header-divider" />
+
+                            <ui:Label text="自动发现同网房间  Auto-Discovered Rooms" class="lan-sub-label" />
+                            <ui:VisualElement name="LanRoomsList" class="lan-rooms-list" />
+                            <ui:Label name="LanRoomsEmpty" text="正在扫描局域网广播（端口 47778）… 也可直接输入房主 IP 加入" class="lan-rooms-empty" />
+
+                            <ui:VisualElement class="mosim-setting-row lan-ip-row">
+                                <ui:Label text="房主 IP 地址" class="mosim-row-label" />
+                                <ui:TextField name="InputLanIp" value="127.0.0.1" class="lan-ip-field" />
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="lan-btn-stack">
+                                <ui:Button name="BtnLanJoinIp" text="加入蓝方阵营  Join Host" class="mosim-blue-btn lan-action-btn" />
+                                <ui:Button name="BtnLanDisconnect" text="断开连接  Disconnect" class="pause-btn lan-action-btn hidden" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="tabbed-footer">
+                        <ui:Label text="支持同 Wi-Fi / 手机热点直连 · 亦支持输入 127.0.0.1 本机双开测试 · × 确认 · ○ 返回" class="gp-nav-hint" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

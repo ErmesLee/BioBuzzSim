@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using BioBuzzSim.Field;
 using BioBuzzSim.Game;
+using BioBuzzSim.Network;
 
 namespace BioBuzzSim.UI
 {
@@ -21,7 +22,8 @@ namespace BioBuzzSim.UI
             None = 0,
             Settings = 1,
             Scores = 2,
-            Credits = 3
+            Credits = 3,
+            LanLobby = 4
         }
 
         private enum SettingsTab
@@ -42,6 +44,7 @@ namespace BioBuzzSim.UI
         };
 
         [SerializeField] private BioBuzzMatchManager matchManager;
+        [SerializeField] private BioBuzzLanManager lanManager;
 
         private PanelRenderer panelRenderer;
         private int uiVersion = -1;
@@ -55,6 +58,7 @@ namespace BioBuzzSim.UI
         private VisualElement settingsOverlay;
         private VisualElement scoresOverlay;
         private VisualElement creditsOverlay;
+        private VisualElement lanLobbyOverlay;
 
         // Main menu elements
         private VisualElement mainRootMenu;
@@ -70,6 +74,7 @@ namespace BioBuzzSim.UI
         private Button btnMainQuit;
         private Button btnSubFreePractice;
         private Button btnSubTimedChallenge;
+        private Button btnSubLanPk;
         private Button btnSubBack;
 
         // Match setup elements
@@ -96,6 +101,8 @@ namespace BioBuzzSim.UI
         private Button btnPauseSetup;
         private Button btnPauseMainMenu;
 
+        private Label summaryTitle;
+        private Label summaryCaption;
         private Label summaryTotalScore;
         private Label summaryBestScore;
         private Label summaryNewBest;
@@ -109,7 +116,9 @@ namespace BioBuzzSim.UI
         private Button btnSummaryMainMenu;
 
         private Label scoreboardTitle;
+        private Label scoreboardVersionRight;
         private Label refereeCardBadge;
+        private Label blueRefereeCardBadge;
         private VisualElement indDriveScoop;
         private Label indDriveScoopText;
         private VisualElement hopperInsetBox;
@@ -216,6 +225,22 @@ namespace BioBuzzSim.UI
         private Button btnCreditsBack;
         private Button btnCreditsClose;
 
+        // LAN 1v1 PK Lobby overlay elements
+        private Button btnLanBack;
+        private VisualElement lanStatusBanner;
+        private Label lanStatusText;
+        private Label lanPingBadge;
+        private Label lanLocalIpValue;
+        private Button btnLanModeToggle;
+        private Button btnLanHostToggle;
+        private Button btnLanStartMatch;
+        private VisualElement lanRoomsList;
+        private Label lanRoomsEmpty;
+        private TextField inputLanIp;
+        private Button btnLanJoinIp;
+        private Button btnLanDisconnect;
+        private string defaultVersionRightText = "v0.2.2 · LGXXXXXX";
+
         private bool inPlaySubmenu;
         private OverlayMode activeOverlay = OverlayMode.None;
         private SettingsTab activeSettingsTab = SettingsTab.Controls;
@@ -237,6 +262,14 @@ namespace BioBuzzSim.UI
             {
                 matchManager = FindAnyObjectByType<BioBuzzMatchManager>();
             }
+            if (!lanManager)
+            {
+                lanManager = FindAnyObjectByType<BioBuzzLanManager>();
+            }
+            if (!lanManager && matchManager != null)
+            {
+                lanManager = matchManager.gameObject.AddComponent<BioBuzzLanManager>();
+            }
         }
 
         private void OnEnable()
@@ -250,8 +283,14 @@ namespace BioBuzzSim.UI
             {
                 matchManager.OnPhaseChanged += HandlePhaseChanged;
                 matchManager.OnHiveTipScored += HandleHiveTipScored;
+                matchManager.OnAllianceHiveTipScored += HandleAllianceHiveTipScored;
                 matchManager.OnRefereeAlert += HandleRefereeAlert;
                 matchManager.OnMatchFinished += HandleMatchFinished;
+            }
+
+            if (lanManager != null)
+            {
+                lanManager.OnLanStateChanged += HandleLanStateChanged;
             }
         }
 
@@ -266,8 +305,14 @@ namespace BioBuzzSim.UI
             {
                 matchManager.OnPhaseChanged -= HandlePhaseChanged;
                 matchManager.OnHiveTipScored -= HandleHiveTipScored;
+                matchManager.OnAllianceHiveTipScored -= HandleAllianceHiveTipScored;
                 matchManager.OnRefereeAlert -= HandleRefereeAlert;
                 matchManager.OnMatchFinished -= HandleMatchFinished;
+            }
+
+            if (lanManager != null)
+            {
+                lanManager.OnLanStateChanged -= HandleLanStateChanged;
             }
         }
 
@@ -301,6 +346,11 @@ namespace BioBuzzSim.UI
             HandleEscapeAndShortcuts();
             HandleGamepadAndKeyboardNavigation();
             UpdateFpsCounter();
+
+            if (activeOverlay == OverlayMode.LanLobby)
+            {
+                RefreshLanLobbyLiveStatus();
+            }
 
             if (matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.MainMenu)
             {
@@ -347,13 +397,37 @@ namespace BioBuzzSim.UI
             RefreshAllUI();
         }
 
+        public void OpenLanLobby()
+        {
+            matchManager?.PlayUiClick();
+            activeOverlay = OverlayMode.LanLobby;
+            if (lanManager != null)
+            {
+                lanManager.StartRoomBrowser();
+                if (inputLanIp != null && string.IsNullOrWhiteSpace(inputLanIp.value))
+                {
+                    inputLanIp.SetValueWithoutNotify(lanManager.LastTargetIp);
+                }
+            }
+            RefreshAllUI();
+        }
+
         public void CloseOverlays()
         {
             CancelKeybindListening();
             if (activeOverlay != OverlayMode.None)
             {
+                bool wasLanLobby = activeOverlay == OverlayMode.LanLobby;
                 matchManager?.PlayUiBack();
                 activeOverlay = OverlayMode.None;
+                if (wasLanLobby && lanManager != null)
+                {
+                    lanManager.StopRoomBrowser();
+                    if (!lanManager.IsInLanMatch && lanManager.CurrentState != BioBuzzLanManager.LanState.Idle)
+                    {
+                        lanManager.Disconnect(returnToMainMenu: false);
+                    }
+                }
                 RefreshAllUI();
             }
         }
@@ -366,6 +440,7 @@ namespace BioBuzzSim.UI
             settingsOverlay = root.Q<VisualElement>("SettingsOverlay");
             scoresOverlay = root.Q<VisualElement>("ScoresOverlay");
             creditsOverlay = root.Q<VisualElement>("CreditsOverlay");
+            lanLobbyOverlay = root.Q<VisualElement>("LanLobbyOverlay");
 
             mainRootMenu = root.Q<VisualElement>("MainRootMenu");
             mainPlaySubmenu = root.Q<VisualElement>("MainPlaySubmenu");
@@ -380,6 +455,7 @@ namespace BioBuzzSim.UI
             btnMainQuit = root.Q<Button>("BtnMainQuit");
             btnSubFreePractice = root.Q<Button>("BtnSubFreePractice");
             btnSubTimedChallenge = root.Q<Button>("BtnSubTimedChallenge");
+            btnSubLanPk = root.Q<Button>("BtnSubLanPk");
             btnSubBack = root.Q<Button>("BtnSubBack");
 
             btnSetupBack = root.Q<Button>("BtnSetupBack");
@@ -404,6 +480,8 @@ namespace BioBuzzSim.UI
             btnPauseSetup = root.Q<Button>("BtnPauseSetup");
             btnPauseMainMenu = root.Q<Button>("BtnPauseMainMenu");
 
+            summaryTitle = root.Q<Label>("SummaryTitle");
+            summaryCaption = root.Q<Label>("SummaryCaption");
             summaryTotalScore = root.Q<Label>("SummaryTotalScore");
             summaryBestScore = root.Q<Label>("SummaryBestScore");
             summaryNewBest = root.Q<Label>("SummaryNewBest");
@@ -417,7 +495,13 @@ namespace BioBuzzSim.UI
             btnSummaryMainMenu = root.Q<Button>("BtnSummaryMainMenu");
 
             scoreboardTitle = root.Q<Label>("ScoreboardTitle");
+            scoreboardVersionRight = root.Q<Label>("ScoreboardVersionRight");
+            if (scoreboardVersionRight != null && !string.IsNullOrEmpty(scoreboardVersionRight.text))
+            {
+                defaultVersionRightText = scoreboardVersionRight.text;
+            }
             refereeCardBadge = root.Q<Label>("RefereeCardBadge");
+            blueRefereeCardBadge = root.Q<Label>("BlueRefereeCardBadge");
             indDriveScoop = root.Q<VisualElement>("IndDriveScoop");
             indDriveScoopText = root.Q<Label>("IndDriveScoopText");
             hopperInsetBox = root.Q<VisualElement>("HopperInsetBox");
@@ -491,6 +575,24 @@ namespace BioBuzzSim.UI
 
             btnCreditsBack = root.Q<Button>("BtnCreditsBack");
             btnCreditsClose = root.Q<Button>("BtnCreditsClose");
+
+            btnLanBack = root.Q<Button>("BtnLanBack");
+            lanStatusBanner = root.Q<VisualElement>("LanStatusBanner");
+            lanStatusText = root.Q<Label>("LanStatusText");
+            lanPingBadge = root.Q<Label>("LanPingBadge");
+            lanLocalIpValue = root.Q<Label>("LanLocalIpValue");
+            btnLanModeToggle = root.Q<Button>("BtnLanModeToggle");
+            btnLanHostToggle = root.Q<Button>("BtnLanHostToggle");
+            btnLanStartMatch = root.Q<Button>("BtnLanStartMatch");
+            lanRoomsList = root.Q<VisualElement>("LanRoomsList");
+            lanRoomsEmpty = root.Q<Label>("LanRoomsEmpty");
+            inputLanIp = root.Q<TextField>("InputLanIp");
+            btnLanJoinIp = root.Q<Button>("BtnLanJoinIp");
+            btnLanDisconnect = root.Q<Button>("BtnLanDisconnect");
+            if (inputLanIp != null && lanManager != null)
+            {
+                inputLanIp.SetValueWithoutNotify(lanManager.LastTargetIp);
+            }
         }
 
         private void BindInteractions()
@@ -511,11 +613,12 @@ namespace BioBuzzSim.UI
 
             if (btnSubFreePractice != null) btnSubFreePractice.clicked += () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.FreePractice);
             if (btnSubTimedChallenge != null) btnSubTimedChallenge.clicked += () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge);
+            if (btnSubLanPk != null) btnSubLanPk.clicked += OpenLanLobby;
             if (btnSubBack != null) btnSubBack.clicked += () => { matchManager?.PlayUiBack(); OpenPlaySubmenu(false); };
 
             // Hover selection highlight on main menu rails (MoSim signature white box follows cursor)
             BindRailSelection(new[] { btnMainPlay, btnMainScores, btnMainSettings, btnMainCredits, btnMainQuit });
-            BindRailSelection(new[] { btnSubFreePractice, btnSubTimedChallenge, btnSubBack });
+            BindRailSelection(new[] { btnSubFreePractice, btnSubTimedChallenge, btnSubLanPk, btnSubBack });
             BindHoverNavSync(new VisualElement[]
             {
                 btnSetupBack, btnSetupKeybinds, btnSetupModeCycle, btnSetupCamCycle, btnSetupDriveCycle, btnSetupAimToggle, sliderSetupFov, btnSetupStart,
@@ -523,7 +626,8 @@ namespace BioBuzzSim.UI
                 btnSummaryPlayAgain, btnSummarySetup, btnSummaryMainMenu,
                 btnSetDriveMode, btnSetAutoAim, sliderSlowSpeed, sliderDeadzone,
                 btnSetDefaultCam, sliderFov, btnSetShowFps, sliderVolume, btnSettingsReset,
-                btnScoresBack, btnScoresClear, btnCreditsBack, btnCreditsClose
+                btnScoresBack, btnScoresClear, btnCreditsBack, btnCreditsClose,
+                btnLanBack, btnLanModeToggle, btnLanHostToggle, btnLanStartMatch, btnLanJoinIp, btnLanDisconnect
             });
             foreach (var kv in rebindButtons)
             {
@@ -556,16 +660,69 @@ namespace BioBuzzSim.UI
 
             // Pause Dock
             if (btnPauseResume != null) btnPauseResume.clicked += () => matchManager?.ResumeMatch();
-            if (btnPauseRestart != null) btnPauseRestart.clicked += () => matchManager?.RestartCurrentMode();
+            if (btnPauseRestart != null) btnPauseRestart.clicked += () =>
+            {
+                if (matchManager != null && matchManager.IsLanMode)
+                {
+                    if (lanManager != null && lanManager.IsHosting) lanManager.HostStartMatch();
+                }
+                else
+                {
+                    matchManager?.RestartCurrentMode();
+                }
+            };
             if (btnPauseSettings != null) btnPauseSettings.clicked += () => OpenSettings(0);
             if (btnPauseScores != null) btnPauseScores.clicked += OpenScores;
             if (btnPauseSetup != null) btnPauseSetup.clicked += () => matchManager?.ShowMatchSetup();
-            if (btnPauseMainMenu != null) btnPauseMainMenu.clicked += () => { inPlaySubmenu = false; matchManager?.ShowMainMenu(); };
+            if (btnPauseMainMenu != null) btnPauseMainMenu.clicked += () =>
+            {
+                inPlaySubmenu = false;
+                if (matchManager != null && matchManager.IsLanMode && lanManager != null)
+                {
+                    lanManager.Disconnect(returnToMainMenu: true);
+                }
+                else
+                {
+                    matchManager?.ShowMainMenu();
+                }
+            };
 
             // Summary Dock
-            if (btnSummaryPlayAgain != null) btnSummaryPlayAgain.clicked += () => matchManager?.StartTimedChallenge();
-            if (btnSummarySetup != null) btnSummarySetup.clicked += () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge);
-            if (btnSummaryMainMenu != null) btnSummaryMainMenu.clicked += () => { inPlaySubmenu = false; matchManager?.ShowMainMenu(); };
+            if (btnSummaryPlayAgain != null) btnSummaryPlayAgain.clicked += () =>
+            {
+                if (matchManager != null && matchManager.IsLanMode)
+                {
+                    if (lanManager != null && lanManager.IsHosting) lanManager.HostStartMatch();
+                }
+                else
+                {
+                    matchManager?.StartTimedChallenge();
+                }
+            };
+            if (btnSummarySetup != null) btnSummarySetup.clicked += () =>
+            {
+                if (matchManager != null && matchManager.IsLanMode && lanManager != null && lanManager.IsHosting)
+                {
+                    lanManager.HostReturnToLobby();
+                    OpenLanLobby();
+                }
+                else
+                {
+                    matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge);
+                }
+            };
+            if (btnSummaryMainMenu != null) btnSummaryMainMenu.clicked += () =>
+            {
+                inPlaySubmenu = false;
+                if (matchManager != null && matchManager.IsLanMode && lanManager != null)
+                {
+                    lanManager.Disconnect(returnToMainMenu: true);
+                }
+                else
+                {
+                    matchManager?.ShowMainMenu();
+                }
+            };
 
             // Settings Overlay
             if (btnSettingsBack != null) btnSettingsBack.clicked += CloseOverlays;
@@ -640,6 +797,59 @@ namespace BioBuzzSim.UI
             // Credits Overlay
             if (btnCreditsBack != null) btnCreditsBack.clicked += CloseOverlays;
             if (btnCreditsClose != null) btnCreditsClose.clicked += CloseOverlays;
+
+            // LAN Lobby Overlay
+            if (btnLanBack != null) btnLanBack.clicked += CloseOverlays;
+            if (btnLanModeToggle != null) btnLanModeToggle.clicked += () =>
+            {
+                if (lanManager == null) return;
+                matchManager?.PlayUiClick();
+                lanManager.SetHostMode(!lanManager.HostTimedPk);
+                RefreshLanLobbyOverlay();
+            };
+            if (btnLanHostToggle != null) btnLanHostToggle.clicked += () =>
+            {
+                if (lanManager == null) return;
+                matchManager?.PlayUiClick();
+                if (lanManager.IsHosting) lanManager.Disconnect(returnToMainMenu: false);
+                else lanManager.StartHost(lanManager.HostTimedPk);
+                RefreshLanLobbyOverlay();
+            };
+            if (btnLanStartMatch != null) btnLanStartMatch.clicked += () =>
+            {
+                if (lanManager != null && lanManager.IsHosting)
+                {
+                    lanManager.HostStartMatch();
+                }
+            };
+            if (btnLanJoinIp != null) btnLanJoinIp.clicked += () =>
+            {
+                if (lanManager == null) return;
+                matchManager?.PlayUiClick();
+                string ip = inputLanIp != null ? inputLanIp.value : "127.0.0.1";
+                lanManager.StartClient(ip);
+                RefreshLanLobbyOverlay();
+            };
+            if (btnLanDisconnect != null) btnLanDisconnect.clicked += () =>
+            {
+                if (lanManager == null) return;
+                matchManager?.PlayUiBack();
+                lanManager.Disconnect(returnToMainMenu: false);
+                lanManager.StartRoomBrowser();
+                RefreshLanLobbyOverlay();
+            };
+            if (inputLanIp != null)
+            {
+                inputLanIp.RegisterCallback<KeyDownEvent>(evt =>
+                {
+                    if (evt.keyCode == KeyCode.Return || evt.keyCode == KeyCode.KeypadEnter)
+                    {
+                        lanManager?.StartClient(inputLanIp.value);
+                        RefreshLanLobbyOverlay();
+                        evt.StopPropagation();
+                    }
+                });
+            }
         }
 
         private void BindRailSelection(Button[] items)
@@ -797,7 +1007,11 @@ namespace BioBuzzSim.UI
 
                 case BioBuzzMatchManager.MatchPhase.Playing:
                 case BioBuzzMatchManager.MatchPhase.Countdown:
-                    if (allowPauseDuringPlay)
+                    if (matchManager.IsLanMode && matchManager.IsLanPauseMenuOpen)
+                    {
+                        matchManager.ResumeMatch();
+                    }
+                    else if (allowPauseDuringPlay)
                     {
                         matchManager.PauseMatch();
                     }
@@ -811,9 +1025,18 @@ namespace BioBuzzSim.UI
 
         private void HandleGamepadAndKeyboardNavigation()
         {
+            // Do not hijack keyboard arrows/Enter while user is typing a LAN IP into InputLanIp
+            if (activeOverlay == OverlayMode.LanLobby && inputLanIp != null &&
+                Root?.focusController?.focusedElement != null &&
+                (Root.focusController.focusedElement == inputLanIp || inputLanIp.Contains(Root.focusController.focusedElement as VisualElement)))
+            {
+                return;
+            }
+
             // Strictly lock all UI navigation while actively driving (Playing/Countdown with no overlay);
             // the player must press Options / Esc to open the Pause UI before navigating menus.
-            if (activeOverlay == OverlayMode.None && matchManager != null &&
+            bool lanPausedOpen = matchManager != null && matchManager.IsLanMode && matchManager.IsLanPauseMenuOpen;
+            if (activeOverlay == OverlayMode.None && matchManager != null && !lanPausedOpen &&
                 (matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.Playing ||
                  matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.Countdown))
             {
@@ -1115,7 +1338,9 @@ namespace BioBuzzSim.UI
             if (matchManager == null || Root == null) return;
 
             var phase = matchManager.CurrentPhase;
-            int contextKey = ((int)activeOverlay << 12) | ((int)activeSettingsTab << 8) | ((int)phase << 2) | (inPlaySubmenu ? 1 : 0);
+            bool lanPaused = matchManager.IsLanMode && matchManager.IsLanPauseMenuOpen;
+            int lanStateKey = lanManager != null ? (int)lanManager.CurrentState : 0;
+            int contextKey = ((int)activeOverlay << 14) | ((int)activeSettingsTab << 10) | ((int)phase << 5) | (lanStateKey << 2) | (lanPaused ? 2 : 0) | (inPlaySubmenu ? 1 : 0);
             bool contextChanged = forceReset || contextKey != lastNavContextKey;
             if (!contextChanged)
             {
@@ -1226,6 +1451,25 @@ namespace BioBuzzSim.UI
                 AddNav(btnCreditsClose, () => CloseOverlays(), col: 0, row: 0, highlightRow: false);
                 AddNav(btnCreditsBack, () => CloseOverlays(), col: 0, row: 1, highlightRow: false);
             }
+            else if (activeOverlay == OverlayMode.LanLobby)
+            {
+                AddNav(btnLanModeToggle, () => { if (lanManager != null) { matchManager?.PlayUiClick(); lanManager.SetHostMode(!lanManager.HostTimedPk); RefreshLanLobbyOverlay(); } }, col: 0, row: 0);
+                AddNav(btnLanHostToggle, () => { if (lanManager != null) { matchManager?.PlayUiClick(); if (lanManager.IsHosting) lanManager.Disconnect(false); else lanManager.StartHost(lanManager.HostTimedPk); RefreshLanLobbyOverlay(); } }, col: 0, row: 1, highlightRow: false);
+                if (btnLanStartMatch != null && !btnLanStartMatch.ClassListContains("hidden"))
+                {
+                    AddNav(btnLanStartMatch, () => lanManager?.HostStartMatch(), col: 0, row: 2, highlightRow: false);
+                    defaultIdx = activeNavItems.Count - 1;
+                }
+                if (btnLanJoinIp != null && !btnLanJoinIp.ClassListContains("hidden"))
+                {
+                    AddNav(btnLanJoinIp, () => { if (lanManager != null) { matchManager?.PlayUiClick(); lanManager.StartClient(inputLanIp != null ? inputLanIp.value : "127.0.0.1"); RefreshLanLobbyOverlay(); } }, col: 1, row: 0, highlightRow: false);
+                }
+                if (btnLanDisconnect != null && !btnLanDisconnect.ClassListContains("hidden"))
+                {
+                    AddNav(btnLanDisconnect, () => { if (lanManager != null) { matchManager?.PlayUiBack(); lanManager.Disconnect(false); lanManager.StartRoomBrowser(); RefreshLanLobbyOverlay(); } }, col: 1, row: 1, highlightRow: false);
+                }
+                AddNav(btnLanBack, () => CloseOverlays(), col: 0, row: 3, highlightRow: false);
+            }
             else if (phase == BioBuzzMatchManager.MatchPhase.MainMenu)
             {
                 if (!inPlaySubmenu)
@@ -1241,7 +1485,8 @@ namespace BioBuzzSim.UI
                 {
                     AddNav(btnSubFreePractice, () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.FreePractice), col: 0, row: 0, highlightRow: false);
                     AddNav(btnSubTimedChallenge, () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge), col: 0, row: 1, highlightRow: false);
-                    AddNav(btnSubBack, () => { matchManager?.PlayUiBack(); OpenPlaySubmenu(false); }, col: 0, row: 2, highlightRow: false);
+                    AddNav(btnSubLanPk, () => OpenLanLobby(), col: 0, row: 2, highlightRow: false);
+                    AddNav(btnSubBack, () => { matchManager?.PlayUiBack(); OpenPlaySubmenu(false); }, col: 0, row: 3, highlightRow: false);
                 }
             }
             else if (phase == BioBuzzMatchManager.MatchPhase.MatchSetup)
@@ -1256,20 +1501,48 @@ namespace BioBuzzSim.UI
                 AddNav(btnSetupStart, () => matchManager?.StartSelectedMatch(), col: 0, row: 7, highlightRow: false);
                 defaultIdx = Mathf.Max(0, activeNavItems.Count - 1); // Start focused directly on Start Match!
             }
-            else if (phase == BioBuzzMatchManager.MatchPhase.Paused)
+            else if (phase == BioBuzzMatchManager.MatchPhase.Paused || lanPaused)
             {
                 AddNav(btnPauseResume, () => matchManager?.ResumeMatch(), col: 0, row: 0, highlightRow: false);
-                AddNav(btnPauseRestart, () => matchManager?.RestartCurrentMode(), col: 0, row: 1, highlightRow: false);
+                if (!matchManager.IsLanMode || (lanManager != null && lanManager.IsHosting))
+                {
+                    AddNav(btnPauseRestart, () =>
+                    {
+                        if (matchManager.IsLanMode) lanManager?.HostStartMatch();
+                        else matchManager?.RestartCurrentMode();
+                    }, col: 0, row: 1, highlightRow: false);
+                }
                 AddNav(btnPauseSettings, () => OpenSettings(0), col: 0, row: 2, highlightRow: false);
-                AddNav(btnPauseScores, () => OpenScores(), col: 0, row: 3, highlightRow: false);
-                AddNav(btnPauseSetup, () => matchManager?.ShowMatchSetup(), col: 0, row: 4, highlightRow: false);
-                AddNav(btnPauseMainMenu, () => { inPlaySubmenu = false; matchManager?.ShowMainMenu(); }, col: 0, row: 5, highlightRow: false);
+                if (!matchManager.IsLanMode)
+                {
+                    AddNav(btnPauseScores, () => OpenScores(), col: 0, row: 3, highlightRow: false);
+                    AddNav(btnPauseSetup, () => matchManager?.ShowMatchSetup(), col: 0, row: 4, highlightRow: false);
+                }
+                AddNav(btnPauseMainMenu, () =>
+                {
+                    inPlaySubmenu = false;
+                    if (matchManager.IsLanMode && lanManager != null) lanManager.Disconnect(true);
+                    else matchManager?.ShowMainMenu();
+                }, col: 0, row: 5, highlightRow: false);
             }
             else if (phase == BioBuzzMatchManager.MatchPhase.Finished)
             {
-                AddNav(btnSummaryPlayAgain, () => matchManager?.StartTimedChallenge(), col: 0, row: 0, highlightRow: false);
-                AddNav(btnSummarySetup, () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge), col: 1, row: 0, highlightRow: false);
-                AddNav(btnSummaryMainMenu, () => { inPlaySubmenu = false; matchManager?.ShowMainMenu(); }, col: 2, row: 0, highlightRow: false);
+                if (!matchManager.IsLanMode)
+                {
+                    AddNav(btnSummaryPlayAgain, () => matchManager?.StartTimedChallenge(), col: 0, row: 0, highlightRow: false);
+                    AddNav(btnSummarySetup, () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge), col: 1, row: 0, highlightRow: false);
+                    AddNav(btnSummaryMainMenu, () => { inPlaySubmenu = false; matchManager?.ShowMainMenu(); }, col: 2, row: 0, highlightRow: false);
+                }
+                else
+                {
+                    int col = 0;
+                    if (lanManager != null && lanManager.IsHosting)
+                    {
+                        AddNav(btnSummaryPlayAgain, () => lanManager.HostStartMatch(), col: col++, row: 0, highlightRow: false);
+                        AddNav(btnSummarySetup, () => { lanManager.HostReturnToLobby(); OpenLanLobby(); }, col: col++, row: 0, highlightRow: false);
+                    }
+                    AddNav(btnSummaryMainMenu, () => { inPlaySubmenu = false; lanManager?.Disconnect(true); }, col: col, row: 0, highlightRow: false);
+                }
             }
 
             navIndex = activeNavItems.Count > 0 ? Mathf.Clamp(defaultIdx, 0, activeNavItems.Count - 1) : 0;
@@ -1418,15 +1691,48 @@ namespace BioBuzzSim.UI
 
         private void HandleHiveTipScored(int tipCount)
         {
+            if (matchManager != null && matchManager.IsLanMode) return; // Handled with alliance colors by HandleAllianceHiveTipScored
+            ShowHiveTipToast(isRed: true, tipCount: tipCount, showAllianceTag: false);
+        }
+
+        private void HandleAllianceHiveTipScored(bool isRed, int tipCount)
+        {
+            if (matchManager == null || !matchManager.IsLanMode) return;
+            ShowHiveTipToast(isRed, tipCount, showAllianceTag: true);
+        }
+
+        private void ShowHiveTipToast(bool isRed, int tipCount, bool showAllianceTag)
+        {
             if (hiveTipToast == null) return;
             if (hiveTipToastText != null)
             {
-                hiveTipToastText.text = $"+20   HIVE TIP #{tipCount}!";
+                string prefix = showAllianceTag ? (isRed ? "红方 " : "蓝方 ") : string.Empty;
+                hiveTipToastText.text = $"+20   {prefix}HIVE TIP #{tipCount}!";
             }
+            hiveTipToast.EnableInClassList("tip-toast--red", showAllianceTag && isRed);
+            hiveTipToast.EnableInClassList("tip-toast--blue", showAllianceTag && !isRed);
             hiveTipToast.RemoveFromClassList("hidden");
             toastHideTime = Time.time + 2.2f;
-            scorePulseEndTime = Time.time + 0.40f;
-            redScoreValue?.AddToClassList("sb-big-score--pulse");
+            if (isRed)
+            {
+                scorePulseEndTime = Time.time + 0.40f;
+                redScoreValue?.AddToClassList("sb-big-score--pulse");
+            }
+            else
+            {
+                blueScorePulseEndTime = Time.time + 0.40f;
+                blueScoreValue?.AddToClassList("sb-big-score--pulse");
+            }
+        }
+
+        private void HandleLanStateChanged()
+        {
+            if (lanManager == null) return;
+            if (lanManager.IsInLanMatch && activeOverlay == OverlayMode.LanLobby)
+            {
+                activeOverlay = OverlayMode.None;
+            }
+            RefreshAllUI();
         }
 
         private void HandleMatchFinished()
@@ -1453,15 +1759,28 @@ namespace BioBuzzSim.UI
             SetVisible(settingsOverlay, activeOverlay == OverlayMode.Settings);
             SetVisible(scoresOverlay, activeOverlay == OverlayMode.Scores);
             SetVisible(creditsOverlay, activeOverlay == OverlayMode.Credits);
+            SetVisible(lanLobbyOverlay, activeOverlay == OverlayMode.LanLobby);
 
             // Main menu sub-navigation
             SetVisible(mainRootMenu, !inPlaySubmenu);
             SetVisible(mainPlaySubmenu, inPlaySubmenu);
 
             // In-game docked panels
-            SetVisible(pausePanel, phase == BioBuzzMatchManager.MatchPhase.Paused);
+            bool showPause = phase == BioBuzzMatchManager.MatchPhase.Paused || (matchManager.IsLanMode && matchManager.IsLanPauseMenuOpen);
+            SetVisible(pausePanel, showPause);
             SetVisible(summaryPanel, phase == BioBuzzMatchManager.MatchPhase.Finished);
             SetVisible(countdownBadge, phase == BioBuzzMatchManager.MatchPhase.Countdown);
+
+            if (showPause)
+            {
+                bool isLan = matchManager.IsLanMode;
+                bool isHost = lanManager != null && lanManager.IsHosting;
+                SetVisible(btnPauseRestart, !isLan || isHost);
+                SetVisible(btnPauseScores, !isLan);
+                SetVisible(btnPauseSetup, !isLan);
+                if (btnPauseRestart != null) btnPauseRestart.text = isLan ? "重新开赛  Restart PK" : "重新开始  Restart Match";
+                if (btnPauseMainMenu != null) btnPauseMainMenu.text = isLan ? "断开并返回主菜单  Disconnect" : "返回主菜单  Main Menu";
+            }
 
             if (fpsLabel != null) SetVisible(fpsLabel, matchManager.ShowFps);
 
@@ -1471,6 +1790,7 @@ namespace BioBuzzSim.UI
             RefreshSummaryPanel();
             RefreshSettingsOverlay();
             RefreshScoresOverlay();
+            RefreshLanLobbyOverlay();
             RebuildNavigationForCurrentContext();
         }
 
@@ -1536,15 +1856,40 @@ namespace BioBuzzSim.UI
         {
             if (matchManager == null) return;
 
-            bool isTimed = matchManager.CurrentMode == BioBuzzMatchManager.GameMode.TimedChallenge;
+            bool isLan = matchManager.IsLanMode;
+            bool isTimed = matchManager.IsTimedMode;
             if (scoreboardTitle != null)
             {
-                scoreboardTitle.text = isTimed
-                    ? "BioBuzz Simulator  ·  2:00 计时挑战"
-                    : "BioBuzz Simulator  ·  自由练习";
+                if (isLan)
+                {
+                    string modeLabel = isTimed ? "2:00 红蓝 PK" : "局域网自由联机";
+                    scoreboardTitle.text = matchManager.LocalPlayerIsBlue
+                        ? $"LAN PK · 蓝方 (BLUE)  ·  {modeLabel}"
+                        : $"LAN PK · 红方 (RED)  ·  {modeLabel}";
+                }
+                else
+                {
+                    scoreboardTitle.text = isTimed
+                        ? "BioBuzz Simulator  ·  2:00 计时挑战"
+                        : "BioBuzz Simulator  ·  自由练习";
+                }
             }
 
-            // Scores (official BIOBUZZ live score starts cleanly at 0; Hive Tip awards +20)
+            if (scoreboardVersionRight != null)
+            {
+                if (isLan && lanManager != null)
+                {
+                    scoreboardVersionRight.text = lanManager.IsClient
+                        ? $"PING {lanManager.PingMs} ms"
+                        : "HOST · 60Hz";
+                }
+                else
+                {
+                    scoreboardVersionRight.text = defaultVersionRightText;
+                }
+            }
+
+            // Scores (official BIOBUZZ live score starts cleanly at 0; Hive Tip & Opponent Major Fouls award +20)
             int redLive = matchManager.LiveScore;
             if (redScoreValue != null)
             {
@@ -1582,32 +1927,11 @@ namespace BioBuzzSim.UI
                     blueScoreValue.RemoveFromClassList("sb-big-score--pulse");
                 }
             }
-            if (hudTipCount != null) hudTipCount.text = matchManager.HiveTipCount.ToString();
+            if (hudTipCount != null) hudTipCount.text = matchManager.LocalHiveTipCount.ToString();
 
-            // Scoreboard top-strip official G407 foul / Yellow Card / Red Card badge
-            if (refereeCardBadge != null)
-            {
-                bool showBadge = matchManager.HasRedCard || matchManager.YellowCardCount > 0 || matchManager.MajorFoulCount > 0;
-                SetVisible(refereeCardBadge, showBadge);
-                if (showBadge)
-                {
-                    if (matchManager.HasRedCard)
-                    {
-                        refereeCardBadge.text = $"红牌 DQ · 蓝+{matchManager.OpponentPenaltyPoints}";
-                    }
-                    else if (matchManager.YellowCardCount > 0)
-                    {
-                        refereeCardBadge.text = $"黄牌 · 蓝+{matchManager.OpponentPenaltyPoints}";
-                    }
-                    else
-                    {
-                        refereeCardBadge.text = $"G407 蓝+{matchManager.OpponentPenaltyPoints}";
-                    }
-                    refereeCardBadge.EnableInClassList("sb-card-badge--red", matchManager.HasRedCard);
-                    refereeCardBadge.EnableInClassList("sb-card-badge--yellow", !matchManager.HasRedCard && matchManager.YellowCardCount > 0);
-                    refereeCardBadge.EnableInClassList("sb-card-badge--foul", !matchManager.HasRedCard && matchManager.YellowCardCount == 0);
-                }
-            }
+            // Scoreboard top-strip official G407 foul / Yellow Card / Red Card badges (Red + Blue)
+            UpdateCardBadge(refereeCardBadge, isRedBadge: true, isLan, matchManager.HasRedCard, matchManager.YellowCardCount, matchManager.MajorFoulCount, matchManager.OpponentPenaltyPoints);
+            UpdateCardBadge(blueRefereeCardBadge, isRedBadge: false, isLan, matchManager.BlueHasRedCard, matchManager.BlueYellowCardCount, matchManager.BlueMajorFoulCount, matchManager.RedPenaltyBonusPoints);
 
             // Clock & progress stripe
             if (clockText != null)
@@ -1654,12 +1978,14 @@ namespace BioBuzzSim.UI
 
             if (subtabEomText != null)
             {
-                subtabEomText.text = $"终盘 +{matchManager.EndOfMatchBonus}";
+                subtabEomText.text = isLan
+                    ? $"终盘 红+{matchManager.EndOfMatchBonus} 蓝+{matchManager.BlueEndOfMatchBonus}"
+                    : $"终盘 +{matchManager.EndOfMatchBonus}";
             }
 
-            // VESPA 19705 compact integrated indicators
-            var shooter = matchManager.RobotShooter;
-            var drive = matchManager.RobotDrive;
+            // Local player's VESPA compact integrated indicators (Host sees Red, Client sees Blue)
+            var shooter = matchManager.LocalRobotShooter;
+            var drive = matchManager.LocalRobotDrive;
 
             if (shooter != null)
             {
@@ -1735,9 +2061,176 @@ namespace BioBuzzSim.UI
             }
         }
 
+        private static void UpdateCardBadge(Label badge, bool isRedBadge, bool isLan, bool hasRed, int yellowCards, int fouls, int penaltyGiven)
+        {
+            if (badge == null) return;
+            bool show = (isRedBadge || isLan) && (hasRed || yellowCards > 0 || fouls > 0);
+            SetVisible(badge, show);
+            if (!show) return;
+
+            string side = isLan ? (isRedBadge ? "红" : "蓝") : string.Empty;
+            string opp = isRedBadge ? "蓝" : "红";
+            if (hasRed) badge.text = $"{side}红牌 DQ · {opp}+{penaltyGiven}";
+            else if (yellowCards > 0) badge.text = $"{side}黄牌 · {opp}+{penaltyGiven}";
+            else badge.text = $"{side}G407 {opp}+{penaltyGiven}";
+
+            badge.EnableInClassList("sb-card-badge--red", hasRed);
+            badge.EnableInClassList("sb-card-badge--yellow", !hasRed && yellowCards > 0);
+            badge.EnableInClassList("sb-card-badge--foul", !hasRed && yellowCards == 0);
+        }
+
+        private void RefreshLanLobbyOverlay()
+        {
+            if (lanManager == null || activeOverlay != OverlayMode.LanLobby) return;
+
+            if (lanLocalIpValue != null)
+            {
+                lanLocalIpValue.text = $"{lanManager.LocalIpDisplay}:{BioBuzzLanManager.DefaultGamePort}";
+            }
+            if (btnLanModeToggle != null)
+            {
+                btnLanModeToggle.text = lanManager.HostTimedPk ? "2:00 红蓝 PK (红牌判负)" : "局域网自由联机 (无限时)";
+            }
+
+            bool hosting = lanManager.IsHosting;
+            bool client = lanManager.IsClient;
+            bool hostConnected = lanManager.CurrentState == BioBuzzLanManager.LanState.HostingConnected ||
+                                 lanManager.CurrentState == BioBuzzLanManager.LanState.HostingInMatch;
+
+            if (btnLanHostToggle != null)
+            {
+                btnLanHostToggle.text = hosting ? "关闭红方房间  Stop Host" : "创建红方房间  Host Room";
+            }
+            SetVisible(btnLanStartMatch, hostConnected);
+            SetVisible(btnLanJoinIp, !hosting && !client);
+            SetVisible(btnLanDisconnect, client);
+            if (inputLanIp != null) inputLanIp.SetEnabled(!hosting && !client);
+
+            // Auto-discovered LAN room cards
+            if (lanRoomsList != null)
+            {
+                lanRoomsList.Clear();
+                var rooms = lanManager.DiscoveredRooms;
+                bool hasRooms = !hosting && !client && rooms != null && rooms.Count > 0;
+                SetVisible(lanRoomsEmpty, !hasRooms);
+
+                if (hasRooms)
+                {
+                    for (int i = 0; i < rooms.Count; i++)
+                    {
+                        var room = rooms[i];
+                        var row = new VisualElement();
+                        row.AddToClassList("lan-room-entry");
+
+                        string modeTag = room.TimedPk ? "2:00 PK" : "自由联机";
+                        var info = new Label($"{room.HostName}  ({room.HostIp}) · {modeTag}");
+                        info.AddToClassList("lan-room-info");
+
+                        var joinBtn = new Button(() =>
+                        {
+                            matchManager?.PlayUiClick();
+                            inputLanIp?.SetValueWithoutNotify(room.HostIp);
+                            lanManager.StartClient(room.HostIp, room.GamePort);
+                            RefreshLanLobbyOverlay();
+                        })
+                        {
+                            text = "一键加入 Join"
+                        };
+                        joinBtn.AddToClassList("mosim-mini-blue-btn");
+
+                        row.Add(info);
+                        row.Add(joinBtn);
+                        lanRoomsList.Add(row);
+                    }
+                }
+            }
+
+            RefreshLanLobbyLiveStatus();
+        }
+
+        private void RefreshLanLobbyLiveStatus()
+        {
+            if (lanManager == null) return;
+            if (lanStatusText != null) lanStatusText.text = lanManager.StatusMessage;
+            if (lanStatusBanner != null) lanStatusBanner.EnableInClassList("lan-status-banner--connected", lanManager.IsConnected);
+            if (lanPingBadge != null)
+            {
+                lanPingBadge.text = lanManager.IsClient && lanManager.IsConnected
+                    ? $"PING {lanManager.PingMs} ms"
+                    : (lanManager.IsHosting ? $"HOST :{BioBuzzLanManager.DefaultGamePort}" : $"UDP {BioBuzzLanManager.DefaultGamePort}");
+            }
+        }
+
         private void RefreshSummaryPanel()
         {
             if (matchManager == null) return;
+
+            if (matchManager.IsLanMode)
+            {
+                string titleText;
+                string heroText;
+                string subText;
+                switch (matchManager.Outcome)
+                {
+                    case BioBuzzMatchManager.MatchOutcome.RedWinByBlueDQ:
+                        titleText = "蓝方红牌判负 · RED ALLIANCE WINS (DQ)!";
+                        heroText = "红方胜 (DQ)";
+                        subText = $"蓝方两黄变红被取消资格  ·  终盘 红 {matchManager.TotalScore} : 蓝 DQ";
+                        break;
+                    case BioBuzzMatchManager.MatchOutcome.BlueWinByRedDQ:
+                        titleText = "红方红牌判负 · BLUE ALLIANCE WINS (DQ)!";
+                        heroText = "蓝方胜 (DQ)";
+                        subText = $"红方两黄变红被取消资格  ·  终盘 红 DQ : 蓝 {matchManager.BlueTotalScore}";
+                        break;
+                    case BioBuzzMatchManager.MatchOutcome.RedWinByScore:
+                        titleText = "Match Complete · 红方联盟获胜 (RED WINS)!";
+                        heroText = $"{matchManager.TotalScore} : {matchManager.BlueTotalScore}";
+                        subText = "红方 RED  vs  蓝方 BLUE · 官方终盘总分";
+                        break;
+                    case BioBuzzMatchManager.MatchOutcome.BlueWinByScore:
+                        titleText = "Match Complete · 蓝方联盟获胜 (BLUE WINS)!";
+                        heroText = $"{matchManager.TotalScore} : {matchManager.BlueTotalScore}";
+                        subText = "红方 RED  vs  蓝方 BLUE · 官方终盘总分";
+                        break;
+                    default:
+                        titleText = "Match Complete · 红蓝平局 (DRAW)!";
+                        heroText = $"{matchManager.TotalScore} : {matchManager.BlueTotalScore}";
+                        subText = "红方 RED  vs  蓝方 BLUE · 平分秋色";
+                        break;
+                }
+
+                if (summaryTitle != null) summaryTitle.text = titleText;
+                if (summaryCaption != null) summaryCaption.text = "红蓝 1v1 最终胜负  PK RESULT";
+                if (summaryTotalScore != null) summaryTotalScore.text = heroText;
+                if (summaryBestScore != null) summaryBestScore.text = subText;
+                if (summaryNewBest != null) SetVisible(summaryNewBest, false);
+
+                if (summaryHiveRow != null) summaryHiveRow.text = $"红 {matchManager.HiveTipCount}次 (+{matchManager.HiveTipPoints})  |  蓝 {matchManager.BlueHiveTipCount}次 (+{matchManager.BlueHiveTipPoints})";
+                if (summaryCellRow != null) summaryCellRow.text = $"红 {matchManager.RaisedCellBallCount}颗 (+{matchManager.RaisedCellPoints})  |  蓝 {matchManager.BlueRaisedCellBallCount}颗 (+{matchManager.BlueRaisedCellPoints})";
+                if (summaryGardenRow != null) summaryGardenRow.text = $"红 {matchManager.RedGardenBallCount}颗 (+{matchManager.RedGardenPoints})  |  蓝 {matchManager.BlueGardenBallCount}颗 (+{matchManager.BlueGardenPoints})";
+                if (summaryParkRow != null) summaryParkRow.text = $"红 {(matchManager.IsRobotParked ? "+5" : "+0")}  |  蓝 {(matchManager.IsBlueRobotParked ? "+5" : "+0")}";
+                if (summaryPenaltyRow != null)
+                {
+                    string redCardStr = matchManager.HasRedCard ? "红牌DQ" : (matchManager.YellowCardCount > 0 ? "黄牌" : "干净");
+                    string blueCardStr = matchManager.BlueHasRedCard ? "红牌DQ" : (matchManager.BlueYellowCardCount > 0 ? "黄牌" : "干净");
+                    summaryPenaltyRow.text = $"红犯规{matchManager.MajorFoulCount}({redCardStr}, 蓝+{matchManager.OpponentPenaltyPoints}) | 蓝犯规{matchManager.BlueMajorFoulCount}({blueCardStr}, 红+{matchManager.RedPenaltyBonusPoints})";
+                }
+
+                bool isHost = lanManager != null && lanManager.IsHosting;
+                SetVisible(btnSummaryPlayAgain, isHost);
+                SetVisible(btnSummarySetup, isHost);
+                if (btnSummarySetup != null) btnSummarySetup.text = "返回大厅  Lobby";
+                if (btnSummaryMainMenu != null) btnSummaryMainMenu.text = isHost ? "关闭房间  Quit" : "断开连接  Leave";
+                return;
+            }
+
+            if (summaryTitle != null) summaryTitle.text = "Match Complete  ·  2:00 手动计时挑战结束";
+            if (summaryCaption != null) summaryCaption.text = "官方最终得分  FINAL SCORE";
+            SetVisible(btnSummaryPlayAgain, true);
+            SetVisible(btnSummarySetup, true);
+            if (btnSummarySetup != null) btnSummarySetup.text = "比赛设置  Setup";
+            if (btnSummaryMainMenu != null) btnSummaryMainMenu.text = "主菜单  Menu";
+
             if (summaryTotalScore != null) summaryTotalScore.text = matchManager.HasRedCard ? "DQ" : matchManager.TotalScore.ToString();
             if (summaryBestScore != null) summaryBestScore.text = $"历史最高 BEST: {matchManager.BestTimedScore}";
             if (summaryNewBest != null) SetVisible(summaryNewBest, matchManager.IsNewBestScore);

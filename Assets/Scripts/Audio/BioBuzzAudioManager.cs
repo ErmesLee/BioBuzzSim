@@ -112,6 +112,12 @@ namespace BioBuzzSim.Audio
             }
         }
 
+        public void SetAudioFollowRobot(VespaDrivetrainController drive, VespaTurretAndShooter shooter)
+        {
+            if (drive != null) robotDrive = drive;
+            if (shooter != null) robotShooter = shooter;
+        }
+
         public void SuppressBallImpactsBriefly(float seconds = 0.65f)
         {
             impactSuppressionUntil = Mathf.Max(impactSuppressionUntil, Time.time + seconds);

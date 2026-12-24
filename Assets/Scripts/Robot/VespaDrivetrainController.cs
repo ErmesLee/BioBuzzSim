@@ -39,11 +39,72 @@ namespace BioBuzzSim.Robot
         private Quaternion initialRotation;
         private float initialDriverHeadingOffsetDeg;
 
+        private RobotRemoteInputState remoteInput;
+        private byte lastRemoteToggleDriveSeq;
+        private byte lastRemoteResetHeadingSeq;
+        private byte lastRemoteZeroHeadingSeq;
+
+        public RobotControlSource ControlSource { get; set; } = RobotControlSource.LocalHardware;
+        public bool IsLocalAudioOwner { get; set; } = true;
         public bool IsFieldCentric => fieldCentric;
         public bool IsSlowMode { get; private set; }
         public Vector3 HorizontalVelocity => currentHorizontalVel;
         public float YawRateRad => currentYawRateRad;
         public bool InputLocked { get; set; }
+
+        public void SetRemoteInput(in RobotRemoteInputState input)
+        {
+            remoteInput = input;
+        }
+
+        public void ResetRemoteEdgeState()
+        {
+            remoteInput = default;
+            lastRemoteToggleDriveSeq = 0;
+            lastRemoteResetHeadingSeq = 0;
+            lastRemoteZeroHeadingSeq = 0;
+        }
+
+        public void SetNetworkReplicaMode(bool isReplica)
+        {
+            ControlSource = isReplica ? RobotControlSource.NetworkReplica : RobotControlSource.LocalHardware;
+            if (rb != null)
+            {
+                if (!isReplica && rb.isKinematic)
+                {
+                    rb.isKinematic = false;
+                }
+                else if (isReplica)
+                {
+                    if (!rb.isKinematic)
+                    {
+                        rb.linearVelocity = Vector3.zero;
+                        rb.angularVelocity = Vector3.zero;
+                    }
+                    rb.isKinematic = true;
+                }
+            }
+        }
+
+        public void ApplyNetworkPose(Vector3 worldPos, float yawDeg, Vector3 horizVel, bool isFieldCentric, bool isSlow, bool snap = false)
+        {
+            worldPos.y = 0.002f;
+            Quaternion targetRot = Quaternion.Euler(0f, yawDeg, 0f);
+            if (snap || (transform.position - worldPos).sqrMagnitude > 0.65f)
+            {
+                transform.position = worldPos;
+                transform.rotation = targetRot;
+            }
+            else
+            {
+                float t = 1f - Mathf.Exp(-24f * Time.deltaTime);
+                transform.position = Vector3.Lerp(transform.position, worldPos, t);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, t);
+            }
+            currentHorizontalVel = horizVel;
+            fieldCentric = isFieldCentric;
+            IsSlowMode = isSlow;
+        }
 
         public float SlowModeMultiplier
         {
@@ -87,12 +148,14 @@ namespace BioBuzzSim.Robot
 
         private void Update()
         {
+            if (ControlSource == RobotControlSource.NetworkReplica) return;
             if (InputLocked) return;
             HandleModeToggles();
         }
 
         private void FixedUpdate()
         {
+            if (ControlSource == RobotControlSource.NetworkReplica) return;
             if (InputLocked)
             {
                 currentHorizontalVel = Vector3.zero;
@@ -103,7 +166,19 @@ namespace BioBuzzSim.Robot
                 return;
             }
 
-            ReadDriveInputs(out Vector2 moveInput, out float turnInput, out bool slowHeld);
+            Vector2 moveInput;
+            float turnInput;
+            bool slowHeld;
+            if (ControlSource == RobotControlSource.RemoteInjected)
+            {
+                moveInput = remoteInput.Move;
+                turnInput = remoteInput.Turn;
+                slowHeld = remoteInput.SlowHeld;
+            }
+            else
+            {
+                ReadDriveInputs(out moveInput, out turnInput, out slowHeld);
+            }
             IsSlowMode = slowHeld;
 
             float speedScale = slowHeld ? slowModeMultiplier : 1f;
@@ -177,24 +252,59 @@ namespace BioBuzzSim.Robot
 
         public void ResetPose(Vector3 position, Quaternion rotation)
         {
-            rb.linearVelocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
+            if (rb != null && !rb.isKinematic)
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
             currentHorizontalVel = Vector3.zero;
             currentYawRateRad = 0f;
             position.y = 0.002f;
-            rb.position = position;
-            rb.rotation = rotation;
+            if (rb != null && !rb.isKinematic)
+            {
+                rb.position = position;
+                rb.rotation = rotation;
+            }
+            transform.position = position;
+            transform.rotation = rotation;
         }
 
         private void HandleModeToggles()
         {
             if (audioManager == null) audioManager = FindAnyObjectByType<BioBuzzAudioManager>();
 
+            if (ControlSource == RobotControlSource.RemoteInjected)
+            {
+                if (remoteInput.ToggleDriveSeq != lastRemoteToggleDriveSeq)
+                {
+                    lastRemoteToggleDriveSeq = remoteInput.ToggleDriveSeq;
+                    fieldCentric = !fieldCentric;
+                    if (IsLocalAudioOwner) audioManager?.PlayToggle(fieldCentric);
+                }
+
+                if (remoteInput.ResetDefaultHeadingSeq != lastRemoteResetHeadingSeq)
+                {
+                    lastRemoteResetHeadingSeq = remoteInput.ResetDefaultHeadingSeq;
+                    driverHeadingOffsetDeg = initialDriverHeadingOffsetDeg;
+                    if (robotShooter == null) robotShooter = GetComponent<VespaTurretAndShooter>();
+                    robotShooter?.SetAutoAim(true);
+                    if (IsLocalAudioOwner) audioManager?.PlayToggle(true);
+                }
+
+                if (remoteInput.ZeroHeadingSeq != lastRemoteZeroHeadingSeq)
+                {
+                    lastRemoteZeroHeadingSeq = remoteInput.ZeroHeadingSeq;
+                    driverHeadingOffsetDeg = transform.eulerAngles.y;
+                    if (IsLocalAudioOwner) audioManager?.PlayToggle(true);
+                }
+                return;
+            }
+
             // Toggle Field / Robot Centric (rebindable PS5 + Keyboard; PS5 default: Create)
             if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleDriveMode))
             {
                 fieldCentric = !fieldCentric;
-                audioManager?.PlayToggle(fieldCentric);
+                if (IsLocalAudioOwner) audioManager?.PlayToggle(fieldCentric);
             }
 
             // 1:1 with Team 19705 VespaGoBildaTeleOp.java L320-345:
@@ -205,14 +315,14 @@ namespace BioBuzzSim.Robot
                 driverHeadingOffsetDeg = initialDriverHeadingOffsetDeg;
                 if (robotShooter == null) robotShooter = GetComponent<VespaTurretAndShooter>();
                 robotShooter?.SetAutoAim(true);
-                audioManager?.PlayToggle(true);
+                if (IsLocalAudioOwner) audioManager?.PlayToggle(true);
             }
 
             // Optional custom bind (default None): calibrate current chassis facing as field-centric forward
             if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ZeroHeading))
             {
                 driverHeadingOffsetDeg = transform.eulerAngles.y;
-                audioManager?.PlayToggle(true);
+                if (IsLocalAudioOwner) audioManager?.PlayToggle(true);
             }
         }
 

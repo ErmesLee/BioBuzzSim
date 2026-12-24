@@ -1,6 +1,6 @@
 # BioBuzzSim
 
-[![Version](https://img.shields.io/badge/version-v0.2.2%20Beta-f59e0b?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v0.3%20Beta-f59e0b?style=flat-square)](CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
 [![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2064--bit-2563eb?style=flat-square)](#getting-started--从源码运行)
@@ -10,8 +10,8 @@
 An open-source 3D driver-practice simulator for the **2026–2027 FIRST Tech Challenge (FTC) BIOBUZZ™** season, built in **Unity 6.7 LTS (URP)** for realistic **PS5 DualSense** TeleOp practice with **Team 19705 WXYZ's VESPA (Gen-1)** robot.
 
 > [!NOTE]
-> 当前项目处于 **Beta 迭代开发阶段（`v0.2.2 Beta`）**，仅开放完整 Unity 源码仓库。面向所有队伍的预编译独立版安装包计划于 **`v1.0` 正式版** 起在 GitHub Releases 公开发布。  
-> *This project is currently in active Beta (`v0.2.2 Beta`). Source code is open here; prebuilt standalone binaries will be published on GitHub Releases starting at **`v1.0`**.*
+> 当前项目处于 **Beta 迭代开发阶段（`v0.3 Beta`）**，仅开放完整 Unity 源码仓库。面向所有队伍的预编译独立版安装包计划于 **`v1.0` 正式版** 起在 GitHub Releases 公开发布。  
+> *This project is currently in active Beta (`v0.3 Beta`). Source code is open here; prebuilt standalone binaries will be published on GitHub Releases starting at **`v1.0`**.*
 
 ---
 
@@ -36,10 +36,11 @@ An open-source 3D driver-practice simulator for the **2026–2027 FIRST Tech Cha
 - **闭环四连杆花铲与防卡滞保护**：舵机摇臂、连杆与花铲通过 YZ 平面两圆交点实时解算（`0.000 mm` 销轴误差），内置下放防抱 Hive 架与花筒内收铲防卡绿管扫掠保护。
 - **360° 自动瞄准与风阻解析补偿**：炮台自动瞄准 34° 倾斜五边形开口喉部，并针对镂空 Pollen 线性空气阻力（`linearDamping = 0.25`）接入闭式解析速度补偿，支持近/斜/远各射道精准入仓。
 
-### 3. 官方模式、G407 判罚与赛场音效 · Game Modes, Rules & Audio
-- **双练习模式**：支持 **自由练习（Free Practice）** 与官方 **2:00 手动计时挑战（Timed Challenge）**（1:00 解锁 Nectar、0:30 Endgame 提示、本地 Top 5 排行榜与终局加分统计）。
-- **官方规则 G407 超载判罚**：超过 4 颗球超持触发红框警报与蜂鸣，超时未吐出将判 **Major Foul（对方蓝盟 +20 分）**、每 3 秒追罚及黄牌 / 红牌 DQ。
-- **MoSim 风格界面与全手柄导航**：全屏实景主菜单、FIRST 转播底栏、暂停时真正冻结物理时间轴（`Time.timeScale = 0`）；支持 PS5 手柄全界面导航与 PS5 / 键盘全动作自定义改键（键盘默认全空）。
+### 3. 局域网 1v1 红蓝对抗、G407 判负与赛场音效 · LAN 1v1 PK, Rules & Audio
+- **免服务器局域网 1v1 红蓝 PK**：新增 60 Hz 主从权威 UDP 联机引擎（自动发现同 Wi-Fi / 热点房间 + 手动 IP / `127.0.0.1` 直连），红方房主与蓝方客机实时同步双车、双 Hive 与全部 56 颗球；支持 **2:00 红蓝对抗 PK** 与 **局域网自由联机**。
+- **官方规则 G407 双向判罚与红牌判负**：双方独立计时监控超过 4 颗球超持，超时未吐出将判 **Major Foul（直接给对方 +20 分）**、每 3 秒追罚与黄/红牌；在 2:00 红蓝 PK 中，**两黄变红触发红牌将立即 DQ 判负，对方直接获胜**！
+- **单人练习模式**：保留 **自由练习（Free Practice）** 与官方 **2:00 手动计时挑战（Timed Challenge）**（1:00 解锁 Nectar、0:30 Endgame 提示、本地 Top 5 排行榜与终局加分统计）。
+- **MoSim 风格界面与全手柄导航**：全屏实景主菜单、FIRST 转播底栏、MoSim 风格联机大厅、单人暂停真正冻结物理时间轴（`Time.timeScale = 0`）；支持 PS5 手柄全界面导航与 PS5 / 键盘全动作自定义改键（键盘默认全空）。
 - **44.1 kHz 全套程序合成音效**：23 组音效覆盖麦轮电机变速、滚轮功率变调、升调吸球、双飞轮发射、花铲舵机、Hive 翻转和弦、赛场哨音及 56 颗球碰撞，支持设置页调节主音量。
 
 ---
@@ -97,11 +98,12 @@ BioBuzzSim/
 │   │   ├── Audio/             # 44.1 kHz 程序化音效与声道池管理 (BioBuzzAudioManager)
 │   │   ├── Editor/            # 网格与贴图生成工具 (BioBuzzMeshFactory / TextureFactory)
 │   │   ├── Field/             # Hive 物理翻转、赛场重置、多机位相机 Rig
-│   │   ├── Game/              # 赛程计分、G407 判罚与 PS5/键盘键位存储 (BioBuzzMatchManager / Keybinds)
-│   │   └── Robot/             # VESPA 麦轮底盘、滚轮吸球、四连杆花铲、自瞄弹道炮台
+│   │   ├── Game/              # 赛程计分、双向 G407 判罚与 PS5/键盘键位存储 (BioBuzzMatchManager / Keybinds)
+│   │   ├── Network/           # 60 Hz 局域网 UDP 主从同步与房间发现引擎 (BioBuzzLanManager)
+│   │   └── Robot/             # VESPA 麦轮底盘、滚轮吸球、四连杆花铲、自瞄弹道炮台与远程输入抽象
 │   └── UI/                    # MoSim 风格 UI Toolkit 界面、样式与控制器 (BioBuzzHUD.uxml/.uss/Controller.cs)
 ├── docs/images/               # README 实机预览截图
-├── CHANGELOG.md               # 版本更新日志 (v0.1 ~ v0.2.2 Beta)
+├── CHANGELOG.md               # 版本更新日志 (v0.1 ~ v0.3 Beta)
 └── LICENSE                    # MIT 开源协议
 ```
 
