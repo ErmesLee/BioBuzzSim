@@ -53,7 +53,7 @@
 
                 <ui:VisualElement class="main-bottom-right" picking-mode="Ignore">
                     <ui:Label name="Loc_menu_nav_hint" text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回" class="gp-nav-hint gp-nav-hint--menu" picking-mode="Ignore" />
-                    <ui:Label text="by LGXXXXXX  ·  v0.3 Beta" class="version-stamp" picking-mode="Ignore" />
+                    <ui:Label text="by LGXXXXXX  ·  v0.3.1 Beta" class="version-stamp" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -280,7 +280,7 @@
                             <ui:Label name="BlueRefereeCardBadge" text="蓝黄牌" class="sb-card-badge hidden" />
                         </ui:VisualElement>
                         <ui:Label name="ScoreboardTitle" text="BioBuzz Simulator · 自由练习" class="sb-center-title" />
-                        <ui:Label name="ScoreboardVersionRight" text="v0.3 · LGXXXXXX" class="sb-version-right" />
+                        <ui:Label name="ScoreboardVersionRight" text="v0.3.1 · LGXXXXXX" class="sb-version-right" />
                     </ui:VisualElement>
 
                     <!-- Main Blue / White Clock / Red Bar -->
@@ -665,7 +665,7 @@
 
                         <ui:VisualElement class="mosim-setting-row">
                             <ui:Label name="Loc_credits_ver_lbl" text="当前版本" class="mosim-row-label" />
-                            <ui:Label name="CreditsVersionPill" text="v0.3 Beta (Windows 64-bit · 局域网 1v1 PK · 6 国语言)" class="keybind-pill" />
+                            <ui:Label name="CreditsVersionPill" text="v0.3.1 Beta (Windows 64-bit · 局域网 1v1 PK · 6 国语言)" class="keybind-pill" />
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-setting-row">
                             <ui:Label name="Loc_credits_ai_lbl" text="AI 协作开发" class="mosim-row-label" />

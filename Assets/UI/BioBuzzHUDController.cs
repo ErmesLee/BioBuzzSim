@@ -245,7 +245,7 @@ namespace BioBuzzSim.UI
         private Button btnLanJoinIp;
         private Button btnLanDisconnect;
         private readonly List<(Button btn, string hostIp, int port)> lanRoomButtons = new List<(Button, string, int)>();
-        private string defaultVersionRightText = "v0.3 · LGXXXXXX";
+        private string defaultVersionRightText = "v0.3.1 · LGXXXXXX";
 
         private bool inPlaySubmenu;
         private OverlayMode activeOverlay = OverlayMode.None;

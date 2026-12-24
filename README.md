@@ -4,7 +4,7 @@
   <b>简体中文</b> &nbsp;|&nbsp; <a href="README_EN.md">English</a>
 </p>
 
-[![Version](https://img.shields.io/badge/version-v0.3%20Beta-f59e0b?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v0.3.1%20Beta-f59e0b?style=flat-square)](CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
 [![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-局域网-1v1-红蓝对抗6-国语言与赛场音效)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
@@ -13,7 +13,7 @@
 **FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** 3D 赛场驾驶模拟器，专为 **PS5 DualSense** 手柄驾驶熟练度训练、真实物理机制仿真与局域网红蓝对抗打造，内置开源参赛机型 **Team 19705 WXYZ · VESPA (Gen-1)**。
 
 > [!NOTE]
-> 当前项目处于 **Beta 迭代开发阶段（`v0.3 Beta`）**，仅开放完整 Unity 源码仓库。面向所有队伍的预编译独立版安装包计划于 **`v1.0` 正式版** 起在 GitHub Releases 公开发布。
+> 当前项目处于 **Beta 迭代开发阶段（`v0.3.1 Beta`）**，仅开放完整 Unity 源码仓库。面向所有队伍的预编译独立版安装包计划于 **`v1.0` 正式版** 起在 GitHub Releases 公开发布。
 
 ---
 
@@ -108,8 +108,8 @@ BioBuzzSim/
 │   └── UI/                    # MoSim 风格 UI Toolkit 界面、多语言控制器与中/韩动态字体 (YaHei / Malgun)
 ├── docs/images/               # README 实机预览截图
 ├── README_EN.md               # 英文版项目说明
-├── CHANGELOG.md               # 中文版本更新日志 (v0.1 ~ v0.3 Beta)
-├── CHANGELOG_EN.md            # 英文版本更新日志 (v0.1 ~ v0.3 Beta)
+├── CHANGELOG.md               # 中文版本更新日志 (v0.1 ~ v0.3.1 Beta)
+├── CHANGELOG_EN.md            # 英文版本更新日志 (v0.1 ~ v0.3.1 Beta)
 └── LICENSE                    # CC BY-NC-SA 4.0 非商业开放源码协议
 ```
 
@@ -118,7 +118,7 @@ BioBuzzSim/
 ## 致谢与声明
 
 - **作者**：**LGXXXXXX**（FTC **Team 19705 WXYZ** 队长）
-- **AI 协作开发**：**Gemini 4 Neon**（协助完成 1:1 赛场建模、纯物理力臂与底盘标定、局域网 1v1 联机引擎、6 国语言本地化、MoSim 风格界面、音效系统与自动化实机测试）
+- **AI 协作开发**：**Gemini 4 Neon**
 - **机器人模型与控制参考**：**Team 19705 WXYZ**（开源 *VESPA Gen-1* 机械结构与控制逻辑参考）
 - **界面风格参考**：**MoSimulator (MoSim)** 与 *FIRST* Live Broadcast 转播界面
 - **免责声明**：本项目为社区非官方 FTC 练习模拟器，与 *FIRST®* 或 *FIRST®* Tech Challenge 官方无隶属或背书关系；赛季规则与赛场尺寸参考公开的 FTC 2026–2027 BIOBUZZ 赛季文档。

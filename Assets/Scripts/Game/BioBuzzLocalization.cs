@@ -155,11 +155,19 @@ namespace BioBuzzSim.Game
         {
             new ChangelogEntryData
             {
-                Version = "v0.3 Beta",
+                Version = "v0.3.1 Beta",
                 BadgeKey = "cl_badge_latest",
                 IsLatest = true,
                 DateAuthor = "2026-12-24 · LGXXXXXX",
-                BulletKeys = new[] { "cl_v03_1", "cl_v03_2", "cl_v03_3", "cl_v03_4" }
+                BulletKeys = new[] { "cl_v031_1", "cl_v031_2", "cl_v031_3" }
+            },
+            new ChangelogEntryData
+            {
+                Version = "v0.3 Beta",
+                BadgeKey = "cl_badge_hist",
+                IsLatest = false,
+                DateAuthor = "2026-12-24 · LGXXXXXX",
+                BulletKeys = new[] { "cl_v03_1", "cl_v03_2", "cl_v03_3" }
             },
             new ChangelogEntryData
             {
@@ -416,7 +424,7 @@ namespace BioBuzzSim.Game
             ["credits_author_role"] = new[] { "AUTHOR  ·  作者  ·  FTC TEAM 19705 WXYZ 队长", "AUTHOR  ·  CAPTAIN OF FTC TEAM 19705 WXYZ", "AUTHOR  ·  作者  ·  FTC TEAM 19705 WXYZ 隊長", "AUTOR  ·  CAPITÁN DE FTC TEAM 19705 WXYZ", "作者  ·  FTC TEAM 19705 WXYZ キャプテン", "제작자  ·  FTC TEAM 19705 WXYZ 주장 (CAPTAIN)" },
             ["credits_subtitle"] = new[] { "FTC BIOBUZZ 2026–2027 赛场驾驶模拟器  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D Driver Simulator  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 賽場駕駛模擬器  ·  Team 19705 WXYZ", "Simulador 3D FTC BIOBUZZ 2026–2027  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D ドライビングシミュレーター  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D 드라이버 시뮬레이터  ·  Team 19705 WXYZ" },
             ["credits_ver_lbl"] = new[] { "当前版本", "Version", "當前版本", "Versión", "バージョン", "현재 버전" },
-            ["credits_ver_val"] = new[] { "v0.3 Beta (Windows 64-bit · 局域网 1v1 PK · 6 国语言)", "v0.3 Beta (Windows 64-bit · LAN 1v1 PK · 6 Languages)", "v0.3 Beta (Windows 64-bit · 區網 1v1 PK · 6 國語言)", "v0.3 Beta (Windows 64-bit · LAN 1v1 PK · 6 idiomas)", "v0.3 Beta (Windows 64-bit · LAN 1v1 PK · 6言語対応)", "v0.3 Beta (Windows 64-bit · LAN 1v1 PK · 6개 언어)" },
+            ["credits_ver_val"] = new[] { "v0.3.1 Beta (Windows 64-bit · 局域网 1v1 PK · 6 国语言)", "v0.3.1 Beta (Windows 64-bit · LAN 1v1 PK · 6 Languages)", "v0.3.1 Beta (Windows 64-bit · 區網 1v1 PK · 6 國語言)", "v0.3.1 Beta (Windows 64-bit · LAN 1v1 PK · 6 idiomas)", "v0.3.1 Beta (Windows 64-bit · LAN 1v1 PK · 6言語対応)", "v0.3.1 Beta (Windows 64-bit · LAN 1v1 PK · 6개 언어)" },
             ["credits_ai_lbl"] = new[] { "AI 协作开发", "AI Co-Development", "AI 協作開發", "Codesarrollo IA", "AI 共同開発", "AI 공동 개발" },
             ["credits_cad_lbl"] = new[] { "参赛机型模型", "Robot CAD", "參賽機型模型", "CAD del robot", "ロボット CAD", "로봇 CAD" },
             ["credits_rules_lbl"] = new[] { "赛季规则参考", "Season Rules", "賽季規則參考", "Reglas de temporada", "シーズンルール参考", "시즌 규정 참고" },
@@ -487,6 +495,10 @@ namespace BioBuzzSim.Game
             ["cl_badge_latest"] = new[] { "当前版本 LATEST", "LATEST", "當前版本 LATEST", "ACTUAL", "最新版", "최신 버전" },
             ["cl_badge_hist"] = new[] { "历史版本", "ARCHIVE", "歷史版本", "ANTERIOR", "過去版", "이전 버전" },
             ["cl_badge_first"] = new[] { "首个测试版", "INITIAL BETA", "首個測試版", "PRIMERA BETA", "初回ベータ", "초기 베타" },
+
+            ["cl_v031_1"] = new[] { "• 6 国语言全界面热切换（i18n）：新增 BioBuzzLocalization 词典，支持 简体中文 / English / 繁體中文 / Español / 日本語 / 한국어 即时切换（首次启动自动匹配系统语言），主菜单顶部与「设置 → 画面音效」均可一键切换并持久化保存。", "• 6-Language Live Localization (i18n): Added BioBuzzLocalization with instant hot-swap across Simplified Chinese, English, Traditional Chinese, Spanish, Japanese, and Korean (OS auto-detect on first launch, persistent top-bar & Display Settings switcher).", "• 6 國語言全介面熱切換（i18n）：支援 簡體中文 / English / 繁體中文 / Español / 日本語 / 한국어 即時切換（首次啟動自動匹配系統語言），主選單頂部與設定頁均可一鍵切換。", "• Localización en vivo en 6 idiomas: chino simplificado/tradicional, inglés, español, japonés y coreano con detección automática y selector en menú y ajustes.", "• 6言語リアルタイム切替（i18n）：中国語(簡/繁)・英語・スペイン語・日本語・韓国語を即時切替（初回OS自動検出・設定保存対応）。", "• 6개 언어 실시간 전환(i18n): 중국어(간/번)·영어·스페인어·일본어·한국어 즉시 전환 지원 (최초 실행 시 OS 언어 자동 감지, 메인 상단 및 설정에서 전환)." },
+            ["cl_v031_2"] = new[] { "• 韩文动态字体回退与全文案覆盖：新增 MalgunDynamicOS（Malgun Gothic）回退字体确保韩文谚文零缺字；主菜单、赛前设置、局内计分栏、G407 裁判提示、局域网大厅、结算页、键位表与历代日志全量本地化。", "• Korean Hangul Fallback & Full Text Coverage: Added MalgunDynamicOS (Malgun Gothic) fallback font for crisp Korean rendering; localized every screen, live scoreboard, G407 referee alert, LAN lobby status, keybinds, and changelog.", "• 韓文動態字體回退與全文案覆蓋：新增 MalgunDynamicOS 回退字體確保韓文零缺字，所有選單、裁判提示、區網狀態與更新日誌全量本地化。", "• Fuente de respaldo coreana y cobertura total: MalgunDynamicOS para hangul nítido; todos los menús, marcador, alertas G407, sala LAN y registros traducidos.", "• 韓国語フォールバックフォント＆全画面対応：MalgunDynamicOS追加でハングル欠字ゼロ、全UI・G407警告・LANロビー・履歴を完全多言語化。", "• 한글 폴백 폰트 및 전체 텍스트 번역: MalgunDynamicOS 추가로 깨짐 없는 한글 출력, 모든 메뉴·G407 심판 알림·LAN 로비·기록 완벽 지원." },
+            ["cl_v031_3"] = new[] { "• Team 19705 WXYZ 队长署名与双语仓库：Credits 署名升级为 FTC Team 19705 WXYZ 队长（Captain）与 Gemini 4 Neon，开源仓库同步上线完整中英双语 README 与 CHANGELOG。", "• Team 19705 WXYZ Captain Credits & Bilingual Docs: Updated Credits to Captain of FTC Team 19705 WXYZ & Gemini 4 Neon, alongside full bilingual README and CHANGELOG docs.", "• Team 19705 WXYZ 隊長署名與雙語倉庫：Credits 升級為 FTC Team 19705 WXYZ 隊長與 Gemini 4 Neon，並同步上線完整中英雙語文件。", "• Créditos de Capitán y documentación bilingüe: actualizado a Capitán de FTC Team 19705 WXYZ y Gemini 4 Neon, con README y CHANGELOG bilingües.", "• キャプテン表記＆日英中バイリンガル文書：CreditsをTeam 19705 WXYZキャプテン表記へ更新、GitHub文書も完全バイリンガル化。", "• Team 19705 WXYZ 주장 표기 및 이중 언어 문서: 크레딧을 FTC Team 19705 WXYZ 주장 및 Gemini 4 Neon으로 업데이트, GitHub 영문/중문 문서 완비." },
 
             ["cl_v03_1"] = new[] { "• 局域网 1v1 红蓝对抗 PK（类 MC 自动搜房 · 免服务器）：60 Hz 主从权威 UDP 联机（632 字节同步双车、双 Hive 与 56 球），采用 Multicast + 多网卡子网广播 + 主动搜房自动列出同网房间（支持 PS5 一键加入），保留手动 IP / 127.0.0.1 直连兜底。", "• Serverless LAN 1v1 Red vs Blue PK: 60 Hz host-authoritative UDP engine (~632 B world snapshots for 2 robots, 2 Hives & 56 balls) with Minecraft-style auto room discovery (Multicast + Broadcast + Query) and manual IP / 127.0.0.1 fallback.", "• 區網 1v1 紅藍對抗 PK（類 MC 自動搜房 · 免伺服器）：60 Hz 主從權威 UDP 連線（632 位元組同步雙車、雙 Hive 與 56 球），採用 Multicast + 多網卡子網廣播自動列出同網房間，保留手動 IP 直連兜底。", "• LAN 1v1 Rojo vs Azul sin servidor: motor UDP autoritativo a 60 Hz (2 robots, 2 Hives y 56 bolas) con búsqueda automática tipo Minecraft (Multicast + Broadcast) e IP manual.", "• サーバーレスLAN 1v1対戦：60 Hz権威UDP同期（2台・2 Hive・56球）＋Minecraft風自動ルーム検索＆手動IP直結に対応。", "• 무서버 LAN 1v1 레드 vs 블루 PK: 60 Hz 호스트 권위 UDP 동기화(로봇 2대, Hive 2개, 공 56개) 및 마인크래프트식 자동 방 검색, 수동 IP 직결 지원." },
             ["cl_v03_2"] = new[] { "• 蓝方 VESPA 实车与联盟号牌：保留 100% 原版 Team 19705 红铝车身，仅将左右两侧插槽队号牌换装为联盟蓝底白字 19705；对称预装蓝方 4 球、瞄准 BlueHive，客机自动切换蓝方驾驶台与蓝侧跟车视角。", "• Authentic Blue Alliance Sign Plates: Keeps Team 19705's original red-and-aluminum VESPA chassis while swapping only the slide-in side sign plates to FTC Blue 19705, with mirrored Blue spawn, 4 preloaded Pollen, and Blue Driver Station view.", "• 藍方 VESPA 實車與聯盟號牌：保留 100% 原版 Team 19705 紅鋁車身，僅將左右兩側插槽隊號牌換裝為聯盟藍底白字 19705；對稱預裝藍方 4 球並切換藍方駕駛台視角。", "• Placas azules 19705 auténticas: conserva el chasis rojo original de Team 19705 cambiando solo las placas laterales a azul 19705, con vista de piloto azul.", "• ブルー側19705プレート再現：本来の赤アルミ車体を維持したまま側面プレートのみブルー19705仕様へ換装、青ドライバー視点に対応。", "• 블루 얼라이언스 19705 팀 번호판: 원본 레드 섀시는 유지하고 측면 슬라이드 번호판만 블루 19705로 교체, 블루 드라이버 시점 자동 전환." },

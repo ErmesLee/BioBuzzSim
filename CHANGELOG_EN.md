@@ -8,7 +8,16 @@ Featured Robot: Team 19705 WXYZ · **VESPA Gen-1**
 
 ---
 
-## v0.3 Beta (2026-12-24 · Current)
+## v0.3.1 Beta (2026-12-24 · Current)
+
+### 6-Language Live Localization (i18n) & Korean Fallback Font
+- **Instant 6-Language Hot-Swap**: Added zero-dependency `BioBuzzLocalization` covering **Simplified Chinese, English, Traditional Chinese, Spanish, Japanese, and Korean**, with first-launch OS language auto-detection, persistent `PlayerPrefs` saving, and instant switching via both the Main Menu top bar pill and **Settings → Display → Language** (mouse & PS5 DualSense supported).
+- **Zero-Tofu Korean Hangul Fallback & Full Coverage**: Added Windows native `MalgunDynamicOS.asset` (`Malgun Gothic`) as a second dynamic fallback in `BioBuzzTextSettings.asset`, ensuring crisp glyph rendering across all 6 scripts; localized all menus, HUD elements, G407 referee alerts, LAN lobby statuses, keybind labels, post-match summaries, and in-game changelog cards.
+- **Captain Credits & Bilingual Docs**: Updated Credits to **Captain of FTC Team 19705 WXYZ** and **Gemini 4 Neon**, alongside full bilingual `README.md` / `README_EN.md` and `CHANGELOG.md` / `CHANGELOG_EN.md`.
+
+---
+
+## v0.3 Beta (2026-12-24)
 
 ### Serverless LAN 1v1 Red vs Blue PK
 - **60 Hz Host-Authoritative UDP Engine**: Added `BioBuzzLanManager` where the Red Host runs authoritative PhysX physics for 2 robots, 2 Hives, and all 56 balls (~632-byte world snapshots), while the Blue Client streams 60 Hz PS5/keyboard input with packet-loss-immune monotonic edge counters and receives a 4-entry reliable EventRing for synchronized sounds and referee alerts.
@@ -18,7 +27,7 @@ Featured Robot: Team 19705 WXYZ · **VESPA Gen-1**
 ### Official FTC Audio, Bilateral G407 DQ & 6-Language Localization
 - **Official FTC Arena Sounds**: Integrated 6 classic FTC match cues — 3-2-1 English voice countdown, TeleOp 3-bell start, 0:30 Endgame whistle, and 0:00 match-end buzzer (synchronized across Solo and LAN Client).
 - **Bilateral Scoring & Instant Red Card DQ**: Added symmetric Red/Blue scoring (Hive Tip `+20`, Raised Cell `+2`, Garden A1/F6 `+1`, Loading Zone Park A5/F2 `+5`) and independent G407 referees awarding `+20` to the opponent; in **2:00 Red vs Blue PK**, a second Yellow Card triggers an **instant Red Card DQ loss**.
-- **6-Language Live i18n & Captain Credits**: Added `BioBuzzLocalization` supporting instant switching across **Simplified Chinese, English, Traditional Chinese, Spanish, Japanese, and Korean** (with `MalgunDynamicOS` Hangul fallback font and OS auto-detection), plus bilingual `README.md` / `README_EN.md` and updated **Team 19705 WXYZ Captain** & **Gemini 4 Neon** credits.
+- **Credits & Open-Source Attribution**: Added Team 19705 WXYZ attribution and Gemini 4 Neon AI co-development credits in Credits & `README.md`.
 
 ---
 
