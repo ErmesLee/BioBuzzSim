@@ -109,8 +109,9 @@ BioBuzzSim/
 
 ## 致谢与声明 · Credits & Disclaimer
 
-- **作者 / Author**: **LGXXXXXX**
-- **机器人模型与控制参考 / Robot CAD & TeleOp Reference**: **Team 19705 WXYZ**（开源 *VESPA Gen-1* 结构与控制逻辑参考）
+- **作者 / Author**: **LGXXXXXX**（FTC **Team 19705 WXYZ** 队员 · Member of FTC **Team 19705 WXYZ**）
+- **AI 协作开发 / AI Co-Development**: **Gemini 4 Neon**（协助完成 1:1 赛场建模、纯物理力臂与底盘标定、MoSim 风格界面、程序化音效与自动化实机测试）
+- **机器人模型与控制参考 / Robot CAD & TeleOp Reference**: **Team 19705 WXYZ**（开源 *VESPA Gen-1* 机械结构与控制逻辑参考）
 - **界面风格参考 / UI Inspiration**: **MoSimulator (MoSim)** 与 *FIRST* Live Broadcast 转播界面
 - **免责声明 / Disclaimer**: 本项目为社区非官方 FTC 练习模拟器，与 *FIRST®* 或 *FIRST®* Tech Challenge 官方无隶属或背书关系；赛季规则与赛场尺寸参考公开的 FTC 2026–2027 BIOBUZZ 赛季文档。
 
