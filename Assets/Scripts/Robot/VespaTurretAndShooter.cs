@@ -151,11 +151,15 @@ namespace BioBuzzSim.Robot
         private int replicaHeldCount;
         private bool replicaConfirmedFull;
 
+        [SerializeField] private int preloadStartIndex = 0;
+
         public bool IsRedAlliance => isRedAlliance;
+        public int PreloadStartIndex { get => preloadStartIndex; set => preloadStartIndex = Mathf.Max(0, value); }
+        public int RobotSlotIndex { get; set; }
         public RobotControlSource ControlSource { get; set; } = RobotControlSource.LocalHardware;
         public bool LocalAudioEnabled { get; set; } = true;
         public float CurrentTurretYawDeg => currentTurretYawDeg;
-        public event System.Action<bool, byte, byte> OnMechanismEvent;
+        public event System.Action<int, byte, byte> OnMechanismEvent;
 
         public const byte MechEventLaunch = 1;
         public const byte MechEventPickup = 2;
@@ -413,7 +417,7 @@ namespace BioBuzzSim.Robot
                 else
                 {
                     if (LocalAudioEnabled) EnsureAudioManager()?.PlayHopperFullLock();
-                    OnMechanismEvent?.Invoke(isRedAlliance, MechEventFullLock, (byte)pollenHopper.Count);
+                    OnMechanismEvent?.Invoke(RobotSlotIndex, MechEventFullLock, (byte)pollenHopper.Count);
                 }
             }
         }
@@ -531,7 +535,7 @@ namespace BioBuzzSim.Robot
             {
                 autoAimEnabled = !autoAimEnabled;
                 if (LocalAudioEnabled) EnsureAudioManager()?.PlayToggle(autoAimEnabled);
-                OnMechanismEvent?.Invoke(isRedAlliance, MechEventToggle, (byte)(autoAimEnabled ? 1 : 0));
+                OnMechanismEvent?.Invoke(RobotSlotIndex, MechEventToggle, (byte)(autoAimEnabled ? 1 : 0));
             }
 
             // Flower Scoop Down / Up (rebindable PS5 + Keyboard; PS5 defaults: D-Pad Down / Up).
@@ -549,7 +553,7 @@ namespace BioBuzzSim.Robot
             if (scoopDeployed != prevScoopDeployed)
             {
                 if (LocalAudioEnabled) EnsureAudioManager()?.PlayScoopServo(scoopDeployed);
-                OnMechanismEvent?.Invoke(isRedAlliance, MechEventScoop, (byte)(scoopDeployed ? 1 : 0));
+                OnMechanismEvent?.Invoke(RobotSlotIndex, MechEventScoop, (byte)(scoopDeployed ? 1 : 0));
             }
 
             // Outtake / Spit reverse rollers (rebindable PS5 + Keyboard; PS5 default: L1, highest priority)
@@ -969,7 +973,7 @@ namespace BioBuzzSim.Robot
             if (!snapToSlot)
             {
                 if (LocalAudioEnabled) EnsureAudioManager()?.PlayPollenPickup(pollenHopper.Count);
-                OnMechanismEvent?.Invoke(isRedAlliance, MechEventPickup, (byte)pollenHopper.Count);
+                OnMechanismEvent?.Invoke(RobotSlotIndex, MechEventPickup, (byte)pollenHopper.Count);
             }
         }
 
@@ -1019,7 +1023,7 @@ namespace BioBuzzSim.Robot
                 EntryLocalPos = clampedEntry
             });
             if (LocalAudioEnabled) EnsureAudioManager()?.PlayNectarPass();
-            OnMechanismEvent?.Invoke(isRedAlliance, MechEventNectar, 0);
+            OnMechanismEvent?.Invoke(RobotSlotIndex, MechEventNectar, 0);
         }
 
         private static Vector3 EvalUpperNectarChannelLocal(Vector3 entryLocal, float t)
@@ -1076,7 +1080,7 @@ namespace BioBuzzSim.Robot
             ball.angularVelocity = spinAxis * 22f;
             reintakeLockoutUntil[ball] = Time.time + 0.45f;
             if (LocalAudioEnabled) EnsureAudioManager()?.PlayPollenLaunch();
-            OnMechanismEvent?.Invoke(isRedAlliance, MechEventLaunch, 0);
+            OnMechanismEvent?.Invoke(RobotSlotIndex, MechEventLaunch, 0);
         }
 
         private void EjectPollenFront(float ejectSpeed, bool gentleAutoReject = false)
@@ -1102,7 +1106,7 @@ namespace BioBuzzSim.Robot
             reintakeLockoutUntil[ball] = Time.time + 0.55f;
             nextIntakeTime = Time.time + 0.25f;
             if (LocalAudioEnabled) EnsureAudioManager()?.PlayPollenSpit(gentleAutoReject);
-            OnMechanismEvent?.Invoke(isRedAlliance, MechEventSpit, (byte)(gentleAutoReject ? 1 : 0));
+            OnMechanismEvent?.Invoke(RobotSlotIndex, MechEventSpit, (byte)(gentleAutoReject ? 1 : 0));
         }
 
         private void UpdateHeldBallPositions()
@@ -1525,11 +1529,12 @@ namespace BioBuzzSim.Robot
 
         private void PreloadInitialHopperBalls()
         {
+            if (!gameObject.activeInHierarchy) return;
             string prefix = isRedAlliance ? "Pollen_RedPreload_" : "Pollen_BluePreload_";
             int preloadCap = Mathf.Min(legalPollenLimit, maxTotalCapacity);
             for (int i = 0; i < preloadCap && HeldCount < preloadCap; i++)
             {
-                GameObject obj = GameObject.Find(prefix + i);
+                GameObject obj = GameObject.Find(prefix + (preloadStartIndex + i));
                 if (obj != null && obj.TryGetComponent(out Rigidbody rb))
                 {
                     CapturePollenInHopper(rb, snapToSlot: true);

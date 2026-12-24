@@ -718,10 +718,11 @@
                         <ui:Label name="LanPingBadge" text="PORT 47777" class="lan-ping-badge" />
                     </ui:VisualElement>
 
-                    <ui:VisualElement class="lan-columns-row">
-                        <!-- Left Column: Host (Red Alliance) -->
+                    <!-- VIEW A: NOT IN ROOM (Host Setup + Minecraft-Style Auto Room Browser) -->
+                    <ui:VisualElement name="LanBrowseView" class="lan-columns-row">
+                        <!-- Left Column: Create Host Room -->
                         <ui:VisualElement class="lan-col-card lan-col-card--red">
-                            <ui:Label name="Loc_lan_host_title" text="红方房主  HOST (RED ALLIANCE)" class="lan-col-title lan-col-title--red" />
+                            <ui:Label name="Loc_lan_host_title" text="创建联机房间  HOST (MAX 2v2)" class="lan-col-title lan-col-title--red" />
                             <ui:VisualElement class="mosim-header-divider" />
 
                             <ui:VisualElement class="mosim-setting-row">
@@ -731,18 +732,17 @@
 
                             <ui:VisualElement class="mosim-setting-row">
                                 <ui:Label name="Loc_lan_mode_lbl" text="对战模式" class="mosim-row-label" />
-                                <ui:Button name="BtnLanModeToggle" text="2:00 红蓝 PK (红牌判负)" class="mosim-dropdown-btn" />
+                                <ui:Button name="BtnLanModeToggle" text="2:00 红蓝对抗 (红牌判负)" class="mosim-dropdown-btn" />
                             </ui:VisualElement>
 
-                            <ui:Label name="Loc_lan_host_hint" text="红方房主负责物理运算与计分；规则 G407 超载判罚直接给对方 +20 分，两黄变红将立即判负！" class="lan-helper-note" />
+                            <ui:Label name="Loc_lan_host_hint" text="最高支持 2v2 共 4 人局域网联机！进房后所有玩家均可自由点选红/蓝阵营槽位，红蓝两边均至少有 1 人即可开赛。" class="lan-helper-note" />
 
                             <ui:VisualElement class="lan-btn-stack">
-                                <ui:Button name="BtnLanHostToggle" text="创建红方房间" class="mosim-blue-btn lan-action-btn" />
-                                <ui:Button name="BtnLanStartMatch" text="开始红蓝对抗" class="mosim-start-btn lan-action-btn lan-action-btn--start hidden" />
+                                <ui:Button name="BtnLanHostCreate" text="创建联机房间" class="mosim-blue-btn lan-action-btn" />
                             </ui:VisualElement>
                         </ui:VisualElement>
 
-                        <!-- Right Column: Client (Blue Alliance · Minecraft-Style Auto Room Browser + IP Fallback) -->
+                        <!-- Right Column: Minecraft-Style Auto Room Browser + IP Direct Connect -->
                         <ui:VisualElement class="lan-col-card lan-col-card--blue">
                             <ui:VisualElement class="lan-col-header-row">
                                 <ui:Label name="Loc_lan_rooms_title" text="搜索局域网房间" class="lan-col-title lan-col-title--blue" />
@@ -752,18 +752,7 @@
 
                             <ui:Label name="LanScanStatusLabel" text="正在自动搜索局域网房间..." class="lan-sub-label" />
                             <ui:ScrollView name="LanRoomsList" class="lan-rooms-list" />
-                            <ui:Label name="LanRoomsEmpty" text="暂未发现附近房间 · 请确认房主已点「创建红方房间」且在同一 Wi-Fi / 手机热点下（无需输 IP，搜到后点一下即可加入）" class="lan-rooms-empty" />
-
-                            <ui:VisualElement name="LanRosterBox" class="lan-roster-box hidden">
-                                <ui:VisualElement class="lan-roster-row">
-                                    <ui:Label name="Loc_lan_roster_red" text="红方阵营 RED" class="lan-roster-side lan-roster-side--red" />
-                                    <ui:Label name="LanRosterRedVal" text="19705 VESPA" class="lan-roster-val" />
-                                </ui:VisualElement>
-                                <ui:VisualElement class="lan-roster-row lan-roster-row--divider">
-                                    <ui:Label name="Loc_lan_roster_blue" text="蓝方阵营 BLUE" class="lan-roster-side lan-roster-side--blue" />
-                                    <ui:Label name="LanRosterBlueVal" text="等待加入..." class="lan-roster-val" />
-                                </ui:VisualElement>
-                            </ui:VisualElement>
+                            <ui:Label name="LanRoomsEmpty" text="暂未发现附近房间 · 请确认房主已创建房间且在同一 Wi-Fi / 手机热点下" class="lan-rooms-empty" />
 
                             <ui:VisualElement name="LanDirectConnectSection" class="lan-direct-section">
                                 <ui:VisualElement class="lan-fallback-divider" />
@@ -774,6 +763,75 @@
                                     <ui:Button name="BtnLanJoinIp" text="IP 直连" class="mosim-mini-blue-btn lan-ip-join-btn" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- VIEW B: IN ROOM (4-Slot Selectable Red 1/2 vs Blue 1/2 2v2 Lobby!) -->
+                    <ui:VisualElement name="LanRoomView" class="lan-columns-row hidden">
+                        <!-- Left Column: Red Alliance (Slot 0 & Slot 1) + Host Match Controls -->
+                        <ui:VisualElement class="lan-col-card lan-col-card--red">
+                            <ui:VisualElement class="lan-col-header-row">
+                                <ui:Label name="Loc_lan_roster_red" text="红方阵营 RED" class="lan-col-title lan-col-title--red" />
+                                <ui:Label name="LanRedCountPill" text="1 / 2" class="mosim-dark-pill" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="mosim-header-divider" />
+
+                            <ui:VisualElement class="lan-slots-stack">
+                                <ui:Button name="BtnLanSlot0" class="lan-slot-btn lan-slot-btn--red">
+                                    <ui:VisualElement class="lan-slot-left" picking-mode="Ignore">
+                                        <ui:Label name="Loc_lan_slot_red1" text="红方 1 号位  RED 1" class="lan-slot-code lan-slot-code--red" picking-mode="Ignore" />
+                                        <ui:Label name="LanSlotPlayer0" text="空位 · 点击加入" class="lan-slot-player" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                    <ui:Label name="LanSlotBadge0" text="加入" class="lan-slot-badge" picking-mode="Ignore" />
+                                </ui:Button>
+
+                                <ui:Button name="BtnLanSlot1" class="lan-slot-btn lan-slot-btn--red">
+                                    <ui:VisualElement class="lan-slot-left" picking-mode="Ignore">
+                                        <ui:Label name="Loc_lan_slot_red2" text="红方 2 号位  RED 2" class="lan-slot-code lan-slot-code--red" picking-mode="Ignore" />
+                                        <ui:Label name="LanSlotPlayer1" text="空位 · 点击加入" class="lan-slot-player" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                    <ui:Label name="LanSlotBadge1" text="加入" class="lan-slot-badge" picking-mode="Ignore" />
+                                </ui:Button>
+                            </ui:VisualElement>
+
+                            <ui:VisualElement name="LanRoomHostModeRow" class="mosim-setting-row">
+                                <ui:Label name="Loc_lan_mode_lbl" text="对战模式" class="mosim-row-label" />
+                                <ui:Button name="BtnLanRoomModeToggle" text="2:00 红蓝对抗 (红牌判负)" class="mosim-dropdown-btn" />
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="lan-btn-stack">
+                                <ui:Button name="BtnLanStartMatch" text="开始比赛" class="mosim-start-btn lan-action-btn lan-action-btn--start hidden" />
+                                <ui:Button name="BtnLanHostClose" text="关闭房间" class="mosim-blue-btn lan-action-btn hidden" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- Right Column: Blue Alliance (Slot 2 & Slot 3) + Room Info / Leave -->
+                        <ui:VisualElement class="lan-col-card lan-col-card--blue">
+                            <ui:VisualElement class="lan-col-header-row">
+                                <ui:Label name="Loc_lan_roster_blue" text="蓝方阵营 BLUE" class="lan-col-title lan-col-title--blue" />
+                                <ui:Label name="LanBlueCountPill" text="0 / 2" class="mosim-dark-pill" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="mosim-header-divider" />
+
+                            <ui:VisualElement class="lan-slots-stack">
+                                <ui:Button name="BtnLanSlot2" class="lan-slot-btn lan-slot-btn--blue">
+                                    <ui:VisualElement class="lan-slot-left" picking-mode="Ignore">
+                                        <ui:Label name="Loc_lan_slot_blue1" text="蓝方 1 号位  BLUE 1" class="lan-slot-code lan-slot-code--blue" picking-mode="Ignore" />
+                                        <ui:Label name="LanSlotPlayer2" text="空位 · 点击加入" class="lan-slot-player" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                    <ui:Label name="LanSlotBadge2" text="加入" class="lan-slot-badge" picking-mode="Ignore" />
+                                </ui:Button>
+
+                                <ui:Button name="BtnLanSlot3" class="lan-slot-btn lan-slot-btn--blue">
+                                    <ui:VisualElement class="lan-slot-left" picking-mode="Ignore">
+                                        <ui:Label name="Loc_lan_slot_blue2" text="蓝方 2 号位  BLUE 2" class="lan-slot-code lan-slot-code--blue" picking-mode="Ignore" />
+                                        <ui:Label name="LanSlotPlayer3" text="空位 · 点击加入" class="lan-slot-player" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                    <ui:Label name="LanSlotBadge3" text="加入" class="lan-slot-badge" picking-mode="Ignore" />
+                                </ui:Button>
+                            </ui:VisualElement>
+
+                            <ui:Label name="LanRoomInfoNote" text="点击任意空槽切换红蓝阵营 · 两边均有玩家即可开赛" class="lan-room-ip-pill" />
 
                             <ui:VisualElement class="lan-btn-stack">
                                 <ui:Button name="BtnLanDisconnect" text="断开连接" class="pause-btn lan-action-btn hidden" />

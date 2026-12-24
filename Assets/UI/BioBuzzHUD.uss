@@ -2001,6 +2001,126 @@
     border-color: #FFFFFF;
 }
 
+.lan-action-btn--disabled {
+    background-color: #334155;
+    border-color: rgba(148, 163, 184, 0.30);
+    color: #94A3B8;
+}
+
+/* 4-Slot 2v2 Selectable Alliance Slot Buttons */
+.lan-slots-stack {
+    flex-direction: column;
+    margin-top: 6px;
+    margin-bottom: 10px;
+}
+
+.lan-slot-btn {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    background-color: rgba(12, 20, 40, 0.78);
+    border-width: 1.5px;
+    border-color: rgba(148, 163, 184, 0.28);
+    border-left-width: 5px;
+    border-radius: 7px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    min-height: 58px;
+    transition-property: background-color, border-color;
+    transition-duration: 0.12s;
+}
+
+.lan-slot-btn--red {
+    border-left-color: #EF4444;
+}
+
+.lan-slot-btn--blue {
+    border-left-color: #3B82F6;
+}
+
+.lan-slot-btn--mine {
+    background-color: rgba(30, 58, 138, 0.55);
+    border-color: rgba(250, 204, 21, 0.90);
+}
+
+.lan-slot-btn--occupied {
+    background-color: rgba(22, 34, 64, 0.88);
+    border-color: rgba(148, 163, 184, 0.40);
+}
+
+.lan-slot-btn--empty:hover,
+.lan-slot-btn.gp-focus {
+    background-color: rgba(37, 99, 235, 0.45);
+    border-color: #FFFFFF;
+}
+
+.lan-slot-left {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.lan-slot-code {
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 0.5px;
+}
+
+.lan-slot-code--red {
+    color: #FCA5A5;
+}
+
+.lan-slot-code--blue {
+    color: #93C5FD;
+}
+
+.lan-slot-player {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: #FFFFFF;
+    margin-top: 2px;
+}
+
+.lan-slot-player--empty {
+    color: #94A3B8;
+    -unity-font-style: normal;
+}
+
+.lan-slot-badge {
+    font-size: 12px;
+    -unity-font-style: bold;
+    padding: 3px 9px;
+    border-radius: 4px;
+    background-color: rgba(59, 130, 246, 0.25);
+    color: #DBEAFE;
+}
+
+.lan-slot-badge--mine {
+    background-color: var(--first-gold);
+    color: #111319;
+}
+
+.lan-slot-badge--join {
+    background-color: rgba(34, 197, 94, 0.24);
+    color: #86EFAC;
+}
+
+.lan-room-controls-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.lan-room-ip-pill {
+    font-size: 13px;
+    color: var(--text-soft);
+    background-color: rgba(10, 16, 32, 0.65);
+    border-radius: 6px;
+    padding: 9px 12px;
+    margin-top: 4px;
+    white-space: normal;
+}
+
 .lan-direct-section {
     flex-direction: column;
     margin-top: auto;

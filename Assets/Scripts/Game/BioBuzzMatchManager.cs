@@ -158,6 +158,20 @@ namespace BioBuzzSim.Game
             }
         }
 
+        public const int MaxRobotSlots = 4; // 0=Red1, 1=Red2, 2=Blue1, 3=Blue2
+        private static readonly Vector3[] SlotSpawnPositions =
+        {
+            new Vector3(-1.580f, 0.002f, -0.920f), // Red 1 (Tile A2)
+            new Vector3(-1.580f, 0.002f,  0.340f), // Red 2 (Tile A4 - clear of Flower A3 & Park A5)
+            new Vector3( 1.580f, 0.002f,  0.920f), // Blue 1 (Tile F5)
+            new Vector3( 1.580f, 0.002f, -0.340f)  // Blue 2 (Tile F3 - clear of Flower F4 & Park F2)
+        };
+        private static readonly float[] SlotSpawnYaws = { 90f, 90f, 270f, 270f };
+
+        private readonly VespaDrivetrainController[] slotDrives = new VespaDrivetrainController[MaxRobotSlots];
+        private readonly VespaTurretAndShooter[] slotShooters = new VespaTurretAndShooter[MaxRobotSlots];
+        private readonly OverloadTrackerState[] slotOverload = new OverloadTrackerState[MaxRobotSlots];
+
         private const int MajorFoulPointValue = 20;
         private const float OverloadGraceSeconds5 = 1.50f;
         private const float OverloadGraceSeconds6 = 0.80f;
@@ -170,9 +184,11 @@ namespace BioBuzzSim.Game
         public MatchPhase CurrentPhase { get; private set; } = MatchPhase.MainMenu;
         public LanSessionRole NetworkRole { get; private set; } = LanSessionRole.Solo;
         public MatchOutcome Outcome { get; private set; } = MatchOutcome.None;
+        public int LocalSlotIndex { get; private set; } = 0;
+        public byte ActiveSlotMask { get; private set; } = 0x01;
         public bool IsLanMode => NetworkRole != LanSessionRole.Solo;
         public bool IsTimedMode => CurrentMode == GameMode.TimedChallenge || CurrentMode == GameMode.LanPkTimed;
-        public bool LocalPlayerIsBlue => NetworkRole == LanSessionRole.ClientBlue;
+        public bool LocalPlayerIsBlue => IsLanMode && LocalSlotIndex >= 2;
         public bool IsLanPauseMenuOpen { get; private set; }
         public ArenaCameraRig.CameraPreset PreferredCameraPreset { get; private set; } = ArenaCameraRig.CameraPreset.RedDriverStation;
         public bool ShowFps { get; private set; } = true;
@@ -216,15 +232,17 @@ namespace BioBuzzSim.Game
         public int RaisedCellPoints => RaisedCellBallCount * 2;
         public int RedGardenBallCount { get; private set; }
         public int RedGardenPoints => RedGardenBallCount;
-        public bool IsRobotParked { get; private set; }
-        public int ParkPoints => IsRobotParked ? 5 : 0;
+        public int RedParkedRobotCount { get; private set; }
+        public bool IsRobotParked => RedParkedRobotCount > 0;
+        public int ParkPoints => RedParkedRobotCount * 5;
 
         public int BlueRaisedCellBallCount { get; private set; }
         public int BlueRaisedCellPoints => BlueRaisedCellBallCount * 2;
         public int BlueGardenBallCount { get; private set; }
         public int BlueGardenPoints => BlueGardenBallCount;
-        public bool IsBlueRobotParked { get; private set; }
-        public int BlueParkPoints => IsBlueRobotParked ? 5 : 0;
+        public int BlueParkedRobotCount { get; private set; }
+        public bool IsBlueRobotParked => BlueParkedRobotCount > 0;
+        public int BlueParkPoints => BlueParkedRobotCount * 5;
 
         public int LiveScore => HiveTipPoints + RedPenaltyBonusPoints;
         public int EndOfMatchBonus => RaisedCellPoints + RedGardenPoints + ParkPoints;
@@ -240,12 +258,14 @@ namespace BioBuzzSim.Game
         public bool IsNewBestScore { get; private set; }
         public IReadOnlyList<ScoreRecord> ScoreHistory => scoreHistory;
 
-        public VespaDrivetrainController RobotDrive => robotDrive;
-        public VespaTurretAndShooter RobotShooter => robotShooter;
-        public VespaDrivetrainController BlueRobotDrive => blueRobotDrive;
-        public VespaTurretAndShooter BlueRobotShooter => blueRobotShooter;
-        public VespaDrivetrainController LocalRobotDrive => LocalPlayerIsBlue && blueRobotDrive != null ? blueRobotDrive : robotDrive;
-        public VespaTurretAndShooter LocalRobotShooter => LocalPlayerIsBlue && blueRobotShooter != null ? blueRobotShooter : robotShooter;
+        public VespaDrivetrainController RobotDrive => slotDrives[0] != null ? slotDrives[0] : robotDrive;
+        public VespaTurretAndShooter RobotShooter => slotShooters[0] != null ? slotShooters[0] : robotShooter;
+        public VespaDrivetrainController BlueRobotDrive => slotDrives[2] != null ? slotDrives[2] : blueRobotDrive;
+        public VespaTurretAndShooter BlueRobotShooter => slotShooters[2] != null ? slotShooters[2] : blueRobotShooter;
+        public VespaDrivetrainController GetSlotDrive(int slot) => (slot >= 0 && slot < MaxRobotSlots) ? slotDrives[slot] : null;
+        public VespaTurretAndShooter GetSlotShooter(int slot) => (slot >= 0 && slot < MaxRobotSlots) ? slotShooters[slot] : null;
+        public VespaDrivetrainController LocalRobotDrive => (LocalSlotIndex >= 0 && LocalSlotIndex < MaxRobotSlots && slotDrives[LocalSlotIndex] != null) ? slotDrives[LocalSlotIndex] : robotDrive;
+        public VespaTurretAndShooter LocalRobotShooter => (LocalSlotIndex >= 0 && LocalSlotIndex < MaxRobotSlots && slotShooters[LocalSlotIndex] != null) ? slotShooters[LocalSlotIndex] : robotShooter;
         public ArenaCameraRig CameraRig => cameraRig;
         public HivePivotBalancer RedHive => redHive;
         public HivePivotBalancer BlueHive => blueHive;
@@ -337,10 +357,22 @@ namespace BioBuzzSim.Game
                 }
             }
 
-            EvaluateRuleG407Overload(Time.deltaTime, isRed: true, robotShooter, ref redG407);
-            if (NetworkRole == LanSessionRole.HostRed && blueRobotShooter != null && blueRobotShooter.gameObject.activeInHierarchy && CurrentPhase == MatchPhase.Playing)
+            if (NetworkRole == LanSessionRole.Solo)
             {
-                EvaluateRuleG407Overload(Time.deltaTime, isRed: false, blueRobotShooter, ref blueG407);
+                EvaluateRuleG407Overload(Time.deltaTime, slotIndex: 0, slotShooters[0] != null ? slotShooters[0] : robotShooter);
+            }
+            else if (NetworkRole == LanSessionRole.HostRed && CurrentPhase == MatchPhase.Playing)
+            {
+                for (int s = 0; s < MaxRobotSlots; s++)
+                {
+                    if ((ActiveSlotMask & (1 << s)) == 0) continue;
+                    var sh = slotShooters[s];
+                    if (sh != null && sh.gameObject.activeInHierarchy)
+                    {
+                        EvaluateRuleG407Overload(Time.deltaTime, slotIndex: s, sh);
+                        if (CurrentPhase != MatchPhase.Playing) break;
+                    }
+                }
             }
 
             if (CurrentPhase == MatchPhase.Playing && Time.time >= nextScoreEvalTime)
@@ -355,79 +387,103 @@ namespace BioBuzzSim.Game
             Time.timeScale = 1f;
         }
 
-        public void ConfigureLanSession(LanSessionRole role, bool timedPk)
+        public void ConfigureLanSession(LanSessionRole role, bool timedPk, int localSlot = 0, byte activeSlotMask = 0x05)
         {
             ResolveSceneReferences();
+            EnsureFourSlotRobots();
+
             NetworkRole = role;
             IsLanPauseMenuOpen = false;
             Outcome = MatchOutcome.None;
 
-            bool enableBlue = role != LanSessionRole.Solo;
-            if (blueRobotDrive != null)
-            {
-                blueRobotDrive.gameObject.SetActive(enableBlue);
-            }
-
             bool isClient = role == LanSessionRole.ClientBlue;
+            bool isHost = role == LanSessionRole.HostRed;
+            LocalSlotIndex = role == LanSessionRole.Solo ? 0 : Mathf.Clamp(localSlot, 0, MaxRobotSlots - 1);
+            ActiveSlotMask = role == LanSessionRole.Solo ? (byte)0x01 : activeSlotMask;
+
             if (redHive != null) redHive.SetNetworkReplicaMode(isClient);
             if (blueHive != null) blueHive.SetNetworkReplicaMode(isClient);
             if (fieldResetController != null) fieldResetController.SetClientBallKinematicMode(isClient);
 
-            if (robotDrive != null)
+            for (int s = 0; s < MaxRobotSlots; s++)
             {
-                robotDrive.SetNetworkReplicaMode(isClient);
-                robotDrive.ControlSource = isClient ? RobotControlSource.NetworkReplica : RobotControlSource.LocalHardware;
-                robotDrive.IsLocalAudioOwner = !isClient;
-            }
-            if (robotShooter != null)
-            {
-                robotShooter.SetNetworkReplicaMode(isClient);
-                robotShooter.ControlSource = isClient ? RobotControlSource.NetworkReplica : RobotControlSource.LocalHardware;
-                robotShooter.LocalAudioEnabled = !isClient;
+                var drv = slotDrives[s];
+                var sht = slotShooters[s];
+                if (drv == null) continue;
+
+                bool active = (ActiveSlotMask & (1 << s)) != 0;
+                drv.gameObject.SetActive(active);
+
+                if (isClient)
+                {
+                    drv.SetNetworkReplicaMode(true);
+                    drv.ControlSource = RobotControlSource.NetworkReplica;
+                    drv.IsLocalAudioOwner = false;
+                    if (sht != null)
+                    {
+                        sht.SetNetworkReplicaMode(true);
+                        sht.ControlSource = RobotControlSource.NetworkReplica;
+                        sht.LocalAudioEnabled = false;
+                    }
+                }
+                else if (isHost)
+                {
+                    bool isLocalHostRobot = (s == LocalSlotIndex);
+                    drv.SetNetworkReplicaMode(false);
+                    drv.ControlSource = isLocalHostRobot ? RobotControlSource.LocalHardware : RobotControlSource.RemoteInjected;
+                    drv.IsLocalAudioOwner = isLocalHostRobot;
+                    drv.ResetRemoteEdgeState();
+                    if (sht != null)
+                    {
+                        sht.SetNetworkReplicaMode(false);
+                        sht.ControlSource = isLocalHostRobot ? RobotControlSource.LocalHardware : RobotControlSource.RemoteInjected;
+                        sht.LocalAudioEnabled = isLocalHostRobot;
+                        sht.ResetRemoteEdgeState();
+                    }
+                }
+                else
+                {
+                    // Solo mode (slot 0 only)
+                    drv.SetNetworkReplicaMode(false);
+                    drv.ControlSource = RobotControlSource.LocalHardware;
+                    drv.IsLocalAudioOwner = (s == 0);
+                    drv.ResetRemoteEdgeState();
+                    if (sht != null)
+                    {
+                        sht.SetNetworkReplicaMode(false);
+                        sht.ControlSource = RobotControlSource.LocalHardware;
+                        sht.LocalAudioEnabled = (s == 0);
+                        sht.ResetRemoteEdgeState();
+                    }
+                }
+
+                // Show floating beacon above ONLY the local player's robot during LAN play (prevents 2v2 teammate mix-up!)
+                drv.SetLocalPlayerMarkerVisible(role != LanSessionRole.Solo && active && s == LocalSlotIndex, isBlueAlliance: s >= 2);
             }
 
-            if (blueRobotDrive != null)
-            {
-                blueRobotDrive.SetNetworkReplicaMode(isClient);
-                blueRobotDrive.ControlSource = role == LanSessionRole.HostRed
-                    ? RobotControlSource.RemoteInjected
-                    : (isClient ? RobotControlSource.NetworkReplica : RobotControlSource.LocalHardware);
-                blueRobotDrive.IsLocalAudioOwner = false;
-                blueRobotDrive.ResetRemoteEdgeState();
-            }
-            if (blueRobotShooter != null)
-            {
-                blueRobotShooter.SetNetworkReplicaMode(isClient);
-                blueRobotShooter.ControlSource = role == LanSessionRole.HostRed
-                    ? RobotControlSource.RemoteInjected
-                    : (isClient ? RobotControlSource.NetworkReplica : RobotControlSource.LocalHardware);
-                blueRobotShooter.LocalAudioEnabled = false;
-                blueRobotShooter.ResetRemoteEdgeState();
-            }
-
-            if (enableBlue)
+            if (role != LanSessionRole.Solo)
             {
                 CurrentMode = timedPk ? GameMode.LanPkTimed : GameMode.LanPkFree;
             }
 
             if (cameraRig != null)
             {
-                Transform follow = isClient && blueRobotDrive != null ? blueRobotDrive.transform : (robotDrive != null ? robotDrive.transform : null);
-                cameraRig.SetFollowTarget(follow, isBlueAlliance: isClient);
+                Transform follow = LocalRobotDrive != null ? LocalRobotDrive.transform : null;
+                cameraRig.SetFollowTarget(follow, isBlueAlliance: LocalPlayerIsBlue);
             }
 
             audioManager?.SetAudioFollowRobot(LocalRobotDrive, LocalRobotShooter);
         }
 
-        public void StartLanMatchAsHost(bool timedPk)
+        public void StartLanMatchAsHost(bool timedPk, int localSlot = 0, byte activeSlotMask = 0x05)
         {
             Time.timeScale = 1f;
             PlayUiConfirm();
-            ConfigureLanSession(LanSessionRole.HostRed, timedPk);
+            ConfigureLanSession(LanSessionRole.HostRed, timedPk, localSlot, activeSlotMask);
             ResetMatchStateAndField(applyDriverCamera: false);
             if (cameraRig != null)
             {
-                cameraRig.SetPreset(ArenaCameraRig.CameraPreset.RedDriverStation);
+                cameraRig.SetPreset(LocalPlayerIsBlue ? ArenaCameraRig.CameraPreset.BlueDriverStation : ArenaCameraRig.CameraPreset.RedDriverStation);
             }
 
             if (timedPk)
@@ -454,7 +510,7 @@ namespace BioBuzzSim.Game
             int redPenaltyBonus,
             int redRaisedCells,
             int redGarden,
-            bool redParked,
+            int redParkedCount,
             int redFouls,
             int redCards,
             bool redOverloaded,
@@ -463,7 +519,7 @@ namespace BioBuzzSim.Game
             int bluePenaltyFromRed,
             int blueRaisedCells,
             int blueGarden,
-            bool blueParked,
+            int blueParkedCount,
             int blueFouls,
             int blueCards,
             bool blueOverloaded,
@@ -489,7 +545,7 @@ namespace BioBuzzSim.Game
             RedPenaltyBonusPoints = redPenaltyBonus;
             RaisedCellBallCount = redRaisedCells;
             RedGardenBallCount = redGarden;
-            IsRobotParked = redParked;
+            RedParkedRobotCount = redParkedCount;
             redG407.MajorFoulCount = redFouls;
             redG407.YellowCardCount = redCards;
             redG407.IsOverloaded = redOverloaded;
@@ -499,7 +555,7 @@ namespace BioBuzzSim.Game
             OpponentPenaltyPoints = bluePenaltyFromRed;
             BlueRaisedCellBallCount = blueRaisedCells;
             BlueGardenBallCount = blueGarden;
-            IsBlueRobotParked = blueParked;
+            BlueParkedRobotCount = blueParkedCount;
             blueG407.MajorFoulCount = blueFouls;
             blueG407.YellowCardCount = blueCards;
             blueG407.IsOverloaded = blueOverloaded;
@@ -513,7 +569,7 @@ namespace BioBuzzSim.Game
                     IsLanPauseMenuOpen = false;
                     if (cameraRig != null)
                     {
-                        cameraRig.SetPreset(ArenaCameraRig.CameraPreset.BlueDriverStation);
+                        cameraRig.SetPreset(LocalPlayerIsBlue ? ArenaCameraRig.CameraPreset.BlueDriverStation : ArenaCameraRig.CameraPreset.RedDriverStation);
                     }
                 }
                 else if (phase == MatchPhase.Finished)
@@ -554,9 +610,9 @@ namespace BioBuzzSim.Game
                     break;
                 case NetEvtOverloadWarn:
                 {
-                    bool isRed = arg1 != 0;
+                    int slotIdx = arg1;
                     int held = arg2;
-                    if (isRed == !LocalPlayerIsBlue)
+                    if (slotIdx == LocalSlotIndex)
                     {
                         audioManager?.PlayRefereeAlarm();
                         OnRefereeAlert?.Invoke(RefereeAlertLevel.Warning, BioBuzzLocalization.F("ref_warn", held, 4));
@@ -730,7 +786,7 @@ namespace BioBuzzSim.Game
         {
             if (NetworkRole == LanSessionRole.HostRed)
             {
-                StartLanMatchAsHost(CurrentMode == GameMode.LanPkTimed);
+                StartLanMatchAsHost(CurrentMode == GameMode.LanPkTimed, LocalSlotIndex, ActiveSlotMask);
             }
             else if (CurrentMode == GameMode.TimedChallenge)
             {
@@ -955,14 +1011,15 @@ namespace BioBuzzSim.Game
             OpponentPenaltyPoints = 0;
             redG407.Reset();
             blueG407.Reset();
+            for (int s = 0; s < MaxRobotSlots; s++) slotOverload[s].Reset();
             lastKnownRedTipCount = 0;
             lastKnownBlueTipCount = 0;
             RaisedCellBallCount = 0;
             RedGardenBallCount = 0;
-            IsRobotParked = false;
+            RedParkedRobotCount = 0;
             BlueRaisedCellBallCount = 0;
             BlueGardenBallCount = 0;
-            IsBlueRobotParked = false;
+            BlueParkedRobotCount = 0;
             IsNewBestScore = false;
             endgameAlertFired = false;
 
@@ -1053,53 +1110,105 @@ namespace BioBuzzSim.Game
             RedGardenBallCount = redGardenCount;
             BlueGardenBallCount = blueGardenCount;
 
-            // 3. Red Loading Zone Park (Tile A5) & Blue Loading Zone Park (Tile F2) = +5 pts end-of-match
+            // 3. Red Loading Zone Park (Tile A5) & Blue Loading Zone Park (Tile F2) = +5 pts per parked robot (up to +10 in 2v2!)
             float pad = 0.18f;
-            if (robotDrive != null)
-            {
-                Vector3 rp = robotDrive.transform.position;
-                float loadMinX = -HalfField - pad;
-                float loadMaxX = -HalfField + TileSize + pad;
-                float loadMinZ = -HalfField + TileSize * 4f - pad;
-                float loadMaxZ = -HalfField + TileSize * 5f + pad;
-                IsRobotParked = rp.x >= loadMinX && rp.x <= loadMaxX && rp.z >= loadMinZ && rp.z <= loadMaxZ;
-            }
+            float redLoadMinX = -HalfField - pad;
+            float redLoadMaxX = -HalfField + TileSize + pad;
+            float redLoadMinZ = -HalfField + TileSize * 4f - pad;
+            float redLoadMaxZ = -HalfField + TileSize * 5f + pad;
 
-            if (blueRobotDrive != null && blueRobotDrive.gameObject.activeInHierarchy)
+            int redParked = 0;
+            for (int s = 0; s <= 1; s++)
             {
-                Vector3 bp = blueRobotDrive.transform.position;
-                float loadMinX = HalfField - TileSize - pad;
-                float loadMaxX = HalfField + pad;
-                float loadMinZ = -HalfField + TileSize - pad;
-                float loadMaxZ = -HalfField + TileSize * 2f + pad;
-                IsBlueRobotParked = bp.x >= loadMinX && bp.x <= loadMaxX && bp.z >= loadMinZ && bp.z <= loadMaxZ;
+                var drv = slotDrives[s] != null ? slotDrives[s] : (s == 0 ? robotDrive : null);
+                if (drv == null || !drv.gameObject.activeInHierarchy) continue;
+                Vector3 rp = drv.transform.position;
+                if (rp.x >= redLoadMinX && rp.x <= redLoadMaxX && rp.z >= redLoadMinZ && rp.z <= redLoadMaxZ)
+                {
+                    redParked++;
+                }
             }
-            else
+            RedParkedRobotCount = redParked;
+
+            float blueLoadMinX = HalfField - TileSize - pad;
+            float blueLoadMaxX = HalfField + pad;
+            float blueLoadMinZ = -HalfField + TileSize - pad;
+            float blueLoadMaxZ = -HalfField + TileSize * 2f + pad;
+
+            int blueParked = 0;
+            for (int s = 2; s <= 3; s++)
             {
-                IsBlueRobotParked = false;
+                var drv = slotDrives[s] != null ? slotDrives[s] : (s == 2 ? blueRobotDrive : null);
+                if (drv == null || !drv.gameObject.activeInHierarchy) continue;
+                Vector3 bp = drv.transform.position;
+                if (bp.x >= blueLoadMinX && bp.x <= blueLoadMaxX && bp.z >= blueLoadMinZ && bp.z <= blueLoadMaxZ)
+                {
+                    blueParked++;
+                }
             }
+            BlueParkedRobotCount = blueParked;
         }
 
         private void SetGameplayInputLocked(bool locked)
         {
-            if (robotDrive != null) robotDrive.InputLocked = locked;
-            if (robotShooter != null) robotShooter.InputLocked = locked;
-            if (blueRobotDrive != null) blueRobotDrive.InputLocked = locked;
-            if (blueRobotShooter != null) blueRobotShooter.InputLocked = locked;
+            for (int s = 0; s < MaxRobotSlots; s++)
+            {
+                if (slotDrives[s] != null) slotDrives[s].InputLocked = locked;
+                if (slotShooters[s] != null) slotShooters[s].InputLocked = locked;
+            }
             if (cameraRig != null) cameraRig.InputLocked = locked;
         }
 
         private void SetLocalInputLockedOnly(bool locked)
         {
-            if (LocalPlayerIsBlue)
+            if (NetworkRole == LanSessionRole.ClientBlue)
             {
                 if (cameraRig != null) cameraRig.InputLocked = locked;
             }
             else
             {
-                if (robotDrive != null) robotDrive.InputLocked = locked;
-                if (robotShooter != null) robotShooter.InputLocked = locked;
+                var drv = LocalRobotDrive;
+                var sht = LocalRobotShooter;
+                if (drv != null) drv.InputLocked = locked;
+                if (sht != null) sht.InputLocked = locked;
                 if (cameraRig != null) cameraRig.InputLocked = locked;
+            }
+        }
+
+        private void EnsureFourSlotRobots()
+        {
+            if (slotDrives[0] == null && robotDrive != null)
+            {
+                slotDrives[0] = robotDrive;
+                slotShooters[0] = robotShooter;
+                if (slotShooters[0] != null) { slotShooters[0].PreloadStartIndex = 0; slotShooters[0].RobotSlotIndex = 0; }
+            }
+            if (slotDrives[2] == null && blueRobotDrive != null)
+            {
+                slotDrives[2] = blueRobotDrive;
+                slotShooters[2] = blueRobotShooter;
+                if (slotShooters[2] != null) { slotShooters[2].PreloadStartIndex = 0; slotShooters[2].RobotSlotIndex = 2; }
+            }
+
+            // Runtime-clone Red 2 & Blue 2 cleanly on demand (zero scene YAML bloat, exact model/collider/plate parity!)
+            if (slotDrives[1] == null && slotDrives[0] != null)
+            {
+                GameObject red2Go = Instantiate(slotDrives[0].gameObject, SlotSpawnPositions[1], Quaternion.Euler(0f, SlotSpawnYaws[1], 0f));
+                red2Go.name = "VESPA_19705_Red2";
+                slotDrives[1] = red2Go.GetComponent<VespaDrivetrainController>();
+                slotShooters[1] = red2Go.GetComponent<VespaTurretAndShooter>();
+                if (slotShooters[1] != null) { slotShooters[1].PreloadStartIndex = 4; slotShooters[1].RobotSlotIndex = 1; }
+                red2Go.SetActive(false);
+            }
+
+            if (slotDrives[3] == null && slotDrives[2] != null)
+            {
+                GameObject blue2Go = Instantiate(slotDrives[2].gameObject, SlotSpawnPositions[3], Quaternion.Euler(0f, SlotSpawnYaws[3], 0f));
+                blue2Go.name = "VESPA_19705_Blue2";
+                slotDrives[3] = blue2Go.GetComponent<VespaDrivetrainController>();
+                slotShooters[3] = blue2Go.GetComponent<VespaTurretAndShooter>();
+                if (slotShooters[3] != null) { slotShooters[3].PreloadStartIndex = 4; slotShooters[3].RobotSlotIndex = 3; }
+                blue2Go.SetActive(false);
             }
         }
 
@@ -1125,6 +1234,18 @@ namespace BioBuzzSim.Game
 
             if (!robotDrive) robotDrive = FindAnyObjectByType<VespaDrivetrainController>();
             if (!robotShooter) robotShooter = FindAnyObjectByType<VespaTurretAndShooter>();
+            if (slotDrives[0] == null && robotDrive != null)
+            {
+                slotDrives[0] = robotDrive;
+                slotShooters[0] = robotShooter;
+                if (slotShooters[0] != null) { slotShooters[0].PreloadStartIndex = 0; slotShooters[0].RobotSlotIndex = 0; }
+            }
+            if (slotDrives[2] == null && blueRobotDrive != null)
+            {
+                slotDrives[2] = blueRobotDrive;
+                slotShooters[2] = blueRobotShooter;
+                if (slotShooters[2] != null) { slotShooters[2].PreloadStartIndex = 0; slotShooters[2].RobotSlotIndex = 2; }
+            }
 
             HivePivotBalancer[] hives = FindObjectsByType<HivePivotBalancer>();
             for (int i = 0; i < hives.Length; i++)
@@ -1213,12 +1334,17 @@ namespace BioBuzzSim.Game
             PlayerPrefs.SetString(HistoryPrefsKey, string.Join(";", serialized));
         }
 
-        private void EvaluateRuleG407Overload(float dt, bool isRed, VespaTurretAndShooter shooter, ref OverloadTrackerState state)
+        private void EvaluateRuleG407Overload(float dt, int slotIndex, VespaTurretAndShooter shooter)
         {
+            bool isRed = slotIndex < 2;
+            ref OverloadTrackerState state = ref slotOverload[slotIndex];
+            ref OverloadTrackerState allianceState = ref (isRed ? ref redG407 : ref blueG407);
+
             if (shooter == null)
             {
                 state.IsOverloaded = false;
                 state.NextFoulRemaining = 0f;
+                RefreshAllianceOverloadAggregate(isRed, ref allianceState);
                 return;
             }
 
@@ -1234,6 +1360,7 @@ namespace BioBuzzSim.Game
                 state.NextContinuousFoulAt = 0f;
                 state.NextBeepTime = 0f;
                 state.NextFoulRemaining = 0f;
+                RefreshAllianceOverloadAggregate(isRed, ref allianceState);
                 return;
             }
 
@@ -1242,11 +1369,12 @@ namespace BioBuzzSim.Game
             bool isBlatantHoarding = held >= limit + 2; // 6/4 physical max stuffed into throat
             float grace = isBlatantHoarding ? OverloadGraceSeconds6 : OverloadGraceSeconds5;
 
+            bool isLocalHostRobot = (slotIndex == LocalSlotIndex);
             if (!state.WarningSent)
             {
                 state.WarningSent = true;
                 state.NextBeepTime = Time.time + 0.70f;
-                if (isRed)
+                if (isLocalHostRobot)
                 {
                     audioManager?.PlayRefereeAlarm();
                     OnRefereeAlert?.Invoke(
@@ -1255,13 +1383,13 @@ namespace BioBuzzSim.Game
                 }
                 else
                 {
-                    OnArenaNetworkEvent?.Invoke(NetEvtOverloadWarn, 0, (byte)held);
+                    OnArenaNetworkEvent?.Invoke(NetEvtOverloadWarn, (byte)slotIndex, (byte)held);
                 }
             }
             else if (!state.FoulIssuedThisEpisode && Time.time >= state.NextBeepTime)
             {
-                if (isRed) audioManager?.PlayRefereeAlarm();
-                else OnArenaNetworkEvent?.Invoke(NetEvtOverloadWarn, 0, (byte)held);
+                if (isLocalHostRobot) audioManager?.PlayRefereeAlarm();
+                else OnArenaNetworkEvent?.Invoke(NetEvtOverloadWarn, (byte)slotIndex, (byte)held);
                 state.NextBeepTime = Time.time + 0.70f;
             }
 
@@ -1272,7 +1400,7 @@ namespace BioBuzzSim.Game
                 {
                     state.FoulIssuedThisEpisode = true;
                     state.NextContinuousFoulAt = state.Timer + ContinuousFoulIntervalSeconds;
-                    AssessG407MajorFoul(isRed, ref state, held, limit, isStrategic: isBlatantHoarding);
+                    AssessG407MajorFoul(isRed, ref allianceState, held, limit, isStrategic: isBlatantHoarding);
                 }
             }
             else
@@ -1281,8 +1409,27 @@ namespace BioBuzzSim.Game
                 if (state.Timer >= state.NextContinuousFoulAt)
                 {
                     state.NextContinuousFoulAt += ContinuousFoulIntervalSeconds;
-                    AssessG407MajorFoul(isRed, ref state, held, limit, isStrategic: isBlatantHoarding);
+                    AssessG407MajorFoul(isRed, ref allianceState, held, limit, isStrategic: isBlatantHoarding);
                 }
+            }
+
+            RefreshAllianceOverloadAggregate(isRed, ref allianceState);
+        }
+
+        private void RefreshAllianceOverloadAggregate(bool isRed, ref OverloadTrackerState allianceState)
+        {
+            int start = isRed ? 0 : 2;
+            bool anyOver = slotOverload[start].IsOverloaded || slotOverload[start + 1].IsOverloaded;
+            allianceState.IsOverloaded = anyOver;
+            if (!anyOver)
+            {
+                allianceState.NextFoulRemaining = 0f;
+            }
+            else
+            {
+                float r0 = slotOverload[start].IsOverloaded ? slotOverload[start].NextFoulRemaining : 99f;
+                float r1 = slotOverload[start + 1].IsOverloaded ? slotOverload[start + 1].NextFoulRemaining : 99f;
+                allianceState.NextFoulRemaining = Mathf.Min(r0, r1);
             }
         }
 

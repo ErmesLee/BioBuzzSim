@@ -1808,11 +1808,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BioBuzzSim.Robot.VespaDrivetrainController
   maxForwardSpeed: 2.06
   maxStrafeSpeed: 1.8
-  maxTurnSpeedDeg: 285
+  maxTurnSpeedDeg: 370
   linearAccelRate: 8.2
   linearDecelRate: 10.5
-  angularAccelRate: 24
-  angularDecelRate: 30
+  angularAccelRate: 42
+  angularDecelRate: 50
   slowModeMultiplier: 0.38
   stickDeadzone: 0.08
   fieldCentric: 1

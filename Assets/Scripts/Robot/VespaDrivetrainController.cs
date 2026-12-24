@@ -18,11 +18,11 @@ namespace BioBuzzSim.Robot
         [Header("VESPA 19705 Real-Code & CAD Calibrated Drivetrain Specs")]
         [SerializeField] private float maxForwardSpeed = 2.06f;      // m/s (81.24 in/s = 1/coast_kV; 89% of 461.5 RPM CAD free speed 2.32 m/s)
         [SerializeField] private float maxStrafeSpeed = 1.80f;       // m/s (~87% Mecanum lateral efficiency on 96mm wheels)
-        [SerializeField] private float maxTurnSpeedDeg = 285f;       // deg/s (real 350x340mm wheelbase loaded spin rate)
+        [SerializeField] private float maxTurnSpeedDeg = 370f;       // deg/s (real 13:1 461.5 RPM Mecanum w = v / (lx+ly) ~ 365-385 deg/s)
         [SerializeField] private float linearAccelRate = 8.2f;       // m/s^2 4-motor 13:1 traction ramp on EVA foam
         [SerializeField] private float linearDecelRate = 10.5f;      // m/s^2 DcMotor ZeroPowerBehavior.BRAKE
-        [SerializeField] private float angularAccelRate = 24f;       // rad/s^2
-        [SerializeField] private float angularDecelRate = 30f;       // rad/s^2
+        [SerializeField] private float angularAccelRate = 42f;       // rad/s^2 snappy 4-motor rotation response
+        [SerializeField] private float angularDecelRate = 50f;       // rad/s^2 crisp ZeroPowerBehavior.BRAKE stop
         [SerializeField] private float slowModeMultiplier = 0.38f;   // R1 precision mode
         [SerializeField] private float stickDeadzone = 0.08f;
 
@@ -54,6 +54,56 @@ namespace BioBuzzSim.Robot
         private Collider[] cachedColliders;
         private bool[] cachedColliderWasEnabled;
         private bool replicaCollidersDisabled;
+        private Transform localMarkerTransform;
+        private Material localMarkerMat;
+
+        public void SetLocalPlayerMarkerVisible(bool visible, bool isBlueAlliance)
+        {
+            if (visible && localMarkerTransform == null)
+            {
+                var markerGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                markerGo.name = "LocalPlayerBeacon";
+                var col = markerGo.GetComponent<Collider>();
+                if (col != null) Destroy(col);
+
+                markerGo.transform.SetParent(transform, false);
+                markerGo.transform.localPosition = new Vector3(0f, 0.66f, 0f);
+                markerGo.transform.localScale = new Vector3(0.085f, 0.085f, 0.085f);
+                markerGo.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
+
+                Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+                localMarkerMat = new Material(shader);
+                var mr = markerGo.GetComponent<MeshRenderer>();
+                if (mr != null)
+                {
+                    mr.sharedMaterial = localMarkerMat;
+                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    mr.receiveShadows = false;
+                }
+                localMarkerTransform = markerGo.transform;
+            }
+
+            if (localMarkerTransform != null)
+            {
+                localMarkerTransform.gameObject.SetActive(visible);
+                if (visible && localMarkerMat != null)
+                {
+                    Color c = isBlueAlliance ? new Color(0.22f, 0.82f, 1.0f, 1f) : new Color(1.0f, 0.84f, 0.12f, 1f);
+                    if (localMarkerMat.HasProperty("_BaseColor")) localMarkerMat.SetColor("_BaseColor", c);
+                    if (localMarkerMat.HasProperty("_Color")) localMarkerMat.SetColor("_Color", c);
+                }
+            }
+        }
+
+        private void AnimateLocalMarker()
+        {
+            if (localMarkerTransform != null && localMarkerTransform.gameObject.activeSelf)
+            {
+                float t = Time.unscaledTime;
+                localMarkerTransform.localPosition = new Vector3(0f, 0.66f + Mathf.Sin(t * 4.2f) * 0.032f, 0f);
+                localMarkerTransform.localRotation = Quaternion.Euler(45f, t * 110f, 45f);
+            }
+        }
 
         public RobotControlSource ControlSource { get; set; } = RobotControlSource.LocalHardware;
         public bool IsLocalAudioOwner { get; set; } = true;
@@ -202,6 +252,7 @@ namespace BioBuzzSim.Robot
 
         private void Update()
         {
+            AnimateLocalMarker();
             if (ControlSource == RobotControlSource.NetworkReplica)
             {
                 UpdateNetworkReplicaTransform();
