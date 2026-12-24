@@ -14,7 +14,7 @@ Featured Robot: Team 19705 WXYZ · **VESPA Gen-1**
 - **6-Language Settings Dropdown**: Added zero-dependency `BioBuzzLocalization` covering **Simplified Chinese, English, Traditional Chinese, Spanish, Japanese, and Korean**, with first-launch OS language auto-detection, persistent `PlayerPrefs` saving, and a MoSim-styled clickable dropdown menu in **Settings → Display → Language** (mouse & PS5 DualSense supported).
 - **Authentic A-Frame Floor Surface**: Per Assembly Guide Section 8.13 (`Under Tile Strips` sit underneath the foam tiles during Event Field Setup), removed the two visible on-mat `UnderTileStrip` bars while retaining both authentic `FrameFootBar` channels.
 - **Zero-Tofu Korean Hangul Fallback & Full Coverage**: Added Windows native `MalgunDynamicOS.asset` (`Malgun Gothic`) as a second dynamic fallback in `BioBuzzTextSettings.asset`, ensuring crisp glyph rendering across all 6 scripts; localized all menus, HUD elements, G407 referee alerts, LAN lobby statuses, keybind labels, post-match summaries, and in-game changelog cards.
-- **Captain Credits & Bilingual Docs**: Updated Credits to **Captain of FTC Team 19705 WXYZ** and **Gemini 4 Neon**, alongside full bilingual `README.md` / `README_EN.md` and `CHANGELOG.md` / `CHANGELOG_EN.md`.
+- **Full Bilingual Docs**: Added complete Simplified Chinese and English `README.md` / `README_EN.md` and `CHANGELOG.md` / `CHANGELOG_EN.md`.
 
 ---
 

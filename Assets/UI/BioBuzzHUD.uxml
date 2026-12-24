@@ -12,7 +12,7 @@
             <ui:VisualElement class="main-top-bar" picking-mode="Ignore">
                 <ui:VisualElement name="MainTitleWatermark" class="main-brand-pill" picking-mode="Ignore">
                     <ui:VisualElement class="brand-dot-red" />
-                    <ui:Label text="FTC BIOBUZZ · TEAM 19705 VESPA" class="main-brand-text" />
+                    <ui:Label text="FTC BIOBUZZ · TEAM 19705" class="main-brand-text" />
                 </ui:VisualElement>
 
                 <ui:VisualElement class="main-top-icons">
