@@ -75,6 +75,20 @@ namespace BioBuzzSim.Game
             RedCard = 3
         }
 
+        public enum DisplayWindowMode
+        {
+            ExclusiveFullScreen = 0,
+            BorderlessFullscreen = 1,
+            Windowed = 2
+        }
+
+        public struct DisplayResolutionOption
+        {
+            public int Width;
+            public int Height;
+            public string Label;
+        }
+
         public struct ScoreRecord
         {
             public int FinalScore;
@@ -90,6 +104,16 @@ namespace BioBuzzSim.Game
         private const string ShowFpsPrefsKey = "BioBuzzSim_ShowFps";
         private const string CameraFovPrefsKey = "BioBuzzSim_DriverFov";
         private const string PreferredCamPrefsKey = "BioBuzzSim_PreferredCamV2";
+        private const string DisplayModePrefsKey = "BioBuzzSim_DisplayMode_v1";
+        private const string ResWidthPrefsKey = "BioBuzzSim_ResWidth_v1";
+        private const string ResHeightPrefsKey = "BioBuzzSim_ResHeight_v1";
+
+        private readonly List<DisplayResolutionOption> availableResolutions = new List<DisplayResolutionOption>(16);
+        public DisplayWindowMode DisplayMode { get; private set; } = DisplayWindowMode.ExclusiveFullScreen;
+        public int ResolutionWidth { get; private set; } = 1920;
+        public int ResolutionHeight { get; private set; } = 1080;
+        public IReadOnlyList<DisplayResolutionOption> AvailableResolutions => availableResolutions;
+        public string CurrentResolutionLabel => FormatResolutionLabel(ResolutionWidth, ResolutionHeight);
 
         private const float HalfField = 1.8288f; // 6 ft
         private const float TileSize = 0.6096f;  // 24 in
@@ -850,6 +874,119 @@ namespace BioBuzzSim.Game
             audioManager?.SetMasterVolume(volume01);
         }
 
+        public void SetDisplayMode(DisplayWindowMode mode)
+        {
+            ApplyDisplaySettings(mode, ResolutionWidth, ResolutionHeight, save: true);
+        }
+
+        public void SetDisplayResolution(int width, int height)
+        {
+            ApplyDisplaySettings(DisplayMode, width, height, save: true);
+        }
+
+        public void ApplyDisplaySettings(DisplayWindowMode mode, int width, int height, bool save = true)
+        {
+            DisplayMode = mode;
+            ResolutionWidth = Mathf.Clamp(width, 1024, 7680);
+            ResolutionHeight = Mathf.Clamp(height, 600, 4320);
+
+            if (save)
+            {
+                PlayerPrefs.SetInt(DisplayModePrefsKey, (int)DisplayMode);
+                PlayerPrefs.SetInt(ResWidthPrefsKey, ResolutionWidth);
+                PlayerPrefs.SetInt(ResHeightPrefsKey, ResolutionHeight);
+                PlayerPrefs.Save();
+            }
+
+#if !UNITY_EDITOR
+            FullScreenMode unityMode;
+            switch (DisplayMode)
+            {
+                case DisplayWindowMode.ExclusiveFullScreen:
+                    unityMode = FullScreenMode.ExclusiveFullScreen;
+                    break;
+                case DisplayWindowMode.BorderlessFullscreen:
+                    unityMode = FullScreenMode.FullScreenWindow;
+                    break;
+                default:
+                    unityMode = FullScreenMode.Windowed;
+                    break;
+            }
+            Screen.SetResolution(ResolutionWidth, ResolutionHeight, unityMode);
+#endif
+        }
+
+        private void BuildAvailableResolutions(out int nativeW, out int nativeH)
+        {
+            int maxW = Display.main != null && Display.main.systemWidth >= 1024 ? Display.main.systemWidth : Screen.currentResolution.width;
+            int maxH = Display.main != null && Display.main.systemHeight >= 600 ? Display.main.systemHeight : Screen.currentResolution.height;
+            if (maxW < 1024 || maxH < 600) { maxW = 1920; maxH = 1080; }
+            nativeW = maxW;
+            nativeH = maxH;
+
+            var seen = new HashSet<long>();
+            availableResolutions.Clear();
+
+            void TryAdd(int w, int h)
+            {
+                if (w < 1024 || h < 600) return;
+                if (w > maxW || h > maxH) return;
+                long key = ((long)w << 16) | (uint)h;
+                if (seen.Add(key))
+                {
+                    availableResolutions.Add(new DisplayResolutionOption
+                    {
+                        Width = w,
+                        Height = h,
+                        Label = FormatResolutionLabel(w, h)
+                    });
+                }
+            }
+
+            TryAdd(maxW, maxH);
+
+            Resolution[] sysRes = Screen.resolutions;
+            if (sysRes != null)
+            {
+                for (int i = 0; i < sysRes.Length; i++)
+                {
+                    TryAdd(sysRes[i].width, sysRes[i].height);
+                }
+            }
+
+            int[,] presets =
+            {
+                { 3840, 2160 }, { 3440, 1440 }, { 2560, 1600 }, { 2560, 1440 },
+                { 2560, 1080 }, { 1920, 1200 }, { 1920, 1080 }, { 1680, 1050 },
+                { 1600, 900  }, { 1440, 900  }, { 1366, 768  }, { 1280, 800  },
+                { 1280, 720  }, { 1024, 768  }
+            };
+            for (int i = 0; i < presets.GetLength(0); i++)
+            {
+                TryAdd(presets[i, 0], presets[i, 1]);
+            }
+
+            availableResolutions.Sort((a, b) =>
+            {
+                int cmpW = b.Width.CompareTo(a.Width);
+                return cmpW != 0 ? cmpW : b.Height.CompareTo(a.Height);
+            });
+        }
+
+        public static string FormatResolutionLabel(int w, int h)
+        {
+            if (w <= 0 || h <= 0) return "1920 × 1080";
+            float aspect = (float)w / h;
+            string ratioTag;
+            if (Mathf.Abs(aspect - 16f / 9f) < 0.03f) ratioTag = "16:9";
+            else if (Mathf.Abs(aspect - 16f / 10f) < 0.03f) ratioTag = "16:10";
+            else if (Mathf.Abs(aspect - 21f / 9f) < 0.08f) ratioTag = "21:9";
+            else if (Mathf.Abs(aspect - 4f / 3f) < 0.03f) ratioTag = "4:3";
+            else if (Mathf.Abs(aspect - 3f / 2f) < 0.03f) ratioTag = "3:2";
+            else ratioTag = $"{aspect:0.0}:1";
+            return $"{w} × {h}  ({ratioTag})";
+        }
+
         public void ResetSettingsToDefaults()
         {
             PlayUiClick();
@@ -867,6 +1004,9 @@ namespace BioBuzzSim.Game
             {
                 robotShooter.SetAutoAim(true);
             }
+
+            BuildAvailableResolutions(out int natW, out int natH);
+            ApplyDisplaySettings(DisplayWindowMode.ExclusiveFullScreen, natW, natH, save: true);
 
             PlayerPrefs.SetInt(PreferredCamPrefsKey, (int)PreferredCameraPreset);
             PlayerPrefs.SetFloat(CameraFovPrefsKey, 58f);
@@ -1285,6 +1425,21 @@ namespace BioBuzzSim.Game
             {
                 PreferredCameraPreset = (ArenaCameraRig.CameraPreset)savedCam;
             }
+
+            BuildAvailableResolutions(out int nativeW, out int nativeH);
+            int savedDispMode = PlayerPrefs.GetInt(DisplayModePrefsKey, (int)DisplayWindowMode.ExclusiveFullScreen);
+            if (savedDispMode < 0 || savedDispMode > (int)DisplayWindowMode.Windowed)
+            {
+                savedDispMode = (int)DisplayWindowMode.ExclusiveFullScreen;
+            }
+            int savedW = PlayerPrefs.GetInt(ResWidthPrefsKey, nativeW);
+            int savedH = PlayerPrefs.GetInt(ResHeightPrefsKey, nativeH);
+            if (savedW < 1024 || savedH < 600 || savedW > nativeW || savedH > nativeH)
+            {
+                savedW = nativeW;
+                savedH = nativeH;
+            }
+            ApplyDisplaySettings((DisplayWindowMode)savedDispMode, savedW, savedH, save: false);
 
             scoreHistory.Clear();
             string raw = PlayerPrefs.GetString(HistoryPrefsKey, string.Empty);

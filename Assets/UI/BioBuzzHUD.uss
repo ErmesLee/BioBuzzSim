@@ -556,7 +556,13 @@
     border-color: rgba(248, 113, 113, 0.85);
     border-radius: 8px;
     padding: 5px;
-    min-width: 196px;
+    min-width: 210px;
+    max-height: 320px;
+    overflow: hidden;
+}
+
+.lang-dropdown-scroll {
+    max-height: 306px;
 }
 
 .lang-dropdown-option {
@@ -679,6 +685,7 @@
 
 .broadcast-dock {
     width: 980px;
+    max-width: 95%;
     flex-direction: column;
     align-items: stretch;
 }
@@ -1273,11 +1280,12 @@
 .overlay-center {
     justify-content: center;
     align-items: center;
-    padding: 40px 80px;
+    padding: 24px 36px;
 }
 
 .tabbed-window {
     width: 1280px;
+    max-width: 95%;
     flex-direction: column;
 }
 
@@ -1781,6 +1789,7 @@
 /* LAN 1v1 Red vs Blue PK Lobby */
 .lan-window {
     width: 1120px;
+    max-width: 95%;
 }
 
 .lan-status-banner {
@@ -2182,6 +2191,7 @@
  * ============================================================================ */
 .lang-splash-window {
     width: 780px;
+    max-width: 92%;
     border-width: 1.5px;
     border-color: rgba(248, 113, 113, 0.45);
     border-top-width: 4px;

@@ -35,6 +35,14 @@ namespace BioBuzzSim.UI
             Changelog = 3
         }
 
+        private enum SettingsDropdownKind
+        {
+            None = 0,
+            Language = 1,
+            DisplayMode = 2,
+            Resolution = 3
+        }
+
         private static readonly ArenaCameraRig.CameraPreset[] SelectableCameras =
         {
             ArenaCameraRig.CameraPreset.RedDriverStation,
@@ -172,11 +180,14 @@ namespace BioBuzzSim.UI
         private Button btnSetShowFps;
         private Slider sliderVolume;
         private Label valVolume;
+        private Button btnSetDisplayMode;
+        private Button btnSetResolution;
         private Button btnSetLanguage;
         private VisualElement langDropdownBackdrop;
         private VisualElement langDropdownMenu;
-        private readonly List<Button> langOptionButtons = new List<Button>(BioBuzzLocalization.LanguageCount);
-        private bool langDropdownOpen;
+        private ScrollView dropdownScroll;
+        private readonly List<Button> dropdownOptionButtons = new List<Button>(16);
+        private SettingsDropdownKind openDropdownKind = SettingsDropdownKind.None;
         private Button btnSettingsReset;
         private enum RebindDevice
         {
@@ -576,7 +587,7 @@ namespace BioBuzzSim.UI
         public void OpenSettings(int tabIndex = 0)
         {
             matchManager?.PlayUiClick();
-            SetLanguageDropdownOpen(false, playSound: false);
+            CloseSettingsDropdown(playSound: false);
             activeOverlay = OverlayMode.Settings;
             activeSettingsTab = (SettingsTab)Mathf.Clamp(tabIndex, 0, 3);
             if (activeSettingsTab == SettingsTab.Changelog && changelogScroll != null)
@@ -618,7 +629,7 @@ namespace BioBuzzSim.UI
         public void CloseOverlays()
         {
             CancelKeybindListening();
-            SetLanguageDropdownOpen(false, playSound: false);
+            CloseSettingsDropdown(playSound: false);
             if (activeOverlay != OverlayMode.None)
             {
                 if (activeOverlay == OverlayMode.LanguageSplash)
@@ -766,10 +777,12 @@ namespace BioBuzzSim.UI
             btnSetShowFps = root.Q<Button>("BtnSetShowFps");
             sliderVolume = root.Q<Slider>("SliderVolume");
             valVolume = root.Q<Label>("ValVolume");
+            btnSetDisplayMode = root.Q<Button>("BtnSetDisplayMode");
+            btnSetResolution = root.Q<Button>("BtnSetResolution");
             btnSetLanguage = root.Q<Button>("BtnSetLanguage");
             langDropdownBackdrop = root.Q<VisualElement>("LangDropdownBackdrop");
             langDropdownMenu = root.Q<VisualElement>("LangDropdownMenu");
-            langDropdownOpen = false;
+            openDropdownKind = SettingsDropdownKind.None;
             btnSettingsReset = root.Q<Button>("BtnSettingsReset");
             keybindListenHint = root.Q<Label>("KeybindListenHint");
             settingsGamepadHint = root.Q<Label>("SettingsGamepadHint");
@@ -863,6 +876,7 @@ namespace BioBuzzSim.UI
                 btnPauseResume, btnPauseRestart, btnPauseSettings, btnPauseScores, btnPauseSetup, btnPauseMainMenu,
                 btnSummaryPlayAgain, btnSummarySetup, btnSummaryMainMenu,
                 btnSetDriveMode, btnSetAutoAim, sliderSlowSpeed, sliderDeadzone,
+                btnSetDisplayMode, btnSetResolution, btnSetLanguage,
                 btnSetDefaultCam, sliderFov, btnSetShowFps, sliderVolume, btnSettingsReset,
                 btnScoresBack, btnScoresClear, btnCreditsBack, btnCreditsClose,
                 btnLanBack, btnLanModeToggle, btnLanHostCreate, btnLanRoomModeToggle, btnLanStartMatch, btnLanHostClose, btnLanRefresh, btnLanJoinIp, btnLanDisconnect,
@@ -965,22 +979,24 @@ namespace BioBuzzSim.UI
 
             // Settings Overlay
             if (btnSettingsBack != null) btnSettingsBack.clicked += CloseOverlays;
-            if (tabControls != null) tabControls.clicked += () => { CancelKeybindListening(); SetLanguageDropdownOpen(false, playSound: false); activeSettingsTab = SettingsTab.Controls; RefreshAllUI(); };
-            if (tabKeybinds != null) tabKeybinds.clicked += () => { CancelKeybindListening(); SetLanguageDropdownOpen(false, playSound: false); activeSettingsTab = SettingsTab.Keybinds; RefreshAllUI(); };
-            if (tabDisplay != null) tabDisplay.clicked += () => { CancelKeybindListening(); SetLanguageDropdownOpen(false, playSound: false); activeSettingsTab = SettingsTab.Display; RefreshAllUI(); };
-            if (tabChangelog != null) tabChangelog.clicked += () => { CancelKeybindListening(); SetLanguageDropdownOpen(false, playSound: false); activeSettingsTab = SettingsTab.Changelog; if (changelogScroll != null) changelogScroll.scrollOffset = Vector2.zero; RefreshAllUI(); };
+            if (tabControls != null) tabControls.clicked += () => { CancelKeybindListening(); CloseSettingsDropdown(playSound: false); activeSettingsTab = SettingsTab.Controls; RefreshAllUI(); };
+            if (tabKeybinds != null) tabKeybinds.clicked += () => { CancelKeybindListening(); CloseSettingsDropdown(playSound: false); activeSettingsTab = SettingsTab.Keybinds; RefreshAllUI(); };
+            if (tabDisplay != null) tabDisplay.clicked += () => { CancelKeybindListening(); CloseSettingsDropdown(playSound: false); activeSettingsTab = SettingsTab.Display; RefreshAllUI(); };
+            if (tabChangelog != null) tabChangelog.clicked += () => { CancelKeybindListening(); CloseSettingsDropdown(playSound: false); activeSettingsTab = SettingsTab.Changelog; if (changelogScroll != null) changelogScroll.scrollOffset = Vector2.zero; RefreshAllUI(); };
             if (btnSetDriveMode != null) btnSetDriveMode.clicked += ToggleDriveMode;
             if (btnSetAutoAim != null) btnSetAutoAim.clicked += ToggleAutoAim;
             if (btnSetDefaultCam != null) btnSetDefaultCam.clicked += CyclePreferredCamera;
             if (btnSetShowFps != null) btnSetShowFps.clicked += ToggleShowFps;
-            if (btnSetLanguage != null) btnSetLanguage.clicked += () => SetLanguageDropdownOpen(!langDropdownOpen, playSound: true);
+            if (btnSetDisplayMode != null) btnSetDisplayMode.clicked += () => ToggleSettingsDropdown(SettingsDropdownKind.DisplayMode);
+            if (btnSetResolution != null) btnSetResolution.clicked += () => ToggleSettingsDropdown(SettingsDropdownKind.Resolution);
+            if (btnSetLanguage != null) btnSetLanguage.clicked += () => ToggleSettingsDropdown(SettingsDropdownKind.Language);
             if (langDropdownBackdrop != null)
             {
                 langDropdownBackdrop.RegisterCallback<PointerDownEvent>(evt =>
                 {
                     if (evt.target == langDropdownBackdrop)
                     {
-                        SetLanguageDropdownOpen(false, playSound: true);
+                        CloseSettingsDropdown(playSound: true);
                         evt.StopPropagation();
                     }
                 });
@@ -1266,84 +1282,237 @@ namespace BioBuzzSim.UI
             if (fpsLabel != null) SetVisible(fpsLabel, matchManager.ShowFps);
         }
 
-        private void SetLanguageDropdownOpen(bool open, bool playSound)
+        private void ToggleSettingsDropdown(SettingsDropdownKind kind)
         {
-            if (langDropdownBackdrop == null || langDropdownMenu == null)
+            if (openDropdownKind == kind)
             {
-                langDropdownOpen = false;
+                CloseSettingsDropdown(playSound: true);
+            }
+            else
+            {
+                OpenSettingsDropdown(kind, playSound: true);
+            }
+        }
+
+        private void OpenSettingsDropdown(SettingsDropdownKind kind, bool playSound)
+        {
+            if (kind == SettingsDropdownKind.None || langDropdownBackdrop == null || langDropdownMenu == null)
+            {
+                CloseSettingsDropdown(playSound);
                 return;
             }
 
-            bool changed = langDropdownOpen != open;
-            langDropdownOpen = open;
-            SetVisible(langDropdownBackdrop, open);
+            bool changed = openDropdownKind != kind;
+            openDropdownKind = kind;
+            SetVisible(langDropdownBackdrop, true);
 
             if (playSound && changed)
             {
-                if (open) matchManager?.PlayUiClick();
-                else matchManager?.PlayUiBack();
+                matchManager?.PlayUiClick();
             }
 
-            if (open)
+            PopulateSettingsDropdownOptions(kind);
+            PositionSettingsDropdownMenu(kind);
+            RefreshDisplayDropdownButtonTexts();
+            RebuildNavigationForCurrentContext(forceReset: true);
+        }
+
+        private void CloseSettingsDropdown(bool playSound)
+        {
+            bool wasOpen = openDropdownKind != SettingsDropdownKind.None;
+            openDropdownKind = SettingsDropdownKind.None;
+            if (langDropdownBackdrop != null)
             {
-                PopulateLanguageDropdownOptions();
-                PositionLanguageDropdownMenu();
+                SetVisible(langDropdownBackdrop, false);
             }
 
+            if (playSound && wasOpen)
+            {
+                matchManager?.PlayUiBack();
+            }
+
+            RefreshDisplayDropdownButtonTexts();
+            if (wasOpen)
+            {
+                RebuildNavigationForCurrentContext(forceReset: true);
+            }
+        }
+
+        private void RefreshDisplayDropdownButtonTexts()
+        {
+            if (btnSetDisplayMode != null)
+            {
+                btnSetDisplayMode.text = FormatDisplayModeButtonText();
+            }
+            if (btnSetResolution != null)
+            {
+                btnSetResolution.text = FormatResolutionButtonText();
+            }
             if (btnSetLanguage != null)
             {
                 btnSetLanguage.text = FormatLanguageButtonText();
             }
+        }
 
-            RebuildNavigationForCurrentContext(forceReset: changed);
+        private string FormatDisplayModeButtonText()
+        {
+            string arrow = openDropdownKind == SettingsDropdownKind.DisplayMode ? "▴" : "▾";
+            var mode = matchManager != null ? matchManager.DisplayMode : BioBuzzMatchManager.DisplayWindowMode.ExclusiveFullScreen;
+            return $"{GetDisplayModeShortName(mode)}  {arrow}";
+        }
+
+        private string FormatResolutionButtonText()
+        {
+            string arrow = openDropdownKind == SettingsDropdownKind.Resolution ? "▴" : "▾";
+            string label = matchManager != null ? matchManager.CurrentResolutionLabel : "1920 × 1080  (16:9)";
+            return $"{label}  {arrow}";
         }
 
         private string FormatLanguageButtonText()
         {
-            string arrow = langDropdownOpen ? "▴" : "▾";
+            string arrow = openDropdownKind == SettingsDropdownKind.Language ? "▴" : "▾";
             return $"{BioBuzzLocalization.CurrentLanguageNativeName}  {arrow}";
         }
 
-        private void PopulateLanguageDropdownOptions()
+        private static string GetDisplayModeShortName(BioBuzzMatchManager.DisplayWindowMode mode)
         {
-            if (langDropdownMenu == null) return;
-            langDropdownMenu.Clear();
-            langOptionButtons.Clear();
-
-            BioBuzzLocalization.Language current = BioBuzzLocalization.CurrentLanguage;
-            for (int i = 0; i < BioBuzzLocalization.LanguageCount; i++)
+            switch (mode)
             {
-                var lang = (BioBuzzLocalization.Language)i;
-                bool isSelected = lang == current;
-                string label = isSelected
-                    ? $"✓  {BioBuzzLocalization.GetLanguageNativeName(lang)}"
-                    : $"    {BioBuzzLocalization.GetLanguageNativeName(lang)}";
-
-                var optBtn = new Button(() => SelectLanguageFromDropdown(lang))
-                {
-                    name = $"BtnLangOpt_{lang}",
-                    text = label
-                };
-                optBtn.AddToClassList("lang-dropdown-option");
-                if (isSelected) optBtn.AddToClassList("lang-dropdown-option--selected");
-                BindSingleHoverNavSync(optBtn);
-
-                langDropdownMenu.Add(optBtn);
-                langOptionButtons.Add(optBtn);
+                case BioBuzzMatchManager.DisplayWindowMode.BorderlessFullscreen:
+                    return BioBuzzLocalization.T("disp_borderless");
+                case BioBuzzMatchManager.DisplayWindowMode.Windowed:
+                    return BioBuzzLocalization.T("disp_windowed");
+                default:
+                    return BioBuzzLocalization.T("disp_exclusive");
             }
         }
 
-        private void PositionLanguageDropdownMenu()
+        private static string GetDisplayModeOptionLabel(BioBuzzMatchManager.DisplayWindowMode mode)
         {
-            if (btnSetLanguage == null || langDropdownBackdrop == null || langDropdownMenu == null) return;
+            switch (mode)
+            {
+                case BioBuzzMatchManager.DisplayWindowMode.BorderlessFullscreen:
+                    return BioBuzzLocalization.T("disp_borderless_opt");
+                case BioBuzzMatchManager.DisplayWindowMode.Windowed:
+                    return BioBuzzLocalization.T("disp_windowed_opt");
+                default:
+                    return BioBuzzLocalization.T("disp_exclusive_opt");
+            }
+        }
 
-            Rect btnWorld = btnSetLanguage.worldBound;
+        private void PopulateSettingsDropdownOptions(SettingsDropdownKind kind)
+        {
+            if (langDropdownMenu == null) return;
+            langDropdownMenu.Clear();
+            dropdownOptionButtons.Clear();
+
+            dropdownScroll = new ScrollView(ScrollViewMode.Vertical);
+            dropdownScroll.AddToClassList("lang-dropdown-scroll");
+            dropdownScroll.verticalScrollerVisibility = ScrollerVisibility.Auto;
+            dropdownScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            langDropdownMenu.Add(dropdownScroll);
+
+            if (kind == SettingsDropdownKind.Language)
+            {
+                BioBuzzLocalization.Language current = BioBuzzLocalization.CurrentLanguage;
+                for (int i = 0; i < BioBuzzLocalization.LanguageCount; i++)
+                {
+                    var lang = (BioBuzzLocalization.Language)i;
+                    bool isSelected = lang == current;
+                    string label = isSelected
+                        ? $"✓  {BioBuzzLocalization.GetLanguageNativeName(lang)}"
+                        : $"    {BioBuzzLocalization.GetLanguageNativeName(lang)}";
+
+                    var optBtn = new Button(() => SelectLanguageFromDropdown(lang))
+                    {
+                        name = $"BtnLangOpt_{lang}",
+                        text = label
+                    };
+                    optBtn.AddToClassList("lang-dropdown-option");
+                    if (isSelected) optBtn.AddToClassList("lang-dropdown-option--selected");
+                    BindSingleHoverNavSync(optBtn);
+
+                    dropdownScroll.Add(optBtn);
+                    dropdownOptionButtons.Add(optBtn);
+                }
+            }
+            else if (kind == SettingsDropdownKind.DisplayMode)
+            {
+                var current = matchManager != null
+                    ? matchManager.DisplayMode
+                    : BioBuzzMatchManager.DisplayWindowMode.ExclusiveFullScreen;
+                BioBuzzMatchManager.DisplayWindowMode[] modes =
+                {
+                    BioBuzzMatchManager.DisplayWindowMode.ExclusiveFullScreen,
+                    BioBuzzMatchManager.DisplayWindowMode.BorderlessFullscreen,
+                    BioBuzzMatchManager.DisplayWindowMode.Windowed
+                };
+
+                for (int i = 0; i < modes.Length; i++)
+                {
+                    var mode = modes[i];
+                    bool isSelected = mode == current;
+                    string label = isSelected
+                        ? $"✓  {GetDisplayModeOptionLabel(mode)}"
+                        : $"    {GetDisplayModeOptionLabel(mode)}";
+
+                    var optBtn = new Button(() => SelectDisplayModeFromDropdown(mode))
+                    {
+                        name = $"BtnDispModeOpt_{mode}",
+                        text = label
+                    };
+                    optBtn.AddToClassList("lang-dropdown-option");
+                    if (isSelected) optBtn.AddToClassList("lang-dropdown-option--selected");
+                    BindSingleHoverNavSync(optBtn);
+
+                    dropdownScroll.Add(optBtn);
+                    dropdownOptionButtons.Add(optBtn);
+                }
+            }
+            else if (kind == SettingsDropdownKind.Resolution && matchManager != null)
+            {
+                var list = matchManager.AvailableResolutions;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var opt = list[i];
+                    bool isSelected = opt.Width == matchManager.ResolutionWidth && opt.Height == matchManager.ResolutionHeight;
+                    string label = isSelected ? $"✓  {opt.Label}" : $"    {opt.Label}";
+
+                    int w = opt.Width;
+                    int h = opt.Height;
+                    var optBtn = new Button(() => SelectResolutionFromDropdown(w, h))
+                    {
+                        name = $"BtnResOpt_{w}x{h}",
+                        text = label
+                    };
+                    optBtn.AddToClassList("lang-dropdown-option");
+                    if (isSelected) optBtn.AddToClassList("lang-dropdown-option--selected");
+                    BindSingleHoverNavSync(optBtn);
+
+                    dropdownScroll.Add(optBtn);
+                    dropdownOptionButtons.Add(optBtn);
+                }
+            }
+        }
+
+        private void PositionSettingsDropdownMenu(SettingsDropdownKind kind)
+        {
+            if (langDropdownBackdrop == null || langDropdownMenu == null) return;
+
+            Button anchorBtn = kind == SettingsDropdownKind.DisplayMode ? btnSetDisplayMode
+                             : kind == SettingsDropdownKind.Resolution ? btnSetResolution
+                             : btnSetLanguage;
+            if (anchorBtn == null) return;
+
+            Rect btnWorld = anchorBtn.worldBound;
             if (btnWorld.width < 10f || btnWorld.height < 10f) return;
 
             Vector2 topLeftLocal = langDropdownBackdrop.WorldToLocal(new Vector2(btnWorld.xMin, btnWorld.yMax + 6f));
-            float menuWidth = Mathf.Max(196f, btnWorld.width);
-            float estHeight = BioBuzzLocalization.LanguageCount * 36f + 16f;
+            float minW = kind == SettingsDropdownKind.DisplayMode ? 286f : 230f;
+            float menuWidth = Mathf.Max(minW, btnWorld.width);
+            float estHeight = Mathf.Min(320f, dropdownOptionButtons.Count * 36f + 16f);
             float backdropHeight = langDropdownBackdrop.layout.height;
+            float backdropWidth = langDropdownBackdrop.layout.width;
 
             float topY = topLeftLocal.y;
             if (backdropHeight > 0f && topY + estHeight > backdropHeight - 16f)
@@ -1352,7 +1521,13 @@ namespace BioBuzzSim.UI
                 topY = Mathf.Max(12f, aboveLocal.y);
             }
 
-            langDropdownMenu.style.left = topLeftLocal.x;
+            float leftX = topLeftLocal.x;
+            if (backdropWidth > 0f && leftX + menuWidth > backdropWidth - 16f)
+            {
+                leftX = Mathf.Max(12f, backdropWidth - menuWidth - 16f);
+            }
+
+            langDropdownMenu.style.left = leftX;
             langDropdownMenu.style.top = topY;
             langDropdownMenu.style.width = menuWidth;
         }
@@ -1360,8 +1535,24 @@ namespace BioBuzzSim.UI
         private void SelectLanguageFromDropdown(BioBuzzLocalization.Language lang)
         {
             matchManager?.PlayUiClick();
-            SetLanguageDropdownOpen(false, playSound: false);
+            CloseSettingsDropdown(playSound: false);
             BioBuzzLocalization.SetLanguage(lang);
+        }
+
+        private void SelectDisplayModeFromDropdown(BioBuzzMatchManager.DisplayWindowMode mode)
+        {
+            matchManager?.PlayUiClick();
+            CloseSettingsDropdown(playSound: false);
+            matchManager?.SetDisplayMode(mode);
+            RefreshSettingsOverlay();
+        }
+
+        private void SelectResolutionFromDropdown(int width, int height)
+        {
+            matchManager?.PlayUiClick();
+            CloseSettingsDropdown(playSound: false);
+            matchManager?.SetDisplayResolution(width, height);
+            RefreshSettingsOverlay();
         }
 
         private void ApplyStaticLocalization()
@@ -1495,9 +1686,9 @@ namespace BioBuzzSim.UI
                 return;
             }
 
-            if (langDropdownOpen)
+            if (openDropdownKind != SettingsDropdownKind.None)
             {
-                SetLanguageDropdownOpen(false, playSound: true);
+                CloseSettingsDropdown(playSound: true);
                 return;
             }
 
@@ -1682,7 +1873,7 @@ namespace BioBuzzSim.UI
             if (activeOverlay != OverlayMode.Settings) return;
             CancelKeybindListening();
             matchManager?.PlayUiClick();
-            SetLanguageDropdownOpen(false, playSound: false);
+            CloseSettingsDropdown(playSound: false);
             int next = ((int)activeSettingsTab + delta + 4) % 4;
             activeSettingsTab = (SettingsTab)next;
             if (activeSettingsTab == SettingsTab.Changelog && changelogScroll != null)
@@ -1859,7 +2050,7 @@ namespace BioBuzzSim.UI
             bool lanPaused = matchManager.IsLanMode && matchManager.IsLanPauseMenuOpen;
             int lanStateKey = lanManager != null ? ((int)lanManager.CurrentState | (lanManager.ActiveSlotMask << 3) | (lanManager.LocalSlotIndex << 7)) : 0;
             int lanRoomCount = lanManager != null ? lanManager.DiscoveredRooms.Count : 0;
-            int contextKey = ((int)activeOverlay << 22) | ((int)activeSettingsTab << 18) | ((int)phase << 14) | ((lanRoomCount & 0x7) << 11) | ((lanStateKey & 0xFF) << 3) | (langDropdownOpen ? 4 : 0) | (lanPaused ? 2 : 0) | (inPlaySubmenu ? 1 : 0);
+            int contextKey = ((int)activeOverlay << 22) | ((int)openDropdownKind << 20) | ((int)activeSettingsTab << 18) | ((int)phase << 14) | ((lanRoomCount & 0x7) << 11) | ((lanStateKey & 0xFF) << 3) | (lanPaused ? 2 : 0) | (inPlaySubmenu ? 1 : 0);
             bool contextChanged = forceReset || contextKey != lastNavContextKey;
             if (!contextChanged)
             {
@@ -1948,24 +2139,55 @@ namespace BioBuzzSim.UI
                 }
                 else if (activeSettingsTab == SettingsTab.Display)
                 {
-                    if (langDropdownOpen && langOptionButtons.Count > 0)
+                    if (openDropdownKind != SettingsDropdownKind.None && dropdownOptionButtons.Count > 0)
                     {
-                        int curLangIdx = (int)BioBuzzLocalization.CurrentLanguage;
-                        for (int i = 0; i < langOptionButtons.Count; i++)
+                        if (openDropdownKind == SettingsDropdownKind.Language)
                         {
-                            var lang = (BioBuzzLocalization.Language)i;
-                            AddNav(langOptionButtons[i], () => SelectLanguageFromDropdown(lang), col: 0, row: i, highlightRow: false);
+                            int curLangIdx = (int)BioBuzzLocalization.CurrentLanguage;
+                            for (int i = 0; i < dropdownOptionButtons.Count; i++)
+                            {
+                                var lang = (BioBuzzLocalization.Language)i;
+                                AddNav(dropdownOptionButtons[i], () => SelectLanguageFromDropdown(lang), col: 0, row: i, highlightRow: false);
+                            }
+                            defaultIdx = Mathf.Clamp(curLangIdx, 0, activeNavItems.Count - 1);
                         }
-                        defaultIdx = Mathf.Clamp(curLangIdx, 0, activeNavItems.Count - 1);
+                        else if (openDropdownKind == SettingsDropdownKind.DisplayMode)
+                        {
+                            BioBuzzMatchManager.DisplayWindowMode[] modes =
+                            {
+                                BioBuzzMatchManager.DisplayWindowMode.ExclusiveFullScreen,
+                                BioBuzzMatchManager.DisplayWindowMode.BorderlessFullscreen,
+                                BioBuzzMatchManager.DisplayWindowMode.Windowed
+                            };
+                            for (int i = 0; i < dropdownOptionButtons.Count && i < modes.Length; i++)
+                            {
+                                var mode = modes[i];
+                                AddNav(dropdownOptionButtons[i], () => SelectDisplayModeFromDropdown(mode), col: 0, row: i, highlightRow: false);
+                                if (matchManager != null && matchManager.DisplayMode == mode) defaultIdx = i;
+                            }
+                        }
+                        else if (openDropdownKind == SettingsDropdownKind.Resolution && matchManager != null)
+                        {
+                            var resList = matchManager.AvailableResolutions;
+                            for (int i = 0; i < dropdownOptionButtons.Count && i < resList.Count; i++)
+                            {
+                                int w = resList[i].Width;
+                                int h = resList[i].Height;
+                                AddNav(dropdownOptionButtons[i], () => SelectResolutionFromDropdown(w, h), col: 0, row: i, highlightRow: false);
+                                if (w == matchManager.ResolutionWidth && h == matchManager.ResolutionHeight) defaultIdx = i;
+                            }
+                        }
                     }
                     else
                     {
-                        AddNav(btnSetDefaultCam, () => CyclePreferredCamera(1), col: 0, row: 0, onHorizontal: dx => CyclePreferredCamera(dx));
-                        AddSliderNav(sliderFov, step: 1f, col: 0, row: 1);
-                        AddNav(btnSetLanguage, () => SetLanguageDropdownOpen(true, playSound: true), col: 0, row: 2);
-                        AddNav(btnSetShowFps, () => ToggleShowFps(), col: 1, row: 0);
-                        AddSliderNav(sliderVolume, step: 5f, col: 1, row: 1);
-                        AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 3, highlightRow: false);
+                        AddNav(btnSetDisplayMode, () => OpenSettingsDropdown(SettingsDropdownKind.DisplayMode, playSound: true), col: 0, row: 0);
+                        AddNav(btnSetResolution, () => OpenSettingsDropdown(SettingsDropdownKind.Resolution, playSound: true), col: 0, row: 1);
+                        AddNav(btnSetLanguage, () => OpenSettingsDropdown(SettingsDropdownKind.Language, playSound: true), col: 0, row: 2);
+                        AddNav(btnSetDefaultCam, () => CyclePreferredCamera(1), col: 1, row: 0, onHorizontal: dx => CyclePreferredCamera(dx));
+                        AddSliderNav(sliderFov, step: 1f, col: 1, row: 1);
+                        AddNav(btnSetShowFps, () => ToggleShowFps(), col: 1, row: 2);
+                        AddSliderNav(sliderVolume, step: 5f, col: 1, row: 3);
+                        AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 4, highlightRow: false);
                     }
                 }
                 else
@@ -2211,6 +2433,10 @@ namespace BioBuzzSim.UI
                 else
                 {
                     item.Element.EnableInClassList("gp-focus", selected);
+                    if (selected && openDropdownKind != SettingsDropdownKind.None && dropdownScroll != null)
+                    {
+                        dropdownScroll.ScrollTo(item.Element);
+                    }
                 }
 
                 item.RowHighlight?.EnableInClassList("gp-focus-row", selected);
@@ -3036,10 +3262,7 @@ namespace BioBuzzSim.UI
                 if (valVolume != null) valVolume.text = $"{Mathf.RoundToInt(volPct)}%";
             }
 
-            if (btnSetLanguage != null)
-            {
-                btnSetLanguage.text = FormatLanguageButtonText();
-            }
+            RefreshDisplayDropdownButtonTexts();
 
             if (settingsGamepadHint != null)
             {

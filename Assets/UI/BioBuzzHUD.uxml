@@ -544,6 +544,21 @@
                         <ui:VisualElement class="two-col-grid">
                             <ui:VisualElement class="grid-col-left">
                                 <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label name="Loc_set_display_mode" text="显示模式" class="mosim-row-label" />
+                                    <ui:Button name="BtnSetDisplayMode" text="全屏模式  ▾" class="mosim-dropdown-btn" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label name="Loc_set_resolution" text="屏幕分辨率" class="mosim-row-label" />
+                                    <ui:Button name="BtnSetResolution" text="1920 × 1080  (16:9)  ▾" class="mosim-dropdown-btn" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row">
+                                    <ui:Label name="Loc_set_language" text="界面语言" class="mosim-row-label" />
+                                    <ui:Button name="BtnSetLanguage" text="简体中文  ▾" class="mosim-dropdown-btn" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="grid-col-right">
+                                <ui:VisualElement class="mosim-setting-row">
                                     <ui:Label name="Loc_set_default_cam" text="默认开场视角" class="mosim-row-label" />
                                     <ui:Button name="BtnSetDefaultCam" text="驾驶台视角 (Driver)" class="mosim-dropdown-btn" />
                                 </ui:VisualElement>
@@ -554,13 +569,6 @@
                                         <ui:Label name="ValFov" text="58" class="slider-val-pill" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement class="mosim-setting-row">
-                                    <ui:Label name="Loc_set_language" text="界面语言" class="mosim-row-label" />
-                                    <ui:Button name="BtnSetLanguage" text="简体中文  ▾" class="mosim-dropdown-btn" />
-                                </ui:VisualElement>
-                            </ui:VisualElement>
-
-                            <ui:VisualElement class="grid-col-right">
                                 <ui:VisualElement class="mosim-setting-row">
                                     <ui:Label name="Loc_set_show_fps" text="显示右下角 FPS" class="mosim-row-label" />
                                     <ui:Button name="BtnSetShowFps" class="mosim-toggle-track mosim-toggle-track--on">
