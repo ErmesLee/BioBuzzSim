@@ -132,13 +132,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1741dd277d19a14cb0aca44f48cacca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BioBuzzSim.Robot.VespaDrivetrainController
-  maxForwardSpeed: 2.06
-  maxStrafeSpeed: 1.8
-  maxTurnSpeedDeg: 370
-  linearAccelRate: 8.2
-  linearDecelRate: 10.5
-  angularAccelRate: 42
-  angularDecelRate: 50
+  maxForwardSpeed: 2.28
+  maxStrafeSpeed: 1.98
+  maxTurnSpeedDeg: 415
+  linearAccelRate: 9.5
+  linearDecelRate: 11
+  angularAccelRate: 48
+  angularDecelRate: 56
   slowModeMultiplier: 0.38
   stickDeadzone: 0.08
   fieldCentric: 1

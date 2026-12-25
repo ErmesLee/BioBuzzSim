@@ -264,12 +264,17 @@ namespace BioBuzzSim.Robot
             {
                 turret360Transform.localRotation = Quaternion.Euler(0f, currentTurretYawDeg, 0f);
             }
+            if (turretDriveGearTransform != null)
+            {
+                turretDriveGearTransform.localRotation = Quaternion.Euler(0f, -currentTurretYawDeg, 0f);
+            }
             if (flowerScoopTransform != null)
             {
                 flowerScoopTransform.localRotation = Quaternion.Euler(scoopAngleDeg, 0f, 0f);
             }
             UpdateScoopFourBarLinkage(scoopAngleDeg);
             UpdateRollerVisualSpin();
+            UpdateFlywheelsAndBlockGate(isFiring: currentIntakePower >= 0.82f);
         }
         private bool inputLocked;
         private float inputUnlockGraceUntil;
@@ -294,21 +299,65 @@ namespace BioBuzzSim.Robot
             SetupTrajectoryLine();
         }
 
+        // Additional articulated CAD parts auto-bound at runtime (flywheels, turret gear, block gate, 7 path rollers)
+        private Transform flywheelLeftTransform;
+        private Transform flywheelRightTransform;
+        private Transform turretDriveGearTransform;
+        private Transform blockGateRackTransform;
+        private Transform blockGateGearTransform;
+        private Vector3 blockGateRackClosedPos;
+        private Quaternion blockGateGearClosedRot;
+        private Transform rollerSorterTop;
+        private Transform rollerLowerEntry;
+        private Transform pathRollerMidLower;
+        private Transform pathRollerMidUpper;
+        private Transform pathRollerRearLower;
+        private Transform pathRollerFeedFront;
+        private Transform pathRollerFeedRear;
+        private float currentFlywheelDegPerSec;
+        private float currentGateOpen01;
+        private float fireGateHoldUntil;
+
         private void ResolveArticulatedLinkageTransforms()
         {
-            if (scoopServoHornTransform == null || scoopLinkageRodTransform == null)
+            Transform[] children = GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < children.Length; i++)
             {
-                Transform[] children = GetComponentsInChildren<Transform>(true);
-                for (int i = 0; i < children.Length; i++)
+                Transform c = children[i];
+                switch (c.name)
                 {
-                    if (scoopServoHornTransform == null && children[i].name == "ScoopServoHorn")
+                    case "ScoopServoHorn":
+                        if (scoopServoHornTransform == null) scoopServoHornTransform = c;
+                        break;
+                    case "ScoopLinkageRod":
+                        if (scoopLinkageRodTransform == null) scoopLinkageRodTransform = c;
+                        break;
+                    case "Turret_DriveGear":
+                        turretDriveGearTransform = c;
+                        break;
+                    case "Flywheel_PosX":
+                    case "Flywheel_NegX":
                     {
-                        scoopServoHornTransform = children[i];
+                        Vector3 lp = transform.InverseTransformPoint(c.position);
+                        if (lp.x < 0f) flywheelLeftTransform = c;
+                        else flywheelRightTransform = c;
+                        break;
                     }
-                    else if (scoopLinkageRodTransform == null && children[i].name == "ScoopLinkageRod")
-                    {
-                        scoopLinkageRodTransform = children[i];
-                    }
+                    case "BlockGate_Rack":
+                        blockGateRackTransform = c;
+                        blockGateRackClosedPos = c.localPosition;
+                        break;
+                    case "BlockGate_Gear":
+                        blockGateGearTransform = c;
+                        blockGateGearClosedRot = c.localRotation;
+                        break;
+                    case "IntakeRoller_SorterTop": rollerSorterTop = c; break;
+                    case "IntakeRoller_LowerEntry": rollerLowerEntry = c; break;
+                    case "PathRoller_MidLower": pathRollerMidLower = c; break;
+                    case "PathRoller_MidUpper": pathRollerMidUpper = c; break;
+                    case "PathRoller_RearLower": pathRollerRearLower = c; break;
+                    case "PathRoller_FeedFront": pathRollerFeedFront = c; break;
+                    case "PathRoller_FeedRear": pathRollerFeedRear = c; break;
                 }
             }
             if (scoopLinkageRodTransform != null)
@@ -355,6 +404,7 @@ namespace BioBuzzSim.Robot
             UpdateTurretTracking();
             UpdateScoopAnimation();
             UpdateRollerVisualSpin();
+            UpdateFlywheelsAndBlockGate(isFiring: Time.time < fireGateHoldUntil);
             UpdateTrajectoryPreview();
         }
 
@@ -582,6 +632,7 @@ namespace BioBuzzSim.Robot
             IsOuttakeActive = false;
             if (fireHeld)
             {
+                fireGateHoldUntil = Time.time + 0.14f;
                 currentIntakePower = 0.85f;
                 IsIntakeActive = true;
                 IsFullAutoReverseActive = false;
@@ -807,15 +858,68 @@ namespace BioBuzzSim.Robot
 
         private void UpdateRollerVisualSpin()
         {
-            if (intakeRollerTransform == null) return;
-
             // +X rotation: bottom sweeps backward into robot; maps directly to real intake motor power
             float targetSpin = (currentIntakePower / 0.80f) * rollerSpinSpeedDeg;
 
             currentRollerSpinDegPerSec = Mathf.MoveTowards(currentRollerSpinDegPerSec, targetSpin, 3200f * Time.deltaTime);
             if (Mathf.Abs(currentRollerSpinDegPerSec) > 0.5f)
             {
-                intakeRollerTransform.Rotate(Vector3.right, currentRollerSpinDegPerSec * Time.deltaTime, Space.Self);
+                float d = currentRollerSpinDegPerSec * Time.deltaTime;
+                if (intakeRollerTransform != null) intakeRollerTransform.Rotate(Vector3.right, d, Space.Self);
+                // Sorter top roller (96T vs 48T = 0.5x speed) rotates opposite to kick Nectar out upper chute while feeding Pollen
+                if (rollerSorterTop != null) rollerSorterTop.Rotate(Vector3.right, -d * 0.5f, Space.Self);
+                if (rollerLowerEntry != null) rollerLowerEntry.Rotate(Vector3.right, d, Space.Self);
+
+                // Ball path rollers follow intake during feed/outtake; when confirmed-full auto-reversing front intake,
+                // keep main path gently holding forward (mirrors VespaGoBildaTeleOp path idle!)
+                float pathScale = IsFullAutoReverseActive ? -0.55f : 1.0f;
+                float pd = d * pathScale;
+                if (pathRollerMidLower != null) pathRollerMidLower.Rotate(Vector3.right, pd, Space.Self);
+                if (pathRollerMidUpper != null) pathRollerMidUpper.Rotate(Vector3.right, -pd * 1.6f, Space.Self);
+                if (pathRollerRearLower != null) pathRollerRearLower.Rotate(Vector3.right, pd, Space.Self);
+                if (pathRollerFeedFront != null) pathRollerFeedFront.Rotate(Vector3.right, pd * 1.5f, Space.Self);
+                if (pathRollerFeedRear != null) pathRollerFeedRear.Rotate(Vector3.right, -pd * 1.5f, Space.Self);
+            }
+        }
+
+        private void UpdateFlywheelsAndBlockGate(bool isFiring)
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0.0001f) return;
+
+            // Real VESPA shooter idles at 4200 RPM throughout TeleOp (VespaGoBildaTeleOp L236),
+            // visualized at a crisp high-speed spin that surges visibly when firing (R2).
+            bool matchActive = !InputLocked || ControlSource == RobotControlSource.NetworkReplica;
+            float targetFlyDegPerSec = !matchActive
+                ? 0f
+                : (isFiring ? 3400f : 2100f);
+            float rampRate = targetFlyDegPerSec > currentFlywheelDegPerSec ? 3800f : 1600f;
+            currentFlywheelDegPerSec = Mathf.MoveTowards(currentFlywheelDegPerSec, targetFlyDegPerSec, rampRate * dt);
+
+            if (currentFlywheelDegPerSec > 1f)
+            {
+                float dFly = currentFlywheelDegPerSec * dt;
+                // Counter-rotate around local Z so both inner rims push Pollen straight UP (+Y) into Turret_360!
+                if (flywheelLeftTransform != null) flywheelLeftTransform.Rotate(Vector3.forward, dFly, Space.Self);
+                if (flywheelRightTransform != null) flywheelRightTransform.Rotate(Vector3.forward, -dFly, Space.Self);
+            }
+
+            // 84T Turret Drive Gear meshes 1:1 with Turret_360 (counter-rotates live)
+            if (turretDriveGearTransform != null)
+            {
+                turretDriveGearTransform.localRotation = Quaternion.Euler(0f, -currentTurretYawDeg, 0f);
+            }
+
+            // Shooter Block Gate (VespaBlockSubsystem): rack slides open & 32T pinion spins while firing
+            float targetGate = (matchActive && isFiring) ? 1f : 0f;
+            currentGateOpen01 = Mathf.MoveTowards(currentGateOpen01, targetGate, 9.5f * dt);
+            if (blockGateRackTransform != null)
+            {
+                blockGateRackTransform.localPosition = blockGateRackClosedPos + new Vector3(-0.036f * currentGateOpen01, 0f, 0f);
+            }
+            if (blockGateGearTransform != null)
+            {
+                blockGateGearTransform.localRotation = blockGateGearClosedRot * Quaternion.Euler(0f, 130f * currentGateOpen01, 0f);
             }
         }
 

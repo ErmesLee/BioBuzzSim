@@ -15,14 +15,14 @@ namespace BioBuzzSim.Robot
     [RequireComponent(typeof(Rigidbody))]
     public class VespaDrivetrainController : MonoBehaviour
     {
-        [Header("VESPA 19705 Real-Code & CAD Calibrated Drivetrain Specs")]
-        [SerializeField] private float maxForwardSpeed = 2.06f;      // m/s (81.24 in/s = 1/coast_kV; 89% of 461.5 RPM CAD free speed 2.32 m/s)
-        [SerializeField] private float maxStrafeSpeed = 1.80f;       // m/s (~87% Mecanum lateral efficiency on 96mm wheels)
-        [SerializeField] private float maxTurnSpeedDeg = 370f;       // deg/s (real 13:1 461.5 RPM Mecanum w = v / (lx+ly) ~ 365-385 deg/s)
-        [SerializeField] private float linearAccelRate = 8.2f;       // m/s^2 4-motor 13:1 traction ramp on EVA foam
-        [SerializeField] private float linearDecelRate = 10.5f;      // m/s^2 DcMotor ZeroPowerBehavior.BRAKE
-        [SerializeField] private float angularAccelRate = 42f;       // rad/s^2 snappy 4-motor rotation response
-        [SerializeField] private float angularDecelRate = 50f;       // rad/s^2 crisp ZeroPowerBehavior.BRAKE stop
+        [Header("VESPA 19705 Real-Code & 104mm CAD Calibrated Drivetrain Specs")]
+        [SerializeField] private float maxForwardSpeed = 2.28f;      // m/s (104mm wheels @ 13:1 461.5-492 RPM -> 2.51-2.68 m/s free, ~2.28 m/s loaded)
+        [SerializeField] private float maxStrafeSpeed = 1.98f;       // m/s (~87% lateral efficiency on 104mm 40A Mecanum rollers)
+        [SerializeField] private float maxTurnSpeedDeg = 415f;       // deg/s (real 104mm Mecanum w = v / (lx+ly) with lx+ly = 0.259 m)
+        [SerializeField] private float linearAccelRate = 9.5f;       // m/s^2 4-motor 13:1 traction ramp on EVA foam
+        [SerializeField] private float linearDecelRate = 11.0f;      // m/s^2 DcMotor ZeroPowerBehavior.BRAKE
+        [SerializeField] private float angularAccelRate = 48f;       // rad/s^2 snappy 4-motor rotation response
+        [SerializeField] private float angularDecelRate = 56f;       // rad/s^2 crisp ZeroPowerBehavior.BRAKE stop
         [SerializeField] private float slowModeMultiplier = 0.38f;   // R1 precision mode
         [SerializeField] private float stickDeadzone = 0.08f;
 
@@ -56,6 +56,18 @@ namespace BioBuzzSim.Robot
         private bool replicaCollidersDisabled;
         private Transform localMarkerTransform;
         private Material localMarkerMat;
+
+        // Articulated drivetrain CAD visuals (4x 104mm Mecanum wheels + 4x 80T/20T countershafts + 2x 32mm Pinpoint omni wheels)
+        private const float MecanumWheelRadiusM = 0.052f;     // 104 mm diameter
+        private const float MecanumMomentArmSumM = 0.259f;    // lx (0.147 m) + ly (0.112 m) from CAD
+        private const float CountershaftGearRatio = 2.6f;     // 52T / 20T HTD-5mm stage-2 belt
+        private const float OdoOmniRadiusM = 0.016f;          // 32 mm Pinpoint omni wheel
+        private Transform wheelFL, wheelFR, wheelBL, wheelBR;
+        private Transform cshaftFL, cshaftFR, cshaftBL, cshaftBR;
+        private Transform odoWheelForward, odoWheelStrafe;
+        private Vector3 prevVisualWorldPos;
+        private float prevVisualYawDeg;
+        private bool hasPrevVisualPose;
 
         public void SetLocalPlayerMarkerVisible(bool visible, bool isBlueAlliance)
         {
@@ -280,6 +292,113 @@ namespace BioBuzzSim.Robot
             initialPosition = p;
             initialRotation = transform.rotation;
             initialDriverHeadingOffsetDeg = driverHeadingOffsetDeg;
+            ResolveDrivetrainWheelTransforms();
+        }
+
+        private void ResolveDrivetrainWheelTransforms()
+        {
+            Transform[] children = GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < children.Length; i++)
+            {
+                Transform t = children[i];
+                string n = t.name;
+                if (n.StartsWith("Wheel_Mecanum_"))
+                {
+                    Vector3 lp = transform.InverseTransformPoint(t.position);
+                    bool isLeft = lp.x < 0f;
+                    bool isFront = lp.z > 0f;
+                    if (isLeft && isFront) wheelFL = t;
+                    else if (!isLeft && isFront) wheelFR = t;
+                    else if (isLeft && !isFront) wheelBL = t;
+                    else wheelBR = t;
+                }
+                else if (n.StartsWith("Countershaft_"))
+                {
+                    Vector3 lp = transform.InverseTransformPoint(t.position);
+                    bool isLeft = lp.x < 0f;
+                    bool isFront = lp.z > -0.04f;
+                    if (isLeft && isFront) cshaftFL = t;
+                    else if (!isLeft && isFront) cshaftFR = t;
+                    else if (isLeft && !isFront) cshaftBL = t;
+                    else cshaftBR = t;
+                }
+                else if (n == "OdoWheel_Forward")
+                {
+                    odoWheelForward = t;
+                }
+                else if (n == "OdoWheel_Strafe")
+                {
+                    odoWheelStrafe = t;
+                }
+            }
+        }
+
+        private void UpdateDrivetrainWheelVisuals()
+        {
+            if (wheelFL == null && wheelFR == null && wheelBL == null && wheelBR == null) return;
+            float dt = Time.deltaTime;
+            if (dt <= 0.0001f) return;
+
+            float vFwd;
+            float vRight;
+            float yawRateRad;
+
+            if (ControlSource == RobotControlSource.NetworkReplica)
+            {
+                if (!hasPrevVisualPose)
+                {
+                    prevVisualWorldPos = transform.position;
+                    prevVisualYawDeg = transform.eulerAngles.y;
+                    hasPrevVisualPose = true;
+                    return;
+                }
+                Vector3 disp = transform.position - prevVisualWorldPos;
+                float dYaw = Mathf.DeltaAngle(prevVisualYawDeg, transform.eulerAngles.y);
+                prevVisualWorldPos = transform.position;
+                prevVisualYawDeg = transform.eulerAngles.y;
+
+                Vector3 vel = disp / dt;
+                if (vel.sqrMagnitude > 16f) vel = netTargetVel;
+                vFwd = Vector3.Dot(vel, transform.forward);
+                vRight = Vector3.Dot(vel, transform.right);
+                yawRateRad = Mathf.Clamp(dYaw * Mathf.Deg2Rad / dt, -12f, 12f);
+            }
+            else
+            {
+                Vector3 vel = rb != null ? rb.linearVelocity : currentHorizontalVel;
+                vFwd = Vector3.Dot(vel, transform.forward);
+                vRight = Vector3.Dot(vel, transform.right);
+                yawRateRad = rb != null ? rb.angularVelocity.y : currentYawRateRad;
+            }
+
+            // Exact 4-wheel Mecanum inverse kinematics (rad/s -> deg this frame)
+            // Positive X rotation rolls the top of the wheel toward +Z (forward).
+            float turnRim = yawRateRad * MecanumMomentArmSumM;
+            float radToDegFrame = Mathf.Rad2Deg * dt / MecanumWheelRadiusM;
+
+            float degFL = (vFwd + vRight + turnRim) * radToDegFrame;
+            float degBL = (vFwd - vRight + turnRim) * radToDegFrame;
+            float degFR = (vFwd - vRight - turnRim) * radToDegFrame;
+            float degBR = (vFwd + vRight - turnRim) * radToDegFrame;
+
+            if (wheelFL != null) wheelFL.Rotate(Vector3.right, degFL, Space.Self);
+            if (wheelBL != null) wheelBL.Rotate(Vector3.right, degBL, Space.Self);
+            if (wheelFR != null) wheelFR.Rotate(Vector3.right, degFR, Space.Self);
+            if (wheelBR != null) wheelBR.Rotate(Vector3.right, degBR, Space.Self);
+
+            if (cshaftFL != null) cshaftFL.Rotate(Vector3.right, degFL * CountershaftGearRatio, Space.Self);
+            if (cshaftBL != null) cshaftBL.Rotate(Vector3.right, degBL * CountershaftGearRatio, Space.Self);
+            if (cshaftFR != null) cshaftFR.Rotate(Vector3.right, degFR * CountershaftGearRatio, Space.Self);
+            if (cshaftBR != null) cshaftBR.Rotate(Vector3.right, degBR * CountershaftGearRatio, Space.Self);
+
+            if (odoWheelForward != null)
+            {
+                odoWheelForward.Rotate(Vector3.right, (vFwd / OdoOmniRadiusM) * Mathf.Rad2Deg * dt, Space.Self);
+            }
+            if (odoWheelStrafe != null)
+            {
+                odoWheelStrafe.Rotate(Vector3.forward, (-vRight / OdoOmniRadiusM) * Mathf.Rad2Deg * dt, Space.Self);
+            }
         }
 
         private void Update()
@@ -288,8 +407,10 @@ namespace BioBuzzSim.Robot
             if (ControlSource == RobotControlSource.NetworkReplica)
             {
                 UpdateNetworkReplicaTransform();
+                UpdateDrivetrainWheelVisuals();
                 return;
             }
+            UpdateDrivetrainWheelVisuals();
             if (InputLocked) return;
             HandleModeToggles();
         }
@@ -353,10 +474,22 @@ namespace BioBuzzSim.Robot
                 rotX = strafe;
             }
 
-            float denominator = Mathf.Max(Mathf.Abs(rotY) + Mathf.Abs(rotX) + Mathf.Abs(rotate), 1f);
-            float normFwd = rotY / denominator;
-            float normStrafe = rotX / denominator;
-            float normTurn = rotate / denominator;
+            // Recalibrated 104mm Mecanum kinematics across all drive modes (Forward, Strafe, Diagonal,
+            // Pure Spin, and Simultaneous Drive+Turn):
+            // - Uses Euclidean translation magnitude instead of raw |rotY|+|rotX| so rotating through
+            //   45 deg in Field-Centric mode never spikes denominator to 2.414 or pulses speed.
+            // - Applies mild realistic diagonal Mecanum roller efficiency (~86% at 45 deg) and smooth
+            //   turn-budget sharing (0.45 weight) so full-throttle arc turns keep ~1.57 m/s & ~286 deg/s.
+            float transMag = Mathf.Min(1f, Mathf.Sqrt(rotY * rotY + rotX * rotX));
+            float l1Trans = Mathf.Abs(rotY) + Mathf.Abs(rotX);
+            float diagEfficiency = transMag > 0.001f
+                ? 1f / Mathf.Lerp(1f, Mathf.Max(1f, l1Trans / transMag), 0.25f)
+                : 1f;
+
+            float combinedDenom = Mathf.Max(transMag + Mathf.Abs(rotate) * 0.35f, 1f);
+            float normFwd = (rotY * diagEfficiency) / combinedDenom;
+            float normStrafe = (rotX * diagEfficiency) / combinedDenom;
+            float normTurn = rotate / combinedDenom;
 
             Vector3 desiredVel = (transform.forward * (normFwd * maxForwardSpeed) +
                                   transform.right * (normStrafe * maxStrafeSpeed)) * speedScale;
@@ -367,7 +500,7 @@ namespace BioBuzzSim.Robot
 
             rb.linearVelocity = new Vector3(currentHorizontalVel.x, 0f, currentHorizontalVel.z);
 
-            // Smooth rotational control using the exact L1-normalized turn power from VespaDriveSubsystem
+            // Smooth rotational control using recalibrated 104mm Mecanum angular kinematics
             float targetYawRad = normTurn * maxTurnSpeedDeg * Mathf.Deg2Rad * speedScale;
             float angRate = Mathf.Abs(targetYawRad) > 0.01f ? angularAccelRate : angularDecelRate;
             currentYawRateRad = Mathf.MoveTowards(currentYawRateRad, targetYawRad, angRate * Time.fixedDeltaTime);

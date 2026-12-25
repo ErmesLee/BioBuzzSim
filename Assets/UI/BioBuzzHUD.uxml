@@ -846,5 +846,55 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- ====================================================================== -->
+        <!-- OVERLAY 8: FIRST-LAUNCH 6-LANGUAGE WELCOME SPLASH SCREEN               -->
+        <!-- ====================================================================== -->
+        <ui:VisualElement name="LanguageSplashOverlay" class="full-layer overlay-center hidden">
+            <ui:VisualElement class="lang-splash-window mosim-card">
+                <ui:VisualElement class="lang-splash-header">
+                    <ui:VisualElement class="lang-splash-brand-row">
+                        <ui:VisualElement class="brand-dot-red" />
+                        <ui:Label text="FTC BIOBUZZ · TEAM 19705 WXYZ" class="lang-splash-brand" />
+                    </ui:VisualElement>
+                    <ui:Label text="SELECT LANGUAGE  ·  选择语言" class="lang-splash-title" />
+                    <ui:Label text="Choose your language to begin  ·  Settings can change it anytime" class="lang-splash-sub" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mosim-header-divider" />
+
+                <ui:VisualElement class="lang-splash-body">
+                    <ui:VisualElement class="lang-splash-row">
+                        <ui:Button name="BtnSplashLang0" class="lang-splash-btn lang-splash-btn--gap">
+                            <ui:Label text="简体中文" class="lang-splash-native" picking-mode="Ignore" />
+                            <ui:Label text="Simplified Chinese" class="lang-splash-en" picking-mode="Ignore" />
+                        </ui:Button>
+                        <ui:Button name="BtnSplashLang1" class="lang-splash-btn lang-splash-btn--gap">
+                            <ui:Label text="English" class="lang-splash-native" picking-mode="Ignore" />
+                            <ui:Label text="English (US / Global)" class="lang-splash-en" picking-mode="Ignore" />
+                        </ui:Button>
+                        <ui:Button name="BtnSplashLang2" class="lang-splash-btn">
+                            <ui:Label text="繁體中文" class="lang-splash-native" picking-mode="Ignore" />
+                            <ui:Label text="Traditional Chinese" class="lang-splash-en" picking-mode="Ignore" />
+                        </ui:Button>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="lang-splash-row lang-splash-row--last">
+                        <ui:Button name="BtnSplashLang3" class="lang-splash-btn lang-splash-btn--gap">
+                            <ui:Label text="Español" class="lang-splash-native" picking-mode="Ignore" />
+                            <ui:Label text="Spanish" class="lang-splash-en" picking-mode="Ignore" />
+                        </ui:Button>
+                        <ui:Button name="BtnSplashLang4" class="lang-splash-btn lang-splash-btn--gap">
+                            <ui:Label text="日本語" class="lang-splash-native" picking-mode="Ignore" />
+                            <ui:Label text="Japanese" class="lang-splash-en" picking-mode="Ignore" />
+                        </ui:Button>
+                        <ui:Button name="BtnSplashLang5" class="lang-splash-btn">
+                            <ui:Label text="한국어" class="lang-splash-native" picking-mode="Ignore" />
+                            <ui:Label text="Korean" class="lang-splash-en" picking-mode="Ignore" />
+                        </ui:Button>
+                    </ui:VisualElement>
+
+                    <ui:Label text="Click or press × / Enter to confirm  ·  点击或按 × / Enter 确认" class="gp-nav-hint lang-splash-hint" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
     </ui:VisualElement>
 </ui:UXML>

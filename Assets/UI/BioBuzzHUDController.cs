@@ -23,7 +23,8 @@ namespace BioBuzzSim.UI
             Settings = 1,
             Scores = 2,
             Credits = 3,
-            LanLobby = 4
+            LanLobby = 4,
+            LanguageSplash = 5
         }
 
         private enum SettingsTab
@@ -59,6 +60,9 @@ namespace BioBuzzSim.UI
         private VisualElement scoresOverlay;
         private VisualElement creditsOverlay;
         private VisualElement lanLobbyOverlay;
+        private VisualElement langSplashOverlay;
+        private readonly Button[] btnSplashLangs = new Button[BioBuzzLocalization.LanguageCount];
+        private bool pendingXmasLaunchBanner;
 
         // Main menu elements
         private Label mainBrandText;
@@ -350,6 +354,11 @@ namespace BioBuzzSim.UI
 
         private void HandleChristmas2026LaunchCelebration()
         {
+            if (activeOverlay == OverlayMode.LanguageSplash)
+            {
+                pendingXmasLaunchBanner = true;
+                return;
+            }
             ShowChristmas2026LaunchBanner();
         }
 
@@ -520,6 +529,10 @@ namespace BioBuzzSim.UI
             BindInteractions();
             ApplyStaticLocalization();
             RefreshChangelogCards();
+            if (!BioBuzzLocalization.HasConfirmedLanguage && langSplashOverlay != null)
+            {
+                activeOverlay = OverlayMode.LanguageSplash;
+            }
             RefreshAllUI();
         }
 
@@ -608,6 +621,11 @@ namespace BioBuzzSim.UI
             SetLanguageDropdownOpen(false, playSound: false);
             if (activeOverlay != OverlayMode.None)
             {
+                if (activeOverlay == OverlayMode.LanguageSplash)
+                {
+                    ConfirmSplashLanguage(BioBuzzLocalization.CurrentLanguage);
+                    return;
+                }
                 bool wasLanLobby = activeOverlay == OverlayMode.LanLobby;
                 matchManager?.PlayUiBack();
                 activeOverlay = OverlayMode.None;
@@ -632,6 +650,11 @@ namespace BioBuzzSim.UI
             scoresOverlay = root.Q<VisualElement>("ScoresOverlay");
             creditsOverlay = root.Q<VisualElement>("CreditsOverlay");
             lanLobbyOverlay = root.Q<VisualElement>("LanLobbyOverlay");
+            langSplashOverlay = root.Q<VisualElement>("LanguageSplashOverlay");
+            for (int i = 0; i < BioBuzzLocalization.LanguageCount; i++)
+            {
+                btnSplashLangs[i] = root.Q<Button>($"BtnSplashLang{i}");
+            }
 
             mainRootMenu = root.Q<VisualElement>("MainRootMenu");
             mainPlaySubmenu = root.Q<VisualElement>("MainPlaySubmenu");
@@ -1112,6 +1135,32 @@ namespace BioBuzzSim.UI
                         evt.StopPropagation();
                     }
                 });
+            }
+
+            // First-launch 6-language welcome splash buttons
+            for (int i = 0; i < BioBuzzLocalization.LanguageCount; i++)
+            {
+                BioBuzzLocalization.Language picked = (BioBuzzLocalization.Language)i;
+                if (btnSplashLangs[i] != null)
+                {
+                    BindSingleHoverNavSync(btnSplashLangs[i]);
+                    btnSplashLangs[i].clicked += () => ConfirmSplashLanguage(picked);
+                }
+            }
+        }
+
+        private void ConfirmSplashLanguage(BioBuzzLocalization.Language lang)
+        {
+            BioBuzzLocalization.ConfirmLanguage(lang);
+            matchManager?.PlayUiConfirm();
+            activeOverlay = OverlayMode.None;
+            ApplyStaticLocalization();
+            RefreshChangelogCards();
+            RefreshAllUI();
+            if (pendingXmasLaunchBanner)
+            {
+                pendingXmasLaunchBanner = false;
+                ShowChristmas2026LaunchBanner();
             }
         }
 
@@ -1740,8 +1789,8 @@ namespace BioBuzzSim.UI
                 return;
             }
 
-            // Check if current screen uses a 2-column Settings layout (Column 0/1 + full-width footer Column -1)
-            bool hasMultiColVertical = activeOverlay == OverlayMode.Settings;
+            // Check if current screen uses a multi-column vertical grid (Settings 2-col or Language Splash 3x2)
+            bool hasMultiColVertical = activeOverlay == OverlayMode.Settings || activeOverlay == OverlayMode.LanguageSplash;
             if (!hasMultiColVertical)
             {
                 navIndex = (navIndex + dy + count) % count;
@@ -1929,6 +1978,20 @@ namespace BioBuzzSim.UI
             {
                 AddNav(btnScoresBack, () => CloseOverlays(), col: 0, row: 0, highlightRow: false);
                 AddNav(btnScoresClear, () => { matchManager?.ClearScoreHistory(); RefreshScoresOverlay(); }, col: 0, row: 1, highlightRow: false);
+            }
+            else if (activeOverlay == OverlayMode.LanguageSplash)
+            {
+                BioBuzzLocalization.Language curLang = BioBuzzLocalization.CurrentLanguage;
+                for (int i = 0; i < BioBuzzLocalization.LanguageCount; i++)
+                {
+                    BioBuzzLocalization.Language lang = (BioBuzzLocalization.Language)i;
+                    if (btnSplashLangs[i] != null)
+                    {
+                        btnSplashLangs[i].EnableInClassList("lang-splash-btn--detected", lang == curLang);
+                        AddNav(btnSplashLangs[i], () => ConfirmSplashLanguage(lang), col: i % 3, row: i / 3, highlightRow: false);
+                        if (lang == curLang) defaultIdx = activeNavItems.Count - 1;
+                    }
+                }
             }
             else if (activeOverlay == OverlayMode.Credits)
             {
@@ -2284,6 +2347,7 @@ namespace BioBuzzSim.UI
             SetVisible(scoresOverlay, activeOverlay == OverlayMode.Scores);
             SetVisible(creditsOverlay, activeOverlay == OverlayMode.Credits);
             SetVisible(lanLobbyOverlay, activeOverlay == OverlayMode.LanLobby);
+            SetVisible(langSplashOverlay, activeOverlay == OverlayMode.LanguageSplash);
 
             // Main menu sub-navigation
             SetVisible(mainRootMenu, !inPlaySubmenu);

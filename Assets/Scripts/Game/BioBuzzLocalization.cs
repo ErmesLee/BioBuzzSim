@@ -24,11 +24,14 @@ namespace BioBuzzSim.Game
 
         public const int LanguageCount = 6;
         private const string PrefKeyLanguage = "BioBuzz_Language_v1";
+        private const string PrefKeyLanguageConfirmed = "BioBuzz_LanguageConfirmed_v1";
 
         private static bool initialized;
         private static Language currentLanguage = Language.ZhCN;
 
         public static event Action<Language> OnLanguageChanged;
+
+        public static bool HasConfirmedLanguage => PlayerPrefs.GetInt(PrefKeyLanguageConfirmed, 0) == 1;
 
         public static Language CurrentLanguage
         {
@@ -80,14 +83,26 @@ namespace BioBuzzSim.Game
         public static void SetLanguage(Language lang, bool save = true)
         {
             EnsureInitialized();
-            if (currentLanguage == lang) return;
+            bool changed = currentLanguage != lang;
             currentLanguage = lang;
             if (save)
             {
                 PlayerPrefs.SetInt(PrefKeyLanguage, (int)lang);
+                PlayerPrefs.SetInt(PrefKeyLanguageConfirmed, 1);
                 PlayerPrefs.Save();
             }
-            OnLanguageChanged?.Invoke(lang);
+            if (changed) OnLanguageChanged?.Invoke(lang);
+        }
+
+        public static void ConfirmLanguage(Language lang)
+        {
+            EnsureInitialized();
+            bool changed = currentLanguage != lang;
+            currentLanguage = lang;
+            PlayerPrefs.SetInt(PrefKeyLanguage, (int)lang);
+            PlayerPrefs.SetInt(PrefKeyLanguageConfirmed, 1);
+            PlayerPrefs.Save();
+            if (changed) OnLanguageChanged?.Invoke(lang);
         }
 
         public static void CycleLanguage(int delta = 1)
