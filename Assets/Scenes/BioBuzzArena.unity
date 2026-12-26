@@ -1794,6 +1794,7 @@ MonoBehaviour:
   scoopWallRetractAngleDeg: 55
   scoopMoveSpeedDeg: 320
   autoAimEnabled: 1
+  isFixedForwardShooter: 0
   hasAdjustableHood: 0
   fixedHoodElevationDeg: 73
   hoodMinElevationDeg: 48
@@ -14265,6 +14266,7 @@ MonoBehaviour:
   countdownSeconds: 3
   vespaGen1Prefab: {fileID: 1901084665819799293, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
   vespaGen2Prefab: {fileID: 2088898706232274995, guid: 389f9231be810fe418a30eb4c3c73b2c, type: 3}
+  vespaRi3DPrefab: {fileID: 6258428208114722816, guid: c3b1267596dc0994a9b8c87cb317a7a5, type: 3}
   fieldResetController: {fileID: 0}
   robotDrive: {fileID: 4809963468760859593}
   robotShooter: {fileID: 4809963468760859592}

@@ -123,9 +123,10 @@ namespace BioBuzzSim.Game
         [SerializeField] private float teleOpDurationSeconds = 120f; // Official 2:00 TeleOp
         [SerializeField] private float countdownSeconds = 3f;
 
-        [Header("Playable Robot Prefabs (Gen-1 VESPA & Gen-2 TORNADO)")]
+        [Header("Playable Robot Prefabs (Gen-1 VESPA, Gen-2 TORNADO & Ri3D Wood Bot)")]
         [SerializeField] private GameObject vespaGen1Prefab;
         [SerializeField] private GameObject vespaGen2Prefab;
+        [SerializeField] private GameObject vespaRi3DPrefab;
 
         [Header("Scene References (Auto-Resolved if Unassigned)")]
         [SerializeField] private FieldResetController fieldResetController;
@@ -197,10 +198,11 @@ namespace BioBuzzSim.Game
         };
         private static readonly float[] SlotSpawnYaws = { 90f, 90f, 270f, 270f };
 
+        public const int RobotVariantCount = 3;
         private readonly VespaDrivetrainController[] slotDrives = new VespaDrivetrainController[MaxRobotSlots];
         private readonly VespaTurretAndShooter[] slotShooters = new VespaTurretAndShooter[MaxRobotSlots];
-        private readonly VespaDrivetrainController[,] slotDrivesByVariant = new VespaDrivetrainController[MaxRobotSlots, 2];
-        private readonly VespaTurretAndShooter[,] slotShootersByVariant = new VespaTurretAndShooter[MaxRobotSlots, 2];
+        private readonly VespaDrivetrainController[,] slotDrivesByVariant = new VespaDrivetrainController[MaxRobotSlots, RobotVariantCount];
+        private readonly VespaTurretAndShooter[,] slotShootersByVariant = new VespaTurretAndShooter[MaxRobotSlots, RobotVariantCount];
         private readonly VespaRobotVariant[] slotVariants = new VespaRobotVariant[MaxRobotSlots];
         private readonly OverloadTrackerState[] slotOverload = new OverloadTrackerState[MaxRobotSlots];
 
@@ -1367,8 +1369,8 @@ namespace BioBuzzSim.Game
             if (slot < 0 || slot >= MaxRobotSlots) return false;
             ResolveSceneReferences();
 
-            int vIdx = variant == VespaRobotVariant.VespaGen2Tornado ? 1 : 0;
-            if (vIdx == 1 && vespaGen2Prefab == null)
+            int vIdx = Mathf.Clamp((int)variant, 0, RobotVariantCount - 1);
+            if ((vIdx == 1 && vespaGen2Prefab == null) || (vIdx == 2 && vespaRi3DPrefab == null))
             {
                 vIdx = 0;
                 variant = VespaRobotVariant.VespaGen1;
@@ -1503,12 +1505,16 @@ namespace BioBuzzSim.Game
 
         private void EnsureVariantInstanceForSlot(int slot, VespaRobotVariant variant)
         {
-            int vIdx = variant == VespaRobotVariant.VespaGen2Tornado ? 1 : 0;
+            int vIdx = Mathf.Clamp((int)variant, 0, RobotVariantCount - 1);
             if (slotDrivesByVariant[slot, vIdx] != null) return;
 
             bool isRed = slot < 2;
             GameObject template = null;
-            if (vIdx == 1)
+            if (vIdx == 2)
+            {
+                template = vespaRi3DPrefab;
+            }
+            else if (vIdx == 1)
             {
                 template = vespaGen2Prefab;
             }
@@ -1526,7 +1532,7 @@ namespace BioBuzzSim.Game
             Quaternion spawnRot = Quaternion.Euler(0f, spawnYaw, 0f);
             GameObject go = Instantiate(template, spawnPos, spawnRot);
             string sideName = isRed ? $"Red{(slot % 2) + 1}" : $"Blue{(slot % 2) + 1}";
-            go.name = vIdx == 1 ? $"VESPA2_TORNADO_{sideName}" : $"VESPA_19705_{sideName}";
+            go.name = vIdx == 2 ? $"VESPA_RI3D_{sideName}" : (vIdx == 1 ? $"VESPA2_TORNADO_{sideName}" : $"VESPA_19705_{sideName}");
 
             var drv = go.GetComponent<VespaDrivetrainController>();
             var sht = go.GetComponent<VespaTurretAndShooter>();
@@ -1579,7 +1585,8 @@ namespace BioBuzzSim.Game
                 if (slotDrives[s] == null)
                 {
                     VespaRobotVariant v = s == 0 ? SelectedRobotVariant : slotVariants[s];
-                    int vIdx = (v == VespaRobotVariant.VespaGen2Tornado && vespaGen2Prefab != null) ? 1 : 0;
+                    int vIdx = Mathf.Clamp((int)v, 0, RobotVariantCount - 1);
+                    if ((vIdx == 1 && vespaGen2Prefab == null) || (vIdx == 2 && vespaRi3DPrefab == null)) vIdx = 0;
                     EnsureVariantInstanceForSlot(s, (VespaRobotVariant)vIdx);
                     slotDrives[s] = slotDrivesByVariant[s, vIdx];
                     slotShooters[s] = slotShootersByVariant[s, vIdx];
@@ -1673,7 +1680,9 @@ namespace BioBuzzSim.Game
             }
 
             int savedVariant = PlayerPrefs.GetInt(RobotVariantPrefsKey, 0);
-            SelectedRobotVariant = savedVariant == 1 ? VespaRobotVariant.VespaGen2Tornado : VespaRobotVariant.VespaGen1;
+            SelectedRobotVariant = (savedVariant >= 0 && savedVariant < RobotVariantCount)
+                ? (VespaRobotVariant)savedVariant
+                : VespaRobotVariant.VespaGen1;
 
             BuildAvailableResolutions(out int nativeW, out int nativeH);
             int savedDispMode = PlayerPrefs.GetInt(DisplayModePrefsKey, (int)DisplayWindowMode.ExclusiveFullScreen);

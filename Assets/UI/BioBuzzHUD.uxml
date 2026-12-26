@@ -93,7 +93,7 @@
                             <ui:VisualElement class="tip-tile tip-tile-gap">
                                 <ui:Label name="Loc_tip3_key" text="PS5  十字键 ↓/↑" class="tip-tile-key" />
                                 <ui:Label name="Loc_tip3_head" text="顺墙铲出花粉" class="tip-tile-head" />
-                                <ui:Label name="Loc_tip3_body" text="十字键 ↓ 放下花铲贴近 Flower 斜坡配合 L2 吸球；十字键 ↑ 收起花铲（出筒后自动收平）" class="tip-tile-body" />
+                                <ui:Label name="SetupTip3Body" text="十字键 ↓ 放下花铲贴近 Flower 斜坡配合 L2 吸球；十字键 ↑ 收起花铲（出筒后自动收平）" class="tip-tile-body" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tip-tile">
                                 <ui:Label name="Loc_tip4_key" text="真实力臂翻转" class="tip-tile-key" />
@@ -120,7 +120,11 @@
                             </ui:Button>
                             <ui:Button name="BtnRobotGen2" class="robot-tile">
                                 <ui:Label text="19705" class="robot-tile-num" picking-mode="Ignore" />
-                                <ui:Label text="VESPA 2 · TORNADO" class="robot-tile-name" picking-mode="Ignore" />
+                                <ui:Label text="VESPA 2" class="robot-tile-name" picking-mode="Ignore" />
+                            </ui:Button>
+                            <ui:Button name="BtnRobotRi3D" class="robot-tile">
+                                <ui:Label text="19705" class="robot-tile-num" picking-mode="Ignore" />
+                                <ui:Label text="Ri3D · 汗洛" class="robot-tile-name" picking-mode="Ignore" />
                             </ui:Button>
                             <ui:VisualElement class="robot-spec-summary">
                                 <ui:Label name="RobotSpecTitle" text="Team 19705 WXYZ · VESPA Gen-1（红方联盟）" class="robot-spec-title" />

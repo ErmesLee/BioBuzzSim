@@ -98,11 +98,13 @@ namespace BioBuzzSim.UI
         private Button btnSetupKeybinds;
         private Button btnRobotGen1;
         private Button btnRobotGen2;
+        private Button btnRobotRi3D;
         private Label robotSpecTitle;
         private Label robotSpecDesc;
         private Label setupTip1Body;
         private Label setupTip2Head;
         private Label setupTip2Body;
+        private Label setupTip3Body;
         private Button btnSetupModeCycle;
         private Button btnSetupCamCycle;
         private Button btnSetupDriveCycle;
@@ -704,11 +706,13 @@ namespace BioBuzzSim.UI
             btnSetupKeybinds = root.Q<Button>("BtnSetupKeybinds");
             btnRobotGen1 = root.Q<Button>("BtnRobotGen1");
             btnRobotGen2 = root.Q<Button>("BtnRobotGen2");
+            btnRobotRi3D = root.Q<Button>("BtnRobotRi3D");
             robotSpecTitle = root.Q<Label>("RobotSpecTitle");
             robotSpecDesc = root.Q<Label>("RobotSpecDesc");
             setupTip1Body = root.Q<Label>("SetupTip1Body");
             setupTip2Head = root.Q<Label>("SetupTip2Head");
             setupTip2Body = root.Q<Label>("SetupTip2Body");
+            setupTip3Body = root.Q<Label>("SetupTip3Body");
             btnSetupModeCycle = root.Q<Button>("BtnSetupModeCycle");
             btnSetupCamCycle = root.Q<Button>("BtnSetupCamCycle");
             btnSetupDriveCycle = root.Q<Button>("BtnSetupDriveCycle");
@@ -899,7 +903,7 @@ namespace BioBuzzSim.UI
             BindRailSelection(new[] { btnSubFreePractice, btnSubTimedChallenge, btnSubLanPk, btnSubBack });
             BindHoverNavSync(new VisualElement[]
             {
-                btnSetupBack, btnSetupKeybinds, btnRobotGen1, btnRobotGen2, btnSetupModeCycle, btnSetupCamCycle, btnSetupDriveCycle, btnSetupAimToggle, sliderSetupFov, btnSetupStart,
+                btnSetupBack, btnSetupKeybinds, btnRobotGen1, btnRobotGen2, btnRobotRi3D, btnSetupModeCycle, btnSetupCamCycle, btnSetupDriveCycle, btnSetupAimToggle, sliderSetupFov, btnSetupStart,
                 btnPauseResume, btnPauseRestart, btnPauseSettings, btnPauseScores, btnPauseSetup, btnPauseMainMenu,
                 btnSummaryPlayAgain, btnSummarySetup, btnSummaryMainMenu,
                 btnSetDriveMode, btnSetAutoAim, sliderSlowSpeed, sliderDeadzone,
@@ -923,6 +927,7 @@ namespace BioBuzzSim.UI
             if (btnSetupKeybinds != null) btnSetupKeybinds.clicked += () => OpenSettings(1);
             if (btnRobotGen1 != null) btnRobotGen1.clicked += () => SelectRobotVariant(VespaRobotVariant.VespaGen1);
             if (btnRobotGen2 != null) btnRobotGen2.clicked += () => SelectRobotVariant(VespaRobotVariant.VespaGen2Tornado);
+            if (btnRobotRi3D != null) btnRobotRi3D.clicked += () => SelectRobotVariant(VespaRobotVariant.VespaRi3D);
             if (btnSetupModeCycle != null) btnSetupModeCycle.clicked += ToggleGameMode;
             if (btnSetupCamCycle != null) btnSetupCamCycle.clicked += CyclePreferredCamera;
             if (btnSetupDriveCycle != null) btnSetupDriveCycle.clicked += ToggleDriveMode;
@@ -1269,9 +1274,8 @@ namespace BioBuzzSim.UI
         {
             if (matchManager == null) return;
             matchManager.PlayUiClick();
-            var next = matchManager.SelectedRobotVariant == VespaRobotVariant.VespaGen2Tornado
-                ? VespaRobotVariant.VespaGen1
-                : VespaRobotVariant.VespaGen2Tornado;
+            int nextIdx = ((int)matchManager.SelectedRobotVariant + 1) % BioBuzzMatchManager.RobotVariantCount;
+            var next = (VespaRobotVariant)nextIdx;
             if (lanManager != null)
             {
                 lanManager.SetLocalRobotVariant(next);
@@ -2363,14 +2367,15 @@ namespace BioBuzzSim.UI
             {
                 AddNav(btnSetupBack, () => { inPlaySubmenu = true; matchManager?.ShowMainMenu(); }, col: 0, row: 0, highlightRow: false);
                 AddNav(btnSetupKeybinds, () => OpenSettings(1), col: 0, row: 1, highlightRow: false);
-                AddNav(btnRobotGen1, () => SelectRobotVariant(VespaRobotVariant.VespaGen1), col: 0, row: 2, onHorizontal: _ => SelectRobotVariant(VespaRobotVariant.VespaGen2Tornado), highlightRow: false);
-                AddNav(btnRobotGen2, () => SelectRobotVariant(VespaRobotVariant.VespaGen2Tornado), col: 0, row: 3, onHorizontal: _ => SelectRobotVariant(VespaRobotVariant.VespaGen1), highlightRow: false);
-                AddNav(btnSetupModeCycle, () => ToggleGameMode(), col: 0, row: 4, onHorizontal: _ => ToggleGameMode());
-                AddNav(btnSetupCamCycle, () => CyclePreferredCamera(1), col: 0, row: 5, onHorizontal: dx => CyclePreferredCamera(dx));
-                AddNav(btnSetupDriveCycle, () => ToggleDriveMode(), col: 0, row: 6, onHorizontal: _ => ToggleDriveMode());
-                AddNav(btnSetupAimToggle, () => ToggleAutoAim(), col: 0, row: 7, onHorizontal: _ => ToggleAutoAim());
-                AddSliderNav(sliderSetupFov, step: 1f, col: 0, row: 8);
-                AddNav(btnSetupStart, () => matchManager?.StartSelectedMatch(), col: 0, row: 9, highlightRow: false);
+                AddNav(btnRobotGen1, () => SelectRobotVariant(VespaRobotVariant.VespaGen1), col: 0, row: 2, onHorizontal: dx => SelectRobotVariant((VespaRobotVariant)(((int)VespaRobotVariant.VespaGen1 + dx + 3) % 3)), highlightRow: false);
+                AddNav(btnRobotGen2, () => SelectRobotVariant(VespaRobotVariant.VespaGen2Tornado), col: 0, row: 3, onHorizontal: dx => SelectRobotVariant((VespaRobotVariant)(((int)VespaRobotVariant.VespaGen2Tornado + dx + 3) % 3)), highlightRow: false);
+                AddNav(btnRobotRi3D, () => SelectRobotVariant(VespaRobotVariant.VespaRi3D), col: 0, row: 4, onHorizontal: dx => SelectRobotVariant((VespaRobotVariant)(((int)VespaRobotVariant.VespaRi3D + dx + 3) % 3)), highlightRow: false);
+                AddNav(btnSetupModeCycle, () => ToggleGameMode(), col: 0, row: 5, onHorizontal: _ => ToggleGameMode());
+                AddNav(btnSetupCamCycle, () => CyclePreferredCamera(1), col: 0, row: 6, onHorizontal: dx => CyclePreferredCamera(dx));
+                AddNav(btnSetupDriveCycle, () => ToggleDriveMode(), col: 0, row: 7, onHorizontal: _ => ToggleDriveMode());
+                AddNav(btnSetupAimToggle, () => ToggleAutoAim(), col: 0, row: 8, onHorizontal: _ => ToggleAutoAim());
+                AddSliderNav(sliderSetupFov, step: 1f, col: 0, row: 9);
+                AddNav(btnSetupStart, () => matchManager?.StartSelectedMatch(), col: 0, row: 10, highlightRow: false);
                 defaultIdx = Mathf.Max(0, activeNavItems.Count - 1); // Start focused directly on Start Match!
             }
             else if (phase == BioBuzzMatchManager.MatchPhase.Paused || lanPaused)
@@ -2686,28 +2691,48 @@ namespace BioBuzzSim.UI
         {
             if (matchManager == null) return;
 
-            bool isGen2 = matchManager.SelectedRobotVariant == VespaRobotVariant.VespaGen2Tornado;
-            btnRobotGen1?.EnableInClassList("robot-tile--selected", !isGen2);
-            btnRobotGen2?.EnableInClassList("robot-tile--selected", isGen2);
+            var selVar = matchManager.SelectedRobotVariant;
+            btnRobotGen1?.EnableInClassList("robot-tile--selected", selVar == VespaRobotVariant.VespaGen1);
+            btnRobotGen2?.EnableInClassList("robot-tile--selected", selVar == VespaRobotVariant.VespaGen2Tornado);
+            btnRobotRi3D?.EnableInClassList("robot-tile--selected", selVar == VespaRobotVariant.VespaRi3D);
             if (robotSpecTitle != null)
             {
-                robotSpecTitle.text = BioBuzzLocalization.T(isGen2 ? "robot_gen2_spec_title" : "robot_spec_title");
+                string key = selVar == VespaRobotVariant.VespaGen2Tornado ? "robot_gen2_spec_title"
+                           : selVar == VespaRobotVariant.VespaRi3D ? "robot_ri3d_spec_title"
+                           : "robot_spec_title";
+                robotSpecTitle.text = BioBuzzLocalization.T(key);
             }
             if (robotSpecDesc != null)
             {
-                robotSpecDesc.text = BioBuzzLocalization.T(isGen2 ? "robot_gen2_spec_desc" : "robot_spec_desc");
+                string key = selVar == VespaRobotVariant.VespaGen2Tornado ? "robot_gen2_spec_desc"
+                           : selVar == VespaRobotVariant.VespaRi3D ? "robot_ri3d_spec_desc"
+                           : "robot_spec_desc";
+                robotSpecDesc.text = BioBuzzLocalization.T(key);
             }
             if (setupTip1Body != null)
             {
-                setupTip1Body.text = BioBuzzLocalization.T(isGen2 ? "tip1_body_gen2" : "tip1_body");
+                string key = selVar == VespaRobotVariant.VespaGen2Tornado ? "tip1_body_gen2"
+                           : selVar == VespaRobotVariant.VespaRi3D ? "tip1_body_ri3d"
+                           : "tip1_body";
+                setupTip1Body.text = BioBuzzLocalization.T(key);
             }
             if (setupTip2Head != null)
             {
-                setupTip2Head.text = BioBuzzLocalization.T(isGen2 ? "tip2_head_gen2" : "tip2_head");
+                string key = selVar == VespaRobotVariant.VespaGen2Tornado ? "tip2_head_gen2"
+                           : selVar == VespaRobotVariant.VespaRi3D ? "tip2_head_ri3d"
+                           : "tip2_head";
+                setupTip2Head.text = BioBuzzLocalization.T(key);
             }
             if (setupTip2Body != null)
             {
-                setupTip2Body.text = BioBuzzLocalization.T(isGen2 ? "tip2_body_gen2" : "tip2_body");
+                string key = selVar == VespaRobotVariant.VespaGen2Tornado ? "tip2_body_gen2"
+                           : selVar == VespaRobotVariant.VespaRi3D ? "tip2_body_ri3d"
+                           : "tip2_body";
+                setupTip2Body.text = BioBuzzLocalization.T(key);
+            }
+            if (setupTip3Body != null)
+            {
+                setupTip3Body.text = BioBuzzLocalization.T(selVar == VespaRobotVariant.VespaRi3D ? "tip3_body_ri3d" : "tip3_body");
             }
 
             bool isTimed = matchManager.CurrentMode == BioBuzzMatchManager.GameMode.TimedChallenge;
@@ -2892,7 +2917,9 @@ namespace BioBuzzSim.UI
 
             if (scoreboardRobotBrand != null && shooter != null)
             {
-                string brand = shooter.RobotVariant == VespaRobotVariant.VespaGen2Tornado ? "TORNADO" : "VESPA";
+                string brand = shooter.RobotVariant == VespaRobotVariant.VespaGen2Tornado ? "TORNADO"
+                             : shooter.RobotVariant == VespaRobotVariant.VespaRi3D ? "Ri3D"
+                             : "VESPA";
                 SetTextIfChanged(scoreboardRobotBrand, brand);
             }
 
@@ -2944,23 +2971,32 @@ namespace BioBuzzSim.UI
 
                 if (indAutoAim != null && indAutoAimText != null)
                 {
-                    bool autoOn = shooter.IsAutoAimEnabled;
-                    bool inDeadZone = autoOn && shooter.IsTargetInTurretDeadZone;
-                    if (inDeadZone)
+                    if (shooter.IsFixedForwardShooter)
                     {
-                        SetTextIfChanged(indAutoAimText, BioBuzzLocalization.T("ind_deadzone"));
-                        indAutoAim.AddToClassList("sb-gold-badge--deadzone");
-                        indAutoAim.RemoveFromClassList("sb-gold-badge--muted");
+                        SetTextIfChanged(indAutoAimText, BioBuzzLocalization.T("ind_fixed_60"));
+                        indAutoAim.RemoveFromClassList("sb-gold-badge--deadzone");
+                        indAutoAim.EnableInClassList("sb-gold-badge--muted", !shooter.IsChassisAimedAtTarget);
                     }
                     else
                     {
-                        string aimBase = BioBuzzLocalization.T(autoOn ? "ind_aim_on" : "ind_aim_off");
-                        string aimLabel = shooter.HasAdjustableHood
-                            ? $"{aimBase} {Mathf.RoundToInt(shooter.CurrentHoodElevationDeg)}°"
-                            : aimBase;
-                        SetTextIfChanged(indAutoAimText, aimLabel);
-                        indAutoAim.RemoveFromClassList("sb-gold-badge--deadzone");
-                        indAutoAim.EnableInClassList("sb-gold-badge--muted", !autoOn);
+                        bool autoOn = shooter.IsAutoAimEnabled;
+                        bool inDeadZone = autoOn && shooter.IsTargetInTurretDeadZone;
+                        if (inDeadZone)
+                        {
+                            SetTextIfChanged(indAutoAimText, BioBuzzLocalization.T("ind_deadzone"));
+                            indAutoAim.AddToClassList("sb-gold-badge--deadzone");
+                            indAutoAim.RemoveFromClassList("sb-gold-badge--muted");
+                        }
+                        else
+                        {
+                            string aimBase = BioBuzzLocalization.T(autoOn ? "ind_aim_on" : "ind_aim_off");
+                            string aimLabel = shooter.HasAdjustableHood
+                                ? $"{aimBase} {Mathf.RoundToInt(shooter.CurrentHoodElevationDeg)}°"
+                                : aimBase;
+                            SetTextIfChanged(indAutoAimText, aimLabel);
+                            indAutoAim.RemoveFromClassList("sb-gold-badge--deadzone");
+                            indAutoAim.EnableInClassList("sb-gold-badge--muted", !autoOn);
+                        }
                     }
                 }
             }
@@ -3047,10 +3083,11 @@ namespace BioBuzzSim.UI
             SetVisible(lanRoomView, inRoom);
 
             string modeText = BioBuzzLocalization.T(lanManager.HostTimedPk ? "lan_mode_pk" : "lan_mode_free");
+            var curSelVar = matchManager != null ? matchManager.SelectedRobotVariant : VespaRobotVariant.VespaGen1;
             string robotText = BioBuzzLocalization.T(
-                matchManager != null && matchManager.SelectedRobotVariant == VespaRobotVariant.VespaGen2Tornado
-                    ? "robot_short_gen2"
-                    : "robot_short_gen1");
+                curSelVar == VespaRobotVariant.VespaGen2Tornado ? "robot_short_gen2"
+                : curSelVar == VespaRobotVariant.VespaRi3D ? "robot_short_ri3d"
+                : "robot_short_gen1");
             if (lanLocalIpValue != null)
             {
                 lanLocalIpValue.text = $"{lanManager.LocalIpDisplay}:{BioBuzzLanManager.DefaultGamePort}";
@@ -3082,7 +3119,9 @@ namespace BioBuzzSim.UI
 
                     if (playerLbl != null)
                     {
-                        string varTag = info.Variant == VespaRobotVariant.VespaGen2Tornado ? "TORNADO" : "Gen-1";
+                        string varTag = info.Variant == VespaRobotVariant.VespaGen2Tornado ? "TORNADO"
+                                      : info.Variant == VespaRobotVariant.VespaRi3D ? "Ri3D"
+                                      : "Gen-1";
                         playerLbl.text = info.Occupied
                             ? $"{info.PlayerName}  [{varTag}]"
                             : BioBuzzLocalization.T("lan_slot_join_empty");

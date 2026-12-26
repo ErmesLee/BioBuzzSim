@@ -433,8 +433,8 @@
 }
 
 .robot-tile {
-    width: 136px;
-    padding: 11px 10px;
+    width: 112px;
+    padding: 9px 7px;
     border-radius: 8px;
     border-width: 2px;
     border-color: rgba(255, 255, 255, 0.16);
@@ -442,7 +442,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    margin-right: 12px;
+    margin-right: 9px;
     flex-shrink: 0;
     transition-property: background-color, border-color, scale;
     transition-duration: 0.12s;
@@ -460,13 +460,13 @@
 }
 
 .robot-tile-num {
-    font-size: 28px;
+    font-size: 24px;
     -unity-font-style: bold;
     color: #FFFFFF;
 }
 
 .robot-tile-name {
-    font-size: 12px;
+    font-size: 11px;
     -unity-font-style: bold;
     color: #FEE2E2;
     margin-top: 2px;

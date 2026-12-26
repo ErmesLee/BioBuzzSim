@@ -30,8 +30,8 @@ namespace BioBuzzSim.Network
         public const int DiscoveryPort = 47778;
         public const int MaxSlots = 4; // 0=Red1, 1=Red2, 2=Blue1, 3=Blue2
         private const string MulticastGroupIpAddress = "224.0.2.69";
-        private const uint PacketMagic = 0x42425A34; // "BBZ4"
-        private const byte ProtocolVersion = 4;
+        private const uint PacketMagic = 0x42425A35; // "BBZ5"
+        private const byte ProtocolVersion = 5;
 
         private const byte PktHello = 1;
         private const byte PktWelcome = 2;
@@ -868,8 +868,9 @@ namespace BioBuzzSim.Network
                 if (ver != ProtocolVersion) return;
 
                 string clientName = readStream.Position < dataLen ? reader.ReadString() : sender.Address.ToString();
-                VespaRobotVariant clientVariant = readStream.Position < dataLen && reader.ReadByte() == 1
-                    ? VespaRobotVariant.VespaGen2Tornado
+                byte rawClientVar = readStream.Position < dataLen ? reader.ReadByte() : (byte)0;
+                VespaRobotVariant clientVariant = rawClientVar < BioBuzzMatchManager.RobotVariantCount
+                    ? (VespaRobotVariant)rawClientVar
                     : VespaRobotVariant.VespaGen1;
                 if (string.IsNullOrWhiteSpace(clientName)) clientName = sender.Address.ToString();
                 if (clientName.Length > 20) clientName = clientName.Substring(0, 20);
@@ -953,8 +954,9 @@ namespace BioBuzzSim.Network
                 if (curSlot < 0) return;
                 hostSlots[curSlot].LastPacketTime = Time.unscaledTime;
 
-                VespaRobotVariant desiredVar = reader.ReadByte() == 1
-                    ? VespaRobotVariant.VespaGen2Tornado
+                byte rawDesVar = reader.ReadByte();
+                VespaRobotVariant desiredVar = rawDesVar < BioBuzzMatchManager.RobotVariantCount
+                    ? (VespaRobotVariant)rawDesVar
                     : VespaRobotVariant.VespaGen1;
                 if (hostSlots[curSlot].Variant == desiredVar) return;
 
@@ -1189,6 +1191,7 @@ namespace BioBuzzSim.Network
                 var drv = matchManager.GetSlotDrive(s);
                 var sht = matchManager.GetSlotShooter(s);
                 writer.Write(PackRobotFlags(drv, sht));
+                writer.Write((byte)(sht != null ? (int)sht.RobotVariant : 0));
                 writer.Write((byte)Mathf.Clamp(sht != null ? sht.HeldPollenCount : 0, 0, 255));
                 WriteRobotTransform(drv, sht);
             }
@@ -1479,7 +1482,7 @@ namespace BioBuzzSim.Network
                         IsHost = reader.ReadBoolean(),
                         PingMs = reader.ReadUInt16(),
                         PlayerName = reader.ReadString(),
-                        Variant = reader.ReadByte() == 1 ? VespaRobotVariant.VespaGen2Tornado : VespaRobotVariant.VespaGen1
+                        Variant = (VespaRobotVariant)Mathf.Clamp(reader.ReadByte(), 0, BioBuzzMatchManager.RobotVariantCount - 1)
                     };
                     if (syncedRoster[s].Occupied != info.Occupied ||
                         syncedRoster[s].IsHost != info.IsHost ||
@@ -1554,13 +1557,15 @@ namespace BioBuzzSim.Network
                 {
                     if ((activeMask & (1 << s)) == 0) continue;
                     byte flags = reader.ReadByte();
+                    byte rawVar = reader.ReadByte();
                     int held = reader.ReadByte();
                     ReadRobotTransform(reader, out Vector3 pos, out float yaw, out Vector3 vel, out float yawRate, out float turret, out float scoopDeg, out float intakePwr, out float targetRpm, out float hoodElev);
 
                     if (isNewer && matchManager != null)
                     {
-                        UnpackRobotFlags(flags, out bool full, out bool aim, out bool fc, out bool scoopDep, out bool slow, out bool deadZone, out bool nectarJammed, out bool isGen2);
-                        matchManager.EnsureSlotRobotVariant(s, isGen2 ? VespaRobotVariant.VespaGen2Tornado : VespaRobotVariant.VespaGen1);
+                        UnpackRobotFlags(flags, out bool full, out bool aim, out bool fc, out bool scoopDep, out bool slow, out bool deadZone, out bool nectarJammed);
+                        VespaRobotVariant netVar = rawVar < BioBuzzMatchManager.RobotVariantCount ? (VespaRobotVariant)rawVar : VespaRobotVariant.VespaGen1;
+                        matchManager.EnsureSlotRobotVariant(s, netVar);
                         matchManager.GetSlotDrive(s)?.ApplyNetworkPose(pos, yaw, vel, yawRate, fc, slow, snap);
                         matchManager.GetSlotShooter(s)?.ApplyNetworkVisualState(turret, scoopDeg, intakePwr, held, full, aim, scoopDep, deadZone, targetRpm, nectarJammed, hoodElev, snap);
                     }
@@ -2103,11 +2108,10 @@ namespace BioBuzzSim.Network
             if (drive != null && drive.IsSlowMode) f |= 1 << 4;
             if (shooter != null && shooter.IsTargetInTurretDeadZone) f |= 1 << 5;
             if (shooter != null && shooter.IsNectarJammedInIntake) f |= 1 << 6;
-            if (shooter != null && shooter.RobotVariant == VespaRobotVariant.VespaGen2Tornado) f |= 1 << 7;
             return f;
         }
 
-        private static void UnpackRobotFlags(byte f, out bool full, out bool aim, out bool fieldCentric, out bool scoopDep, out bool slow, out bool deadZone, out bool nectarJammed, out bool isGen2)
+        private static void UnpackRobotFlags(byte f, out bool full, out bool aim, out bool fieldCentric, out bool scoopDep, out bool slow, out bool deadZone, out bool nectarJammed)
         {
             full = (f & (1 << 0)) != 0;
             aim = (f & (1 << 1)) != 0;
@@ -2116,7 +2120,6 @@ namespace BioBuzzSim.Network
             slow = (f & (1 << 4)) != 0;
             deadZone = (f & (1 << 5)) != 0;
             nectarJammed = (f & (1 << 6)) != 0;
-            isGen2 = (f & (1 << 7)) != 0;
         }
 
         private void WriteRobotTransform(VespaDrivetrainController drive, VespaTurretAndShooter shooter)
