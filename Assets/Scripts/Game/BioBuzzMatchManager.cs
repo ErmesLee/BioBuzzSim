@@ -649,11 +649,12 @@ namespace BioBuzzSim.Game
                 case NetEvtOverloadWarn:
                 {
                     int slotIdx = arg1;
-                    int held = arg2;
+                    int controlled = arg2 & 0x0F;
+                    var src = (ControlViolationSource)((arg2 >> 4) & 0x0F);
                     if (slotIdx == LocalSlotIndex)
                     {
                         audioManager?.PlayRefereeAlarm();
-                        OnRefereeAlert?.Invoke(RefereeAlertLevel.Warning, BioBuzzLocalization.F("ref_warn", held, 4));
+                        OnRefereeAlert?.Invoke(RefereeAlertLevel.Warning, BioBuzzLocalization.F(GetOverloadWarnLocKey(src), controlled, 4));
                     }
                     break;
                 }
@@ -1584,8 +1585,8 @@ namespace BioBuzzSim.Game
                 Transform[] kids = hive.GetComponentsInChildren<Transform>(true);
                 for (int i = 0; i < kids.Length; i++)
                 {
-                    if (kids[i].name.Contains("Audience") && audCell == null) audCell = kids[i];
-                    else if (kids[i].name.Contains("Scoring") && scoCell == null) scoCell = kids[i];
+                    if (kids[i].name.Contains("Cell_Audience") && audCell == null) audCell = kids[i];
+                    else if (kids[i].name.Contains("Cell_Scoring") && scoCell == null) scoCell = kids[i];
                 }
             }
         }
@@ -1763,6 +1764,16 @@ namespace BioBuzzSim.Game
             PlayerPrefs.SetString(HistoryPrefsKey, string.Join(";", serialized));
         }
 
+        private static string GetOverloadWarnLocKey(ControlViolationSource src)
+        {
+            switch (src)
+            {
+                case ControlViolationSource.ChassisCarry: return "ref_warn_carry";
+                case ControlViolationSource.CornerTrap: return "ref_warn_corner";
+                default: return "ref_warn";
+            }
+        }
+
         private void EvaluateRuleG407Overload(float dt, int slotIndex, VespaTurretAndShooter shooter)
         {
             bool isRed = slotIndex < 2;
@@ -1777,8 +1788,9 @@ namespace BioBuzzSim.Game
                 return;
             }
 
-            int held = shooter.HeldPollenCount;
+            int held = shooter.TotalControlledCount;
             int limit = shooter.LegalPollenLimit;
+            ControlViolationSource violationSrc = shooter.ActiveViolationSource;
 
             if (held <= limit)
             {
@@ -1795,8 +1807,9 @@ namespace BioBuzzSim.Game
 
             state.IsOverloaded = true;
             state.Timer += dt;
-            bool isBlatantHoarding = held >= limit + 2; // 6/4 physical max stuffed into throat
+            bool isBlatantHoarding = held >= limit + 2; // 6+/4 physical max or heavy trapping
             float grace = isBlatantHoarding ? OverloadGraceSeconds6 : OverloadGraceSeconds5;
+            byte packedWarnArg = (byte)((Mathf.Clamp(held, 0, 15)) | (((byte)violationSrc & 0x0F) << 4));
 
             bool isLocalHostRobot = (slotIndex == LocalSlotIndex);
             if (!state.WarningSent)
@@ -1808,17 +1821,17 @@ namespace BioBuzzSim.Game
                     audioManager?.PlayRefereeAlarm();
                     OnRefereeAlert?.Invoke(
                         RefereeAlertLevel.Warning,
-                        BioBuzzLocalization.F("ref_warn", held, limit));
+                        BioBuzzLocalization.F(GetOverloadWarnLocKey(violationSrc), held, limit));
                 }
                 else
                 {
-                    OnArenaNetworkEvent?.Invoke(NetEvtOverloadWarn, (byte)slotIndex, (byte)held);
+                    OnArenaNetworkEvent?.Invoke(NetEvtOverloadWarn, (byte)slotIndex, packedWarnArg);
                 }
             }
             else if (!state.FoulIssuedThisEpisode && Time.time >= state.NextBeepTime)
             {
                 if (isLocalHostRobot) audioManager?.PlayRefereeAlarm();
-                else OnArenaNetworkEvent?.Invoke(NetEvtOverloadWarn, (byte)slotIndex, (byte)held);
+                else OnArenaNetworkEvent?.Invoke(NetEvtOverloadWarn, (byte)slotIndex, packedWarnArg);
                 state.NextBeepTime = Time.time + 0.70f;
             }
 

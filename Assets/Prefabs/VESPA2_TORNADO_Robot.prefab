@@ -370,7 +370,7 @@ MonoBehaviour:
   shooterMaxRpm: 5000
   shooterRpmStep: 50
   shooterRpmTolerance: 125
-  exitSpeedAt4200Rpm: 6.6
+  exitSpeedAt4200Rpm: 5.88
   flywheelSpinupRateRpmPerSec: 4200
   shotRpmDrop: 140
   hasFrontTurretDeadZone: 0

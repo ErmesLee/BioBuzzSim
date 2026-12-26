@@ -3097,26 +3097,26 @@ namespace BioBuzzSim.UI
 
             if (shooter != null)
             {
-                int held = shooter.HeldPollenCount;
+                int totalCtrl = shooter.TotalControlledCount;
                 int legal = shooter.LegalPollenLimit;
-                bool overloaded = held > legal;
+                bool overloaded = totalCtrl > legal;
                 bool fullLocked = shooter.IsConfirmedBallsFull && !overloaded;
 
                 if (hudHopperCount != null)
                 {
                     string nextHopper = overloaded
-                        ? (held >= legal + 2 ? $"{held}/{legal} !!" : $"{held}/{legal} !")
-                        : $"{held}/{legal}";
+                        ? (totalCtrl >= legal + 2 ? $"{totalCtrl}/{legal} !!" : $"{totalCtrl}/{legal} !")
+                        : $"{totalCtrl}/{legal}";
                     SetTextIfChanged(hudHopperCount, nextHopper);
                 }
 
                 for (int i = 0; i < 4; i++)
                 {
-                    hopperDots[i]?.EnableInClassList("sb-dot--filled", i < held && !fullLocked);
-                    hopperDots[i]?.EnableInClassList("sb-dot--full-locked", i < held && fullLocked);
+                    hopperDots[i]?.EnableInClassList("sb-dot--filled", i < totalCtrl && !fullLocked);
+                    hopperDots[i]?.EnableInClassList("sb-dot--full-locked", i < totalCtrl && fullLocked);
                 }
-                SetVisible(hopperDots[4], held >= 5);
-                SetVisible(hopperDots[5], held >= 6);
+                SetVisible(hopperDots[4], totalCtrl >= 5);
+                SetVisible(hopperDots[5], totalCtrl >= 6);
 
                 if (hopperInsetBox != null)
                 {

@@ -1194,7 +1194,9 @@ namespace BioBuzzSim.Network
                 var sht = matchManager.GetSlotShooter(s);
                 writer.Write(PackRobotFlags(drv, sht));
                 writer.Write((byte)(sht != null ? (int)sht.RobotVariant : 0));
-                writer.Write((byte)Mathf.Clamp(sht != null ? sht.HeldPollenCount : 0, 0, 255));
+                int rawHeld = Mathf.Clamp(sht != null ? sht.HeldPollenCount : 0, 0, 15);
+                int rawCtrl = Mathf.Clamp(sht != null ? sht.TotalControlledCount : rawHeld, rawHeld, 15);
+                writer.Write((byte)(rawHeld | (rawCtrl << 4)));
                 WriteRobotTransform(drv, sht);
             }
 
@@ -1562,7 +1564,9 @@ namespace BioBuzzSim.Network
                     if ((activeMask & (1 << s)) == 0) continue;
                     byte flags = reader.ReadByte();
                     byte rawVar = reader.ReadByte();
-                    int held = reader.ReadByte();
+                    byte packedCtrl = reader.ReadByte();
+                    int held = packedCtrl & 0x0F;
+                    int totalCtrl = Mathf.Max(held, (packedCtrl >> 4) & 0x0F);
                     ReadRobotTransform(reader, out Vector3 pos, out float yaw, out Vector3 vel, out float yawRate, out float turret, out float scoopDeg, out float intakePwr, out float targetRpm, out float hoodElev);
 
                     if (isNewer && matchManager != null)
@@ -1571,7 +1575,7 @@ namespace BioBuzzSim.Network
                         VespaRobotVariant netVar = rawVar < BioBuzzMatchManager.RobotVariantCount ? (VespaRobotVariant)rawVar : VespaRobotVariant.VespaGen1;
                         matchManager.EnsureSlotRobotVariant(s, netVar);
                         matchManager.GetSlotDrive(s)?.ApplyNetworkPose(pos, yaw, vel, yawRate, fc, slow, snap);
-                        matchManager.GetSlotShooter(s)?.ApplyNetworkVisualState(turret, scoopDeg, intakePwr, held, full, aim, scoopDep, deadZone, targetRpm, nectarJammed, hoodElev, chassisAimed, snap);
+                        matchManager.GetSlotShooter(s)?.ApplyNetworkVisualState(turret, scoopDeg, intakePwr, held, full, aim, scoopDep, deadZone, targetRpm, nectarJammed, hoodElev, chassisAimed, snap, totalCtrl);
                     }
                 }
 

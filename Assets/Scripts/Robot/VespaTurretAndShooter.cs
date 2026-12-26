@@ -14,6 +14,14 @@ namespace BioBuzzSim.Robot
         VespaRi3D = 2
     }
 
+    public enum ControlViolationSource : byte
+    {
+        None = 0,
+        IntakeOverload = 1,
+        ChassisCarry = 2,
+        CornerTrap = 3
+    }
+
     /// <summary>
     /// Simulates Team 19705 WXYZ VESPA Gen-1 and VESPA Gen-2 ("TORNADO") real physical mechanisms:
     /// - Contact-only spinning silicone star roller intake (NO air-gap magic suction).
@@ -208,6 +216,7 @@ namespace BioBuzzSim.Robot
         private byte lastRemoteRpmDownSeq;
         private byte lastRemoteRpmUpSeq;
         private int replicaHeldCount;
+        private int replicaTotalControlledCount;
         private bool replicaConfirmedFull;
         private float replicaTargetRpm = 4200f;
         private bool replicaInDeadZone;
@@ -215,6 +224,19 @@ namespace BioBuzzSim.Robot
         private float replicaHoodElevationDeg = 73f;
         private bool replicaChassisAimed;
         private bool isChassisAimedAtTarget;
+
+        // FTC Rule G407 unconventional control/possession tracking (roof/chassis carry + corner-triangle trapping)
+        private const float ArenaInnerHalfExtent = 1.8288f;
+        private const float CornerSealMaxGapMeters = 0.34f;
+        private int extraCarriedBallCount;
+        private int cornerTrappedBallCount;
+        private float nextControlEvalTime;
+        private readonly Vector2[] cornerHullUv = new Vector2[4];
+        private readonly Vector2[] sealedCornerA = new Vector2[4];
+        private readonly Vector2[] sealedCornerB = new Vector2[4];
+        private readonly int[] sealedCornerSignX = new int[4];
+        private readonly int[] sealedCornerSignZ = new int[4];
+        private int activeSealedCornerCount;
 
         [SerializeField] private int preloadStartIndex = 0;
 
@@ -265,11 +287,28 @@ namespace BioBuzzSim.Robot
         public const byte MechEventToggle = 7;
 
         public int HeldPollenCount => ControlSource == RobotControlSource.NetworkReplica ? replicaHeldCount : pollenHopper.Count;
+        public int ExtraCarriedBallCount => ControlSource == RobotControlSource.NetworkReplica ? 0 : extraCarriedBallCount;
+        public int CornerTrappedBallCount => ControlSource == RobotControlSource.NetworkReplica ? 0 : cornerTrappedBallCount;
+        public int TotalControlledCount => ControlSource == RobotControlSource.NetworkReplica
+            ? replicaTotalControlledCount
+            : (pollenHopper.Count + extraCarriedBallCount + cornerTrappedBallCount);
         public int PassingNectarCount => upperChannelNectars.Count;
         public int HeldCount => HeldPollenCount;
         public int LegalPollenLimit => legalPollenLimit;
         public int MaxPhysicalCapacity => maxTotalCapacity;
-        public bool IsOverloaded => HeldPollenCount > legalPollenLimit;
+        public bool IsOverloaded => TotalControlledCount > legalPollenLimit;
+        public ControlViolationSource ActiveViolationSource
+        {
+            get
+            {
+                if (TotalControlledCount <= legalPollenLimit) return ControlViolationSource.None;
+                if (ControlSource == RobotControlSource.NetworkReplica) return ControlViolationSource.IntakeOverload;
+                if (pollenHopper.Count > legalPollenLimit) return ControlViolationSource.IntakeOverload;
+                if (cornerTrappedBallCount > 0 && cornerTrappedBallCount >= extraCarriedBallCount) return ControlViolationSource.CornerTrap;
+                if (extraCarriedBallCount > 0) return ControlViolationSource.ChassisCarry;
+                return ControlViolationSource.IntakeOverload;
+            }
+        }
         public bool IsFullHopperProtectionEnabled => enableFullHopperProtection;
         public bool IsFrontSensorDetected => frontSensorStable;
         public bool IsBackSensorDetected => backSensorStable;
@@ -374,7 +413,8 @@ namespace BioBuzzSim.Robot
             bool nectarJammed = false,
             float hoodElevDeg = 73f,
             bool chassisAimed = false,
-            bool snap = false)
+            bool snap = false,
+            int totalControlledCount = -1)
         {
             netTargetTurretYawDeg = hasFrontTurretDeadZone
                 ? Mathf.Clamp(targetTurretYawDeg, turretMinAngleDeg, turretMaxAngleDeg)
@@ -385,6 +425,7 @@ namespace BioBuzzSim.Robot
             hasNetVisualTarget = true;
             currentIntakePower = intakePower;
             replicaHeldCount = heldCount;
+            replicaTotalControlledCount = totalControlledCount >= 0 ? Mathf.Max(heldCount, totalControlledCount) : heldCount;
             replicaConfirmedFull = isConfirmedFull;
             autoAimEnabled = isAutoAim;
             scoopDeployed = isScoopDep;
@@ -660,6 +701,169 @@ namespace BioBuzzSim.Robot
             UpdateRollerVisualSpin();
             UpdateFlywheelsAndBlockGate(isFiring: Time.time < fireGateHoldUntil);
             UpdateTrajectoryPreview();
+            if (Time.time >= nextControlEvalTime)
+            {
+                EvaluateUnconventionalControl();
+                nextControlEvalTime = Time.time + 0.05f;
+            }
+        }
+
+        public void RefreshUnconventionalControlNow()
+        {
+            if (ControlSource == RobotControlSource.NetworkReplica) return;
+            if (fieldBalls.Count == 0) CacheFieldBalls();
+            EvaluateUnconventionalControl();
+        }
+
+        /// <summary>
+        /// Evaluates FTC Rule G407 unconventional control/possession outside the normal intake hopper:
+        /// 1. Roof / upper-chassis carry, deep inside-chassis wedging, or a Nectar jammed in the intake roller.
+        /// 2. Corner-triangle trapping/herding: loose balls sealed inside the pocket between this robot
+        ///    and any of the 4 arena corners where no other robot can pass through either wall gap.
+        /// </summary>
+        private void EvaluateUnconventionalControl()
+        {
+            int carried = jammedIntakeNectar != null ? 1 : 0;
+            int cornerTrapped = 0;
+
+            Vector3 rollerLocal = GetRollerAxleLocalPos();
+            float rollerZ = rollerLocal.z;
+            float maxCarryY = robotVariant == VespaRobotVariant.VespaRi3D ? 0.45f : 0.50f;
+            Vector3 chassisVel = chassisRb != null ? chassisRb.linearVelocity : Vector3.zero;
+            Vector3 robotWorldPos = transform.position;
+
+            // Precompute any arena corners currently sealed off by this robot's footprint
+            activeSealedCornerCount = 0;
+            float scoopReach = scoopAngleDeg > 35f ? 0.10f * Mathf.Clamp01((scoopAngleDeg - 35f) / 45f) : 0f;
+            const float hullHalfX = 0.180f;
+            float hullFrontZ = rollerZ + 0.025f + scoopReach;
+            const float hullRearZ = -0.195f;
+
+            Vector3 wc0 = transform.TransformPoint(new Vector3(-hullHalfX, 0f, hullFrontZ));
+            Vector3 wc1 = transform.TransformPoint(new Vector3( hullHalfX, 0f, hullFrontZ));
+            Vector3 wc2 = transform.TransformPoint(new Vector3( hullHalfX, 0f, hullRearZ));
+            Vector3 wc3 = transform.TransformPoint(new Vector3(-hullHalfX, 0f, hullRearZ));
+
+            for (int cIdx = 0; cIdx < 4; cIdx++)
+            {
+                int sx = (cIdx & 1) == 0 ? -1 : 1;
+                int sz = (cIdx & 2) == 0 ? -1 : 1;
+
+                cornerHullUv[0] = new Vector2(ArenaInnerHalfExtent - sx * wc0.x, ArenaInnerHalfExtent - sz * wc0.z);
+                cornerHullUv[1] = new Vector2(ArenaInnerHalfExtent - sx * wc1.x, ArenaInnerHalfExtent - sz * wc1.z);
+                cornerHullUv[2] = new Vector2(ArenaInnerHalfExtent - sx * wc2.x, ArenaInnerHalfExtent - sz * wc2.z);
+                cornerHullUv[3] = new Vector2(ArenaInnerHalfExtent - sx * wc3.x, ArenaInnerHalfExtent - sz * wc3.z);
+
+                float minU = cornerHullUv[0].x;
+                float minV = cornerHullUv[0].y;
+                for (int k = 1; k < 4; k++)
+                {
+                    if (cornerHullUv[k].x < minU) minU = cornerHullUv[k].x;
+                    if (cornerHullUv[k].y < minV) minV = cornerHullUv[k].y;
+                }
+
+                if (minU > CornerSealMaxGapMeters || minV > CornerSealMaxGapMeters) continue;
+
+                Vector2 sealA = cornerHullUv[0];
+                float bestV = -1e9f;
+                Vector2 sealB = cornerHullUv[0];
+                float bestU = -1e9f;
+                for (int k = 0; k < 4; k++)
+                {
+                    if (cornerHullUv[k].x <= minU + 0.045f && cornerHullUv[k].y > bestV)
+                    {
+                        bestV = cornerHullUv[k].y;
+                        sealA = cornerHullUv[k];
+                    }
+                    if (cornerHullUv[k].y <= minV + 0.045f && cornerHullUv[k].x > bestU)
+                    {
+                        bestU = cornerHullUv[k].x;
+                        sealB = cornerHullUv[k];
+                    }
+                }
+
+                int sIdx = activeSealedCornerCount++;
+                sealedCornerSignX[sIdx] = sx;
+                sealedCornerSignZ[sIdx] = sz;
+                sealedCornerA[sIdx] = sealA;
+                sealedCornerB[sIdx] = sealB;
+            }
+
+            float now = Time.time;
+            for (int i = 0; i < fieldBalls.Count; i++)
+            {
+                Rigidbody ball = fieldBalls[i];
+                if (ball == null || ball.isKinematic) continue;
+                if (IsHeldPollen(ball) || IsInUpperNectarChannel(ball)) continue;
+                if (reintakeLockoutUntil.TryGetValue(ball, out float unlockAt) && now < unlockAt) continue;
+
+                Vector3 bp = ball.position;
+
+                // 1. Roof / upper-chassis carry OR deep inside-chassis cavity (strictly behind front intake roller)
+                if ((bp - robotWorldPos).sqrMagnitude <= 0.36f)
+                {
+                    Vector3 relVel = ball.linearVelocity - chassisVel;
+                    if (relVel.sqrMagnitude <= 1.35f * 1.35f && Mathf.Abs(ball.linearVelocity.y) <= 1.25f)
+                    {
+                        Vector3 lp = transform.InverseTransformPoint(bp);
+                        bool onRoofOrUpperChassis =
+                            lp.y >= 0.135f && lp.y <= maxCarryY &&
+                            Mathf.Abs(lp.x) <= 0.195f &&
+                            lp.z >= -0.210f && lp.z <= rollerZ + 0.035f;
+                        bool wedgedInsideChassis =
+                            lp.y >= 0.015f && lp.y < 0.135f &&
+                            Mathf.Abs(lp.x) <= 0.175f &&
+                            lp.z >= -0.205f && lp.z <= rollerZ - 0.025f;
+
+                        if (onRoofOrUpperChassis || wedgedInsideChassis)
+                        {
+                            carried++;
+                            continue;
+                        }
+                    }
+                }
+
+                // 2. Corner-triangle trapping: loose floor ball sealed behind robot against two perimeter walls
+                if (activeSealedCornerCount > 0 && bp.y >= -0.02f && bp.y <= 0.25f)
+                {
+                    for (int s = 0; s < activeSealedCornerCount; s++)
+                    {
+                        float u = ArenaInnerHalfExtent - sealedCornerSignX[s] * bp.x;
+                        float v = ArenaInnerHalfExtent - sealedCornerSignZ[s] * bp.z;
+                        if (IsPointInsideSealedCorner(u, v, sealedCornerA[s], sealedCornerB[s]))
+                        {
+                            cornerTrapped++;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            extraCarriedBallCount = carried;
+            cornerTrappedBallCount = cornerTrapped;
+        }
+
+        public static bool IsPointInsideSealedCorner(float u, float v, Vector2 a, Vector2 b)
+        {
+            if (u < 0f || v < 0f) return false;
+            float maxU = Mathf.Max(a.x, b.x);
+            float maxV = Mathf.Max(a.y, b.y);
+            if (u > maxU || v > maxV) return false;
+
+            float dx = b.x - a.x;
+            float dy = b.y - a.y;
+            if (dx * dx + dy * dy < 1e-6f)
+            {
+                return u <= a.x + 0.01f && v <= a.y + 0.01f;
+            }
+
+            float crossOrigin = dx * (-a.y) - dy * (-a.x);
+            float crossPoint = dx * (v - a.y) - dy * (u - a.x);
+            if (Mathf.Abs(crossOrigin) < 1e-5f)
+            {
+                return u <= a.x && v <= a.y;
+            }
+            return crossPoint * crossOrigin >= -1e-4f;
         }
 
         private void LateUpdate()
@@ -1467,6 +1671,12 @@ namespace BioBuzzSim.Robot
         public static float LookupVespa2AutoAimRpm(float distanceInches)
         {
             float d = Mathf.Clamp(distanceInches, 25f, 105f);
+            // Smooth close-range ramp inside 45.89" so near shots keep a low, controlled arc without hitting the 78-deg hood stop.
+            if (d < Vespa2RpmLut[0].x)
+            {
+                float nearT = (d - 25f) / Mathf.Max(0.0001f, Vespa2RpmLut[0].x - 25f);
+                return Mathf.Lerp(4000f, Vespa2RpmLut[0].y, nearT);
+            }
             int i = 0;
             while (i < Vespa2RpmLut.Length - 2 && d > Vespa2RpmLut[i + 1].x) i++;
             Vector2 a = Vespa2RpmLut[i];
@@ -1577,15 +1787,17 @@ namespace BioBuzzSim.Robot
             float vy = v0 * Mathf.Sin(rad);
             float x = 0f;
             float y = 0f;
-            const float dt = 0.006f;
+            // Match Unity 6 PhysX semi-implicit linear damping integration step-for-step
+            float dt = Time.fixedDeltaTime > 0.001f ? Time.fixedDeltaTime : 0.02f;
+            float damp = Mathf.Clamp01(1f - dragK * dt);
             const float g = 9.81f;
 
-            for (int step = 0; step < 340; step++)
+            for (int step = 0; step < 180; step++)
             {
                 float py = y;
                 float px = x;
-                vx -= dragK * vx * dt;
-                vy -= (dragK * vy + g) * dt;
+                vx *= damp;
+                vy = (vy - g * dt) * damp;
                 x += vx * dt;
                 y += vy * dt;
                 if (vy < 0f && py >= deltaY && y < deltaY)
@@ -2347,6 +2559,9 @@ namespace BioBuzzSim.Robot
             bothBallsConfirmTimer = 0f;
             confirmedBallsFull = false;
             suppressNextFullLockChime = false;
+            extraCarriedBallCount = 0;
+            cornerTrappedBallCount = 0;
+            nextControlEvalTime = 0f;
         }
 
         public void ReloadPreloadBalls()
@@ -2415,12 +2630,23 @@ namespace BioBuzzSim.Robot
                 : (turret360Transform != null ? turret360Transform.position + Vector3.up * 0.13f : transform.position + Vector3.up * 0.42f);
 
             int steps = trajectoryLine.positionCount;
-            float dt = 0.032f;
-            for (int i = 0; i < steps; i++)
+            float dt = Time.fixedDeltaTime > 0.001f ? Time.fixedDeltaTime : 0.02f;
+            float dragK = (pollenHopper.Count > 0 && pollenHopper[0].Ball != null)
+                ? Mathf.Max(0f, pollenHopper[0].Ball.linearDamping)
+                : 0.25f;
+            float damp = Mathf.Clamp01(1f - dragK * dt);
+            Vector3 pos = start;
+            Vector3 vel = lastSolvedLaunchVel;
+            trajectoryLine.SetPosition(0, pos);
+            for (int i = 1; i < steps; i++)
             {
-                float t = i * dt;
-                Vector3 p = start + lastSolvedLaunchVel * t + 0.5f * Physics.gravity * (t * t);
-                trajectoryLine.SetPosition(i, p);
+                // Advance 2 physics ticks per line vertex (~0.92 s total arc)
+                for (int sub = 0; sub < 2; sub++)
+                {
+                    vel = (vel + Physics.gravity * dt) * damp;
+                    pos += vel * dt;
+                }
+                trajectoryLine.SetPosition(i, pos);
             }
         }
     }
