@@ -227,7 +227,7 @@ namespace BioBuzzSim.Robot
 
         // FTC Rule G407 unconventional control/possession tracking (roof/chassis carry + corner-triangle trapping)
         private const float ArenaInnerHalfExtent = 1.8288f;
-        private const float CornerSealMaxGapMeters = 0.09f; // ~1.25 Pollen widths: robot must genuinely seal against BOTH walls
+        private const float CornerSealMaxGapMeters = 0.045f; // < 1 Pollen diameter (7.1 cm): BOTH ends must truly seal tight against the walls
         private int extraCarriedBallCount;
         private int cornerTrappedBallCount;
         private float nextControlEvalTime;
@@ -774,12 +774,12 @@ namespace BioBuzzSim.Robot
                 float bestU = -1e9f;
                 for (int k = 0; k < hullCount; k++)
                 {
-                    if (cornerHullUv[k].x <= minU + 0.04f && cornerHullUv[k].y > bestV)
+                    if (cornerHullUv[k].x <= minU + 0.025f && cornerHullUv[k].y > bestV)
                     {
                         bestV = cornerHullUv[k].y;
                         sealA = cornerHullUv[k];
                     }
-                    if (cornerHullUv[k].y <= minV + 0.04f && cornerHullUv[k].x > bestU)
+                    if (cornerHullUv[k].y <= minV + 0.025f && cornerHullUv[k].x > bestU)
                     {
                         bestU = cornerHullUv[k].x;
                         sealB = cornerHullUv[k];
@@ -880,7 +880,7 @@ namespace BioBuzzSim.Robot
             float dy = b.y - a.y;
             if (dx * dx + dy * dy < 1e-6f)
             {
-                return u <= a.x + 0.01f && v <= a.y + 0.01f;
+                return u <= a.x && v <= a.y;
             }
 
             float crossOrigin = dx * (-a.y) - dy * (-a.x);
@@ -889,7 +889,7 @@ namespace BioBuzzSim.Robot
             {
                 return u <= a.x && v <= a.y;
             }
-            return crossPoint * crossOrigin >= -1e-4f;
+            return crossPoint * crossOrigin > 0f;
         }
 
         private void LateUpdate()
