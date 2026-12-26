@@ -19,9 +19,13 @@
 
 ## 实机预览
 
-| 赛场转播视角 | 红方驾驶台视角 |
+| 赛场转播视角（红方 VESPA 2 vs 蓝方 Ri3D） | 红方驾驶台视角 |
 | :---: | :---: |
 | ![BioBuzzSim Arena Broadcast View](docs/images/arena-broadcast.jpg) | ![BioBuzzSim Red Driver Station View](docs/images/driver-view.jpg) |
+
+| Team 19705 三款实车阵容（Gen-1 · Gen-2 TORNADO · Ri3D） | 碳纤维 / 桦木板 / 3D 打印件细节特写 |
+| :---: | :---: |
+| ![Team 19705 Three-Robot Lineup](docs/images/robots-lineup.jpg) | ![VESPA 2 TORNADO and Ri3D Detail](docs/images/robots-detail.jpg) |
 
 ---
 

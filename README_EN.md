@@ -19,9 +19,13 @@ A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST 
 
 ## Screenshots
 
-| Arena Broadcast View | Red Driver Station View |
+| Arena Broadcast View (Red VESPA 2 vs Blue Ri3D) | Red Driver Station View |
 | :---: | :---: |
 | ![BioBuzzSim Arena Broadcast View](docs/images/arena-broadcast.jpg) | ![BioBuzzSim Red Driver Station View](docs/images/driver-view.jpg) |
+
+| Team 19705 3-Robot Lineup (Gen-1 · Gen-2 TORNADO · Ri3D) | Carbon Fiber / Birch Plywood / PLA Close-Up |
+| :---: | :---: |
+| ![Team 19705 Three-Robot Lineup](docs/images/robots-lineup.jpg) | ![VESPA 2 TORNADO and Ri3D Detail](docs/images/robots-detail.jpg) |
 
 ---
 
