@@ -227,11 +227,12 @@ namespace BioBuzzSim.Robot
 
         // FTC Rule G407 unconventional control/possession tracking (roof/chassis carry + corner-triangle trapping)
         private const float ArenaInnerHalfExtent = 1.8288f;
-        private const float CornerSealMaxGapMeters = 0.34f;
+        private const float CornerSealMaxGapMeters = 0.09f; // ~1.25 Pollen widths: robot must genuinely seal against BOTH walls
         private int extraCarriedBallCount;
         private int cornerTrappedBallCount;
         private float nextControlEvalTime;
-        private readonly Vector2[] cornerHullUv = new Vector2[4];
+        private readonly Vector2[] cornerHullUv = new Vector2[6];
+        private readonly Vector3[] cornerHullWorld = new Vector3[6];
         private readonly Vector2[] sealedCornerA = new Vector2[4];
         private readonly Vector2[] sealedCornerB = new Vector2[4];
         private readonly int[] sealedCornerSignX = new int[4];
@@ -732,34 +733,37 @@ namespace BioBuzzSim.Robot
             Vector3 chassisVel = chassisRb != null ? chassisRb.linearVelocity : Vector3.zero;
             Vector3 robotWorldPos = transform.position;
 
-            // Precompute any arena corners currently sealed off by this robot's footprint
+            // Precompute any arena corners genuinely sealed off tight against BOTH walls by this robot's real hull
             activeSealedCornerCount = 0;
-            float scoopReach = scoopAngleDeg > 35f ? 0.10f * Mathf.Clamp01((scoopAngleDeg - 35f) / 45f) : 0f;
-            const float hullHalfX = 0.180f;
-            float hullFrontZ = rollerZ + 0.025f + scoopReach;
-            const float hullRearZ = -0.195f;
+            GetChassisHullExtents(out float hullHalfX, out float hullFrontZ, out float hullRearZ);
+            float scoopReach = scoopAngleDeg > 35f ? 0.095f * Mathf.Clamp01((scoopAngleDeg - 35f) / 45f) : 0f;
 
-            Vector3 wc0 = transform.TransformPoint(new Vector3(-hullHalfX, 0f, hullFrontZ));
-            Vector3 wc1 = transform.TransformPoint(new Vector3( hullHalfX, 0f, hullFrontZ));
-            Vector3 wc2 = transform.TransformPoint(new Vector3( hullHalfX, 0f, hullRearZ));
-            Vector3 wc3 = transform.TransformPoint(new Vector3(-hullHalfX, 0f, hullRearZ));
+            cornerHullWorld[0] = transform.TransformPoint(new Vector3(-hullHalfX, 0f, hullFrontZ));
+            cornerHullWorld[1] = transform.TransformPoint(new Vector3( hullHalfX, 0f, hullFrontZ));
+            cornerHullWorld[2] = transform.TransformPoint(new Vector3( hullHalfX, 0f, hullRearZ));
+            cornerHullWorld[3] = transform.TransformPoint(new Vector3(-hullHalfX, 0f, hullRearZ));
+            int hullCount = 4;
+            if (scoopReach > 0.01f)
+            {
+                cornerHullWorld[4] = transform.TransformPoint(new Vector3(-0.105f, 0f, hullFrontZ + scoopReach));
+                cornerHullWorld[5] = transform.TransformPoint(new Vector3( 0.105f, 0f, hullFrontZ + scoopReach));
+                hullCount = 6;
+            }
 
             for (int cIdx = 0; cIdx < 4; cIdx++)
             {
                 int sx = (cIdx & 1) == 0 ? -1 : 1;
                 int sz = (cIdx & 2) == 0 ? -1 : 1;
 
-                cornerHullUv[0] = new Vector2(ArenaInnerHalfExtent - sx * wc0.x, ArenaInnerHalfExtent - sz * wc0.z);
-                cornerHullUv[1] = new Vector2(ArenaInnerHalfExtent - sx * wc1.x, ArenaInnerHalfExtent - sz * wc1.z);
-                cornerHullUv[2] = new Vector2(ArenaInnerHalfExtent - sx * wc2.x, ArenaInnerHalfExtent - sz * wc2.z);
-                cornerHullUv[3] = new Vector2(ArenaInnerHalfExtent - sx * wc3.x, ArenaInnerHalfExtent - sz * wc3.z);
-
-                float minU = cornerHullUv[0].x;
-                float minV = cornerHullUv[0].y;
-                for (int k = 1; k < 4; k++)
+                float minU = float.MaxValue;
+                float minV = float.MaxValue;
+                for (int k = 0; k < hullCount; k++)
                 {
-                    if (cornerHullUv[k].x < minU) minU = cornerHullUv[k].x;
-                    if (cornerHullUv[k].y < minV) minV = cornerHullUv[k].y;
+                    float u = ArenaInnerHalfExtent - sx * cornerHullWorld[k].x;
+                    float v = ArenaInnerHalfExtent - sz * cornerHullWorld[k].z;
+                    cornerHullUv[k] = new Vector2(u, v);
+                    if (u < minU) minU = u;
+                    if (v < minV) minV = v;
                 }
 
                 if (minU > CornerSealMaxGapMeters || minV > CornerSealMaxGapMeters) continue;
@@ -768,14 +772,14 @@ namespace BioBuzzSim.Robot
                 float bestV = -1e9f;
                 Vector2 sealB = cornerHullUv[0];
                 float bestU = -1e9f;
-                for (int k = 0; k < 4; k++)
+                for (int k = 0; k < hullCount; k++)
                 {
-                    if (cornerHullUv[k].x <= minU + 0.045f && cornerHullUv[k].y > bestV)
+                    if (cornerHullUv[k].x <= minU + 0.04f && cornerHullUv[k].y > bestV)
                     {
                         bestV = cornerHullUv[k].y;
                         sealA = cornerHullUv[k];
                     }
-                    if (cornerHullUv[k].y <= minV + 0.045f && cornerHullUv[k].x > bestU)
+                    if (cornerHullUv[k].y <= minV + 0.04f && cornerHullUv[k].x > bestU)
                     {
                         bestU = cornerHullUv[k].x;
                         sealB = cornerHullUv[k];
@@ -841,6 +845,28 @@ namespace BioBuzzSim.Robot
 
             extraCarriedBallCount = carried;
             cornerTrappedBallCount = cornerTrapped;
+        }
+
+        private void GetChassisHullExtents(out float halfX, out float frontZ, out float rearZ)
+        {
+            switch (robotVariant)
+            {
+                case VespaRobotVariant.VespaGen2Tornado:
+                    halfX = 0.186f;
+                    frontZ = 0.224f;
+                    rearZ = -0.177f;
+                    break;
+                case VespaRobotVariant.VespaRi3D:
+                    halfX = 0.166f;
+                    frontZ = 0.235f;
+                    rearZ = -0.175f;
+                    break;
+                default:
+                    halfX = 0.178f;
+                    frontZ = 0.217f;
+                    rearZ = -0.218f;
+                    break;
+            }
         }
 
         public static bool IsPointInsideSealedCorner(float u, float v, Vector2 a, Vector2 b)
