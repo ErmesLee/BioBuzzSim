@@ -271,6 +271,26 @@ namespace BioBuzzSim.Robot
             fieldCentric = enabled;
         }
 
+        public void SetSpawnPose(Vector3 pos, Quaternion rot, float headingOffsetDeg)
+        {
+            pos.y = 0.002f;
+            initialPosition = pos;
+            initialRotation = rot;
+            driverHeadingOffsetDeg = headingOffsetDeg;
+            initialDriverHeadingOffsetDeg = headingOffsetDeg;
+            transform.position = pos;
+            transform.rotation = rot;
+            if (rb != null && !rb.isKinematic)
+            {
+                rb.position = pos;
+                rb.rotation = rot;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            currentHorizontalVel = Vector3.zero;
+            currentYawRateRad = 0f;
+        }
+
         private void Awake()
         {
             rb = GetComponent<Rigidbody>();

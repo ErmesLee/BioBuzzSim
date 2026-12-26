@@ -1750,10 +1750,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 58967566898eb434fa88523d0d66dd45, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BioBuzzSim.Robot.VespaTurretAndShooter
+  robotVariant: 0
   isRedAlliance: 0
   targetHive: {fileID: 489194830}
   audienceCellTarget: {fileID: 607529874}
   scoringCellTarget: {fileID: 944587265}
+  alliancePlateLeftRenderer: {fileID: 0}
+  alliancePlateRightRenderer: {fileID: 0}
+  redAlliancePlateMaterial: {fileID: 0}
+  blueAlliancePlateMaterial: {fileID: 0}
   turret360Transform: {fileID: 652900912}
   flowerScoopTransform: {fileID: 1430622089}
   scoopServoHornTransform: {fileID: 326457988}
@@ -1782,18 +1787,36 @@ MonoBehaviour:
   nectarChannelDuration: 0.26
   nectarUpperExitSpeed: 2.85
   nectarUpperExitLift: 0.95
+  nectarJamsInIntake: 0
   outtakeSpeed: 2.6
   transferBeltSpeed: 1.85
   scoopDeployedAngleDeg: 88
   scoopWallRetractAngleDeg: 55
   scoopMoveSpeedDeg: 320
   autoAimEnabled: 1
+  hasAdjustableHood: 0
+  fixedHoodElevationDeg: 73
+  hoodMinElevationDeg: 48
+  hoodMaxElevationDeg: 78
+  hoodSlewDegPerSec: 260
+  shooterDefaultRpm: 4200
+  shooterMinRpm: 1000
+  shooterMaxRpm: 6000
+  shooterRpmStep: 50
+  shooterRpmTolerance: 200
+  exitSpeedAt4200Rpm: 5.95
+  flywheelSpinupRateRpmPerSec: 4200
+  shotRpmDrop: 140
+  hasFrontTurretDeadZone: 1
+  turretMinAngleDeg: 30
+  turretMaxAngleDeg: 330
+  turretHomeAngleDeg: 180
   turretMaxYawSpeedDeg: 340
+  turretDriveGearRatio: -1
+  inheritChassisVelocity: 1
   fireCooldown: 0.2
-  manualLaunchSpeed: 5.4
-  manualLaunchElevationDeg: 52
-  minApexHeightAboveTarget: 0.28
   showTrajectoryPreview: 0
+  preloadStartIndex: 0
 --- !u!114 &50798767
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14240,6 +14263,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BioBuzzSim.Game.BioBuzzMatchManager
   teleOpDurationSeconds: 120
   countdownSeconds: 3
+  vespaGen1Prefab: {fileID: 1901084665819799293, guid: 08331a70f78b9504483459dfc943fdb5, type: 3}
+  vespaGen2Prefab: {fileID: 2088898706232274995, guid: 389f9231be810fe418a30eb4c3c73b2c, type: 3}
   fieldResetController: {fileID: 0}
   robotDrive: {fileID: 4809963468760859593}
   robotShooter: {fileID: 4809963468760859592}

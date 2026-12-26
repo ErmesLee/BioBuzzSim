@@ -83,12 +83,12 @@
                             <ui:VisualElement class="tip-tile tip-tile-gap">
                                 <ui:Label name="Loc_tip1_key" text="PS5  L2" class="tip-tile-key" />
                                 <ui:Label name="Loc_tip1_head" text="滚轮物理吸球" class="tip-tile-head" />
-                                <ui:Label name="Loc_tip1_body" text="接触 Pollen 卷入弹仓（满 4 颗双传感器自动停转防超持、松 L2 低速反转退卡球，超载触发 G407）；Nectar 自动从上部排出" class="tip-tile-body" />
+                                <ui:Label name="SetupTip1Body" text="接触 Pollen 卷入弹仓（满 4 颗双传感器自动停转防超持、松 L2 低速反转退卡球，超载触发 G407）；Nectar 自动从上部排出" class="tip-tile-body" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tip-tile tip-tile-gap">
                                 <ui:Label name="Loc_tip2_key" text="PS5  R2" class="tip-tile-key" />
-                                <ui:Label name="Loc_tip2_head" text="360° 炮台发射" class="tip-tile-head" />
-                                <ui:Label name="Loc_tip2_body" text="按住同步推动滚轮补球，自动解算含风阻弹道投向红方高位 Cell" class="tip-tile-body" />
+                                <ui:Label name="SetupTip2Head" text="固定 73° 挡板 · 300° 炮台" class="tip-tile-head" />
+                                <ui:Label name="SetupTip2Body" text="自瞄仅控制左右偏航（车头 ±30° 共 60° 死区禁射），固定 4200 RPM（十字键 ←/→ ±50 调速）；移动发射叠加底盘惯性" class="tip-tile-body" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tip-tile tip-tile-gap">
                                 <ui:Label name="Loc_tip3_key" text="PS5  十字键 ↓/↑" class="tip-tile-key" />
@@ -114,13 +114,17 @@
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-header-divider" />
                         <ui:VisualElement class="robot-tray-row">
-                            <ui:VisualElement class="robot-tile robot-tile--selected">
-                                <ui:Label text="19705" class="robot-tile-num" />
-                                <ui:Label text="WXYZ · VESPA" class="robot-tile-name" />
-                            </ui:VisualElement>
+                            <ui:Button name="BtnRobotGen1" class="robot-tile robot-tile--selected">
+                                <ui:Label text="19705" class="robot-tile-num" picking-mode="Ignore" />
+                                <ui:Label text="VESPA Gen-1" class="robot-tile-name" picking-mode="Ignore" />
+                            </ui:Button>
+                            <ui:Button name="BtnRobotGen2" class="robot-tile">
+                                <ui:Label text="19705" class="robot-tile-num" picking-mode="Ignore" />
+                                <ui:Label text="VESPA 2 · TORNADO" class="robot-tile-name" picking-mode="Ignore" />
+                            </ui:Button>
                             <ui:VisualElement class="robot-spec-summary">
-                                <ui:Label name="Loc_robot_spec_title" text="Team 19705 WXYZ · VESPA Gen-1（红方联盟）" class="robot-spec-title" />
-                                <ui:Label name="Loc_robot_spec_desc" text="实车标定麦轮 (461.5 RPM · 13:1 两级皮带 · 2.06 m/s L1 功分) · 双传感器 4 颗满球保护滚轮 · 顺墙四连杆花铲 · 自动瞄准炮台" class="robot-spec-desc" />
+                                <ui:Label name="RobotSpecTitle" text="Team 19705 WXYZ · VESPA Gen-1（红方联盟）" class="robot-spec-title" />
+                                <ui:Label name="RobotSpecDesc" text="实车标定麦轮 (104mm · 2.28 m/s) · 4 球防超持滚轮 · 固定 73° 挡板双飞轮 (4200 RPM, ←/→ ±50) · 300° 炮台（前 60° 死区）" class="robot-spec-desc" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
@@ -274,7 +278,7 @@
                     <ui:VisualElement class="scoreboard-header-strip">
                         <ui:VisualElement class="sb-brand-left">
                             <ui:Label text="19705" class="sb-brand-red" />
-                            <ui:Label text="VESPA" class="sb-brand-blue" />
+                            <ui:Label name="ScoreboardRobotBrand" text="VESPA" class="sb-brand-blue" />
                             <ui:Label name="RefereeCardBadge" text="黄牌" class="sb-card-badge hidden" />
                             <ui:Label name="BlueRefereeCardBadge" text="蓝黄牌" class="sb-card-badge hidden" />
                         </ui:VisualElement>
@@ -762,6 +766,11 @@
                                 <ui:Button name="BtnLanModeToggle" text="2:00 红蓝对抗 (红牌判负)" class="mosim-dropdown-btn" />
                             </ui:VisualElement>
 
+                            <ui:VisualElement class="mosim-setting-row">
+                                <ui:Label name="Loc_lan_robot_lbl" text="参赛机型" class="mosim-row-label" />
+                                <ui:Button name="BtnLanBrowseRobotToggle" text="VESPA Gen-1" class="mosim-dropdown-btn" />
+                            </ui:VisualElement>
+
                             <ui:Label name="Loc_lan_host_hint" text="最高支持 2v2 共 4 人局域网联机！进房后所有玩家均可自由点选红/蓝阵营槽位，红蓝两边均至少有 1 人即可开赛。" class="lan-helper-note" />
 
                             <ui:VisualElement class="lan-btn-stack">
@@ -856,6 +865,11 @@
                                     </ui:VisualElement>
                                     <ui:Label name="LanSlotBadge3" text="加入" class="lan-slot-badge" picking-mode="Ignore" />
                                 </ui:Button>
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="mosim-setting-row">
+                                <ui:Label name="Loc_lan_robot_lbl" text="参赛机型" class="mosim-row-label" />
+                                <ui:Button name="BtnLanRoomRobotToggle" text="VESPA Gen-1" class="mosim-dropdown-btn" />
                             </ui:VisualElement>
 
                             <ui:Label name="LanRoomInfoNote" text="点击任意空槽切换红蓝阵营 · 两边均有玩家即可开赛" class="lan-room-ip-pill" />

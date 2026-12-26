@@ -30,8 +30,8 @@ namespace BioBuzzSim.Network
         public const int DiscoveryPort = 47778;
         public const int MaxSlots = 4; // 0=Red1, 1=Red2, 2=Blue1, 3=Blue2
         private const string MulticastGroupIpAddress = "224.0.2.69";
-        private const uint PacketMagic = 0x42425A33; // "BBZ3"
-        private const byte ProtocolVersion = 3;
+        private const uint PacketMagic = 0x42425A34; // "BBZ4"
+        private const byte ProtocolVersion = 4;
 
         private const byte PktHello = 1;
         private const byte PktWelcome = 2;
@@ -42,6 +42,7 @@ namespace BioBuzzSim.Network
         private const byte PktDiscoveryQuery = 7;
         private const byte PktSelectSlot = 8;
         private const byte PktLobbyRoster = 9;
+        private const byte PktSelectVariant = 10;
 
         private const byte EvtScopeArena = 0;
         private const byte EvtScopeMech = 1;
@@ -89,6 +90,7 @@ namespace BioBuzzSim.Network
             public bool IsHost;
             public string PlayerName;
             public int PingMs;
+            public VespaRobotVariant Variant;
         }
 
         private struct HostSlotEntry
@@ -101,6 +103,7 @@ namespace BioBuzzSim.Network
             public uint LastEchoClientTimeMs;
             public float LastPacketTime;
             public int PingMs;
+            public VespaRobotVariant Variant;
 
             public void Clear()
             {
@@ -112,6 +115,7 @@ namespace BioBuzzSim.Network
                 LastEchoClientTimeMs = 0;
                 LastPacketTime = 0f;
                 PingMs = 0;
+                Variant = VespaRobotVariant.VespaGen1;
             }
         }
 
@@ -263,7 +267,8 @@ namespace BioBuzzSim.Network
                     Occupied = hostSlots[slot].Occupied,
                     IsHost = hostSlots[slot].IsHost,
                     PlayerName = hostSlots[slot].PlayerName ?? string.Empty,
-                    PingMs = hostSlots[slot].PingMs
+                    PingMs = hostSlots[slot].PingMs,
+                    Variant = hostSlots[slot].Variant
                 };
             }
             return syncedRoster[slot];
@@ -366,6 +371,7 @@ namespace BioBuzzSim.Network
                 LocalSlotIndex = desiredSlot;
 
                 matchManager?.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.HostRed, HostTimedPk, LocalSlotIndex, ActiveSlotMask);
+                matchManager?.EnsureSlotRobotVariant(LocalSlotIndex, prev.Variant, resetBallsAfterSwap: true);
                 SubscribeHostEvents();
                 RefreshHostLobbyStateAndStatus();
                 BroadcastLobbyRosterToAllClients();
@@ -382,6 +388,27 @@ namespace BioBuzzSim.Network
             }
 
             return false;
+        }
+
+        public void SetLocalRobotVariant(VespaRobotVariant variant)
+        {
+            matchManager?.SetSelectedRobotVariant(variant, playSound: false);
+            if (IsInLanMatch) return;
+
+            if (IsHosting)
+            {
+                hostSlots[LocalSlotIndex].Variant = variant;
+                matchManager?.EnsureSlotRobotVariant(LocalSlotIndex, variant, resetBallsAfterSwap: true);
+                SubscribeHostEvents();
+                BroadcastLobbyRosterToAllClients();
+                SendWorldSnapshotToAllClients();
+                OnLanStateChanged?.Invoke();
+            }
+            else if (CurrentState == LanState.ClientLobby)
+            {
+                SendSelectVariantToHost((byte)variant);
+                OnLanStateChanged?.Invoke();
+            }
         }
 
         public void StartRoomBrowser()
@@ -492,6 +519,7 @@ namespace BioBuzzSim.Network
 
             for (int s = 0; s < MaxSlots; s++) hostSlots[s].Clear();
             LocalSlotIndex = 0; // Host starts in Red 1, freely switchable to any empty slot
+            VespaRobotVariant hostVar = matchManager != null ? matchManager.SelectedRobotVariant : VespaRobotVariant.VespaGen1;
             hostSlots[0] = new HostSlotEntry
             {
                 Occupied = true,
@@ -499,7 +527,8 @@ namespace BioBuzzSim.Network
                 Peer = null,
                 PlayerName = GetLocalPlayerName(),
                 LastPacketTime = Time.unscaledTime,
-                PingMs = 0
+                PingMs = 0,
+                Variant = hostVar
             };
 
             hostTick = 0;
@@ -516,6 +545,7 @@ namespace BioBuzzSim.Network
             nextRosterHeartbeatTime = 0f;
 
             matchManager?.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.HostRed, HostTimedPk, LocalSlotIndex, ActiveSlotMask);
+            matchManager?.EnsureSlotRobotVariant(0, hostVar, resetBallsAfterSwap: true);
             SubscribeHostEvents();
             OnLanStateChanged?.Invoke();
             return true;
@@ -604,6 +634,13 @@ namespace BioBuzzSim.Network
 
             CurrentState = LanState.HostingInMatch;
             SetStatus(HostTimedPk ? "lan_st_pk_live" : "lan_st_free_live");
+            for (int s = 0; s < MaxSlots; s++)
+            {
+                if (hostSlots[s].Occupied)
+                {
+                    matchManager?.EnsureSlotRobotVariant(s, hostSlots[s].Variant, resetBallsAfterSwap: false);
+                }
+            }
             matchManager?.StartLanMatchAsHost(HostTimedPk, LocalSlotIndex, ActiveSlotMask);
             SubscribeHostEvents();
             hostForceFullBalls = true;
@@ -831,6 +868,9 @@ namespace BioBuzzSim.Network
                 if (ver != ProtocolVersion) return;
 
                 string clientName = readStream.Position < dataLen ? reader.ReadString() : sender.Address.ToString();
+                VespaRobotVariant clientVariant = readStream.Position < dataLen && reader.ReadByte() == 1
+                    ? VespaRobotVariant.VespaGen2Tornado
+                    : VespaRobotVariant.VespaGen1;
                 if (string.IsNullOrWhiteSpace(clientName)) clientName = sender.Address.ToString();
                 if (clientName.Length > 20) clientName = clientName.Substring(0, 20);
 
@@ -838,6 +878,8 @@ namespace BioBuzzSim.Network
                 if (existingSlot >= 0)
                 {
                     hostSlots[existingSlot].LastPacketTime = Time.unscaledTime;
+                    hostSlots[existingSlot].Variant = clientVariant;
+                    matchManager?.EnsureSlotRobotVariant(existingSlot, clientVariant, resetBallsAfterSwap: false);
                     SendWelcome(hostSlots[existingSlot].Peer, existingSlot);
                     BroadcastLobbyRosterToAllClients();
                     return;
@@ -858,13 +900,15 @@ namespace BioBuzzSim.Network
                     LastInputSeq = 0,
                     LastEchoClientTimeMs = 0,
                     LastPacketTime = Time.unscaledTime,
-                    PingMs = 0
+                    PingMs = 0,
+                    Variant = clientVariant
                 };
 
                 ConnectedPeerLabel = $"{clientName} ({sender.Address})";
                 hostForceFullBalls = true;
 
                 matchManager?.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.HostRed, HostTimedPk, LocalSlotIndex, ActiveSlotMask);
+                matchManager?.EnsureSlotRobotVariant(assignedSlot, clientVariant, resetBallsAfterSwap: true);
                 SubscribeHostEvents();
                 RefreshHostLobbyStateAndStatus();
 
@@ -893,12 +937,32 @@ namespace BioBuzzSim.Network
                 hostSlots[desiredSlot].LastInputSeq = 0;
 
                 matchManager?.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.HostRed, HostTimedPk, LocalSlotIndex, ActiveSlotMask);
+                matchManager?.EnsureSlotRobotVariant(desiredSlot, moved.Variant, resetBallsAfterSwap: true);
                 SubscribeHostEvents();
                 RefreshHostLobbyStateAndStatus();
 
                 SendWelcome(moved.Peer, desiredSlot);
                 BroadcastLobbyRosterToAllClients();
                 matchManager?.PlayUiClick();
+                OnLanStateChanged?.Invoke();
+            }
+            else if (pktType == PktSelectVariant)
+            {
+                if (dataLen < 6 || CurrentState == LanState.HostingInMatch) return;
+                int curSlot = FindSlotByPeer(sender);
+                if (curSlot < 0) return;
+                hostSlots[curSlot].LastPacketTime = Time.unscaledTime;
+
+                VespaRobotVariant desiredVar = reader.ReadByte() == 1
+                    ? VespaRobotVariant.VespaGen2Tornado
+                    : VespaRobotVariant.VespaGen1;
+                if (hostSlots[curSlot].Variant == desiredVar) return;
+
+                hostSlots[curSlot].Variant = desiredVar;
+                matchManager?.EnsureSlotRobotVariant(curSlot, desiredVar, resetBallsAfterSwap: true);
+                SubscribeHostEvents();
+                BroadcastLobbyRosterToAllClients();
+                SendWorldSnapshotToAllClients();
                 OnLanStateChanged?.Invoke();
             }
             else if (pktType == PktClientInput)
@@ -990,6 +1054,7 @@ namespace BioBuzzSim.Network
                 writer.Write(hostSlots[s].IsHost);
                 writer.Write((ushort)Mathf.Clamp(hostSlots[s].PingMs, 0, 9999));
                 writer.Write(hostSlots[s].PlayerName ?? string.Empty);
+                writer.Write((byte)hostSlots[s].Variant);
             }
 
             byte[] buf = writeStream.GetBuffer();
@@ -1413,11 +1478,13 @@ namespace BioBuzzSim.Network
                         Occupied = reader.ReadBoolean(),
                         IsHost = reader.ReadBoolean(),
                         PingMs = reader.ReadUInt16(),
-                        PlayerName = reader.ReadString()
+                        PlayerName = reader.ReadString(),
+                        Variant = reader.ReadByte() == 1 ? VespaRobotVariant.VespaGen2Tornado : VespaRobotVariant.VespaGen1
                     };
                     if (syncedRoster[s].Occupied != info.Occupied ||
                         syncedRoster[s].IsHost != info.IsHost ||
-                        syncedRoster[s].PlayerName != info.PlayerName)
+                        syncedRoster[s].PlayerName != info.PlayerName ||
+                        syncedRoster[s].Variant != info.Variant)
                     {
                         changed = true;
                     }
@@ -1488,13 +1555,14 @@ namespace BioBuzzSim.Network
                     if ((activeMask & (1 << s)) == 0) continue;
                     byte flags = reader.ReadByte();
                     int held = reader.ReadByte();
-                    ReadRobotTransform(reader, out Vector3 pos, out float yaw, out Vector3 vel, out float yawRate, out float turret, out float scoopDeg, out float intakePwr, out float targetRpm);
+                    ReadRobotTransform(reader, out Vector3 pos, out float yaw, out Vector3 vel, out float yawRate, out float turret, out float scoopDeg, out float intakePwr, out float targetRpm, out float hoodElev);
 
                     if (isNewer && matchManager != null)
                     {
-                        UnpackRobotFlags(flags, out bool full, out bool aim, out bool fc, out bool scoopDep, out bool slow, out bool deadZone);
+                        UnpackRobotFlags(flags, out bool full, out bool aim, out bool fc, out bool scoopDep, out bool slow, out bool deadZone, out bool nectarJammed, out bool isGen2);
+                        matchManager.EnsureSlotRobotVariant(s, isGen2 ? VespaRobotVariant.VespaGen2Tornado : VespaRobotVariant.VespaGen1);
                         matchManager.GetSlotDrive(s)?.ApplyNetworkPose(pos, yaw, vel, yawRate, fc, slow, snap);
-                        matchManager.GetSlotShooter(s)?.ApplyNetworkVisualState(turret, scoopDeg, intakePwr, held, full, aim, scoopDep, deadZone, targetRpm, snap);
+                        matchManager.GetSlotShooter(s)?.ApplyNetworkVisualState(turret, scoopDeg, intakePwr, held, full, aim, scoopDep, deadZone, targetRpm, nectarJammed, hoodElev, snap);
                     }
                 }
 
@@ -1626,6 +1694,7 @@ namespace BioBuzzSim.Network
             writer.Write(PktHello);
             writer.Write(ProtocolVersion);
             writer.Write(GetLocalPlayerName());
+            writer.Write((byte)(matchManager != null ? matchManager.SelectedRobotVariant : VespaRobotVariant.VespaGen1));
             SendBufferTo(clientHostPeer);
         }
 
@@ -1636,6 +1705,16 @@ namespace BioBuzzSim.Network
             writer.Write(PacketMagic);
             writer.Write(PktSelectSlot);
             writer.Write(desiredSlot);
+            SendBufferTo(clientHostPeer);
+        }
+
+        private void SendSelectVariantToHost(byte variant)
+        {
+            if (gameSocket == null || clientHostPeer == null) return;
+            writeStream.SetLength(0);
+            writer.Write(PacketMagic);
+            writer.Write(PktSelectVariant);
+            writer.Write(variant);
             SendBufferTo(clientHostPeer);
         }
 
@@ -2023,10 +2102,12 @@ namespace BioBuzzSim.Network
             if (shooter != null && shooter.IsScoopDeployed) f |= 1 << 3;
             if (drive != null && drive.IsSlowMode) f |= 1 << 4;
             if (shooter != null && shooter.IsTargetInTurretDeadZone) f |= 1 << 5;
+            if (shooter != null && shooter.IsNectarJammedInIntake) f |= 1 << 6;
+            if (shooter != null && shooter.RobotVariant == VespaRobotVariant.VespaGen2Tornado) f |= 1 << 7;
             return f;
         }
 
-        private static void UnpackRobotFlags(byte f, out bool full, out bool aim, out bool fieldCentric, out bool scoopDep, out bool slow, out bool deadZone)
+        private static void UnpackRobotFlags(byte f, out bool full, out bool aim, out bool fieldCentric, out bool scoopDep, out bool slow, out bool deadZone, out bool nectarJammed, out bool isGen2)
         {
             full = (f & (1 << 0)) != 0;
             aim = (f & (1 << 1)) != 0;
@@ -2034,6 +2115,8 @@ namespace BioBuzzSim.Network
             scoopDep = (f & (1 << 3)) != 0;
             slow = (f & (1 << 4)) != 0;
             deadZone = (f & (1 << 5)) != 0;
+            nectarJammed = (f & (1 << 6)) != 0;
+            isGen2 = (f & (1 << 7)) != 0;
         }
 
         private void WriteRobotTransform(VespaDrivetrainController drive, VespaTurretAndShooter shooter)
@@ -2046,6 +2129,7 @@ namespace BioBuzzSim.Network
             float scoop = shooter != null ? shooter.CurrentScoopAngleDeg : 0f;
             float intakePwr = shooter != null ? shooter.CurrentIntakePower : 0f;
             float targetRpm = shooter != null ? shooter.TargetShooterRpm : 4200f;
+            float hoodElev = shooter != null ? shooter.CurrentHoodElevationDeg : 73f;
 
             writer.Write(p.x);
             writer.Write(p.z);
@@ -2057,6 +2141,7 @@ namespace BioBuzzSim.Network
             writer.Write((short)Mathf.Clamp(Mathf.RoundToInt(scoop * 100f), -32000, 32000));
             writer.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(intakePwr * 100f), -127, 127));
             writer.Write((byte)Mathf.Clamp(Mathf.RoundToInt(targetRpm / 50f), 0, 255));
+            writer.Write((byte)Mathf.Clamp(Mathf.RoundToInt(hoodElev), 0, 90));
         }
 
         private static void ReadRobotTransform(
@@ -2068,7 +2153,8 @@ namespace BioBuzzSim.Network
             out float turretYaw,
             out float scoopDeg,
             out float intakePower,
-            out float targetRpm)
+            out float targetRpm,
+            out float hoodElevDeg)
         {
             float px = br.ReadSingle();
             float pz = br.ReadSingle();
@@ -2080,6 +2166,7 @@ namespace BioBuzzSim.Network
             scoopDeg = br.ReadInt16() / 100f;
             intakePower = br.ReadSByte() / 100f;
             targetRpm = br.ReadByte() * 50f;
+            hoodElevDeg = br.ReadByte();
         }
 
         private static string GetLocalPlayerName()

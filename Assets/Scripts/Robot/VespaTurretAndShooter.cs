@@ -7,24 +7,33 @@ using BioBuzzSim.Game;
 
 namespace BioBuzzSim.Robot
 {
+    public enum VespaRobotVariant
+    {
+        VespaGen1 = 0,
+        VespaGen2Tornado = 1
+    }
+
     /// <summary>
-    /// Simulates Team 19705 VESPA's real physical scoring and ball-handling mechanics:
-    /// - Contact-only spinning silicone star roller intake (NO air-gap magic suction):
-    ///   balls must physically contact the 50 mm spinning front silicone rollers before
-    ///   tangential friction & helical paddles pull Pollen underneath into the rear chute.
-    /// - Nectar (91 mm) cannot fit beneath the 71 mm front roller gap; pure physical roller
-    ///   contact immediately kicks & spins Nectar straight back out the front channel.
-    /// - Full-deploy physical Flower Scoop (88 deg around true CAD hinge) lowers to floor
-    ///   height with a real wedge collider to scoop stacked Pollen out of the 4 Flowers.
-    /// - 360-degree rotating top deflector turret auto-aims & launches Pollen (R2 / Enter / K).
+    /// Simulates Team 19705 WXYZ VESPA Gen-1 and VESPA Gen-2 ("TORNADO") real physical mechanisms:
+    /// - Contact-only spinning silicone star roller intake (NO air-gap magic suction).
+    /// - Gen-1: Nectar (91 mm) routes up the overhead bypass channel; fixed 73-deg hood; 300-deg
+    ///   goBILDA turret with front +-30 deg (60 deg) dead zone; dual 77 mm flywheels.
+    /// - Gen-2 ("TORNADO"): Narrow 88 mm path & 68 mm front roller gap causes Nectar (91 mm) to
+    ///   physically jam in the intake until cleared with Outtake (L1); variable 48-78 deg Axon-driven
+    ///   adjustable deflector hood; full 360-deg turret; 3x 104.6 mm triangular Tornado flywheels.
     /// </summary>
     public class VespaTurretAndShooter : MonoBehaviour
     {
-        [Header("Alliance & Target References")]
+        [Header("Robot Variant & Alliance")]
+        [SerializeField] private VespaRobotVariant robotVariant = VespaRobotVariant.VespaGen1;
         [SerializeField] private bool isRedAlliance = true;
         [SerializeField] private HivePivotBalancer targetHive;
         [SerializeField] private Transform audienceCellTarget;
         [SerializeField] private Transform scoringCellTarget;
+        [SerializeField] private MeshRenderer alliancePlateLeftRenderer;
+        [SerializeField] private MeshRenderer alliancePlateRightRenderer;
+        [SerializeField] private Material redAlliancePlateMaterial;
+        [SerializeField] private Material blueAlliancePlateMaterial;
 
         [Header("Articulated CAD Transforms")]
         [SerializeField] private Transform turret360Transform;
@@ -59,6 +68,7 @@ namespace BioBuzzSim.Robot
         [SerializeField] private float nectarChannelDuration = 0.26f;   // Transit time up VESPA's upper Nectar chute
         [SerializeField] private float nectarUpperExitSpeed = 2.85f;    // Forward exit velocity out of upper channel
         [SerializeField] private float nectarUpperExitLift = 0.95f;     // Slight upward arc out of upper channel
+        [SerializeField] private bool nectarJamsInIntake = false;       // Gen-2 TORNADO: no upper bypass; 91 mm Nectar jams in intake!
         [SerializeField] private float outtakeSpeed = 2.65f;
         [SerializeField] private float transferBeltSpeed = 1.85f;
 
@@ -67,21 +77,27 @@ namespace BioBuzzSim.Robot
         [SerializeField] private float scoopWallRetractAngleDeg = 55f;
         [SerializeField] private float scoopMoveSpeedDeg = 420f;
 
-        [Header("Real VESPA Gen-1 Fixed-Hood & 300-Deg goBILDA Turret (No Magic Pitch/RPM)")]
+        [Header("Real VESPA Gen-1 / Gen-2 Hood, Flywheels & Turret")]
         [SerializeField] private bool autoAimEnabled = true;
-        [SerializeField] private float fixedHoodElevationDeg = 73.0f;       // Exact CAD Part 3 deflector angle (fixed, no pitch servo!)
+        [SerializeField] private bool hasAdjustableHood = false;            // Gen-1: fixed 73 deg; Gen-2 TORNADO: Axon-driven 48..78 deg hood
+        [SerializeField] private float fixedHoodElevationDeg = 73.0f;       // Gen-1 exact CAD Part 3 deflector angle
+        [SerializeField] private float hoodMinElevationDeg = 48.0f;         // Gen-2 lowest (flattest / farthest) hood pitch
+        [SerializeField] private float hoodMaxElevationDeg = 78.0f;         // Gen-2 upright CAD resting angle (Part 4 = 78.0 deg)
+        [SerializeField] private float hoodSlewDegPerSec = 260f;            // Gen-2 Axon Max hood servo angular speed
         [SerializeField] private float shooterDefaultRpm = 4200f;           // VespaConstants.SHOOTER_DEFAULT_RPM
         [SerializeField] private float shooterMinRpm = 1000f;               // VespaConstants.SHOOTER_MIN_RPM
         [SerializeField] private float shooterMaxRpm = 6000f;               // VespaConstants.SHOOTER_MAX_RPM
         [SerializeField] private float shooterRpmStep = 50f;                // VespaGoBildaTeleOp D-Pad Left/Right +-50 RPM
         [SerializeField] private float shooterRpmTolerance = 200f;          // VespaConstants.SHOOTER_RPM_TOLERANCE
-        [SerializeField] private float exitSpeedAt4200Rpm = 5.95f;          // Calibrated to 1.34 m sweet spot on 1.44 m raised Hive Cell
-        [SerializeField] private float flywheelSpinupRateRpmPerSec = 4200f; // Dual-motor PIDF recovery rate
+        [SerializeField] private float exitSpeedAt4200Rpm = 5.95f;          // Gen-1: 5.95 m/s (77mm dual); Gen-2: 7.25 m/s (104.6mm triple)
+        [SerializeField] private float flywheelSpinupRateRpmPerSec = 4200f; // Dual/triple-motor PIDF recovery rate
         [SerializeField] private float shotRpmDrop = 140f;                  // Realistic kinetic energy dip per fired Pollen
+        [SerializeField] private bool hasFrontTurretDeadZone = true;        // Gen-1 goBILDA 300 deg: true; Gen-2 360 deg Axon train: false
         [SerializeField] private float turretMinAngleDeg = 30f;             // goBILDA 300-deg servo: 0.0 -> +30 deg front-right
         [SerializeField] private float turretMaxAngleDeg = 330f;            // goBILDA 300-deg servo: 1.0 -> 330 deg front-left (front +-30 deg = 60 deg dead zone!)
         [SerializeField] private float turretHomeAngleDeg = 180f;           // goBILDA 0.50 -> straight back (safe armed center)
-        [SerializeField] private float turretMaxYawSpeedDeg = 340f;         // Real goBILDA 2000-0025-0004 300-deg servo speed under 84T load
+        [SerializeField] private float turretMaxYawSpeedDeg = 340f;         // Real turret slew speed under 84T gear load
+        [SerializeField] private float turretDriveGearRatio = -1.0f;        // Gen-1: -84/84 = -1.0; Gen-2: -84/110 = -0.764
         [SerializeField] private bool inheritChassisVelocity = true;        // True Newtonian moving-shot momentum (translation + pivot whip)
         [SerializeField] private float fireCooldown = 0.20f;                // 0.2s/ball VESPA spec
         [SerializeField] private bool showTrajectoryPreview = false;
@@ -104,6 +120,11 @@ namespace BioBuzzSim.Robot
         private readonly List<Rigidbody> fieldBalls = new List<Rigidbody>();
         private readonly Dictionary<Rigidbody, float> reintakeLockoutUntil = new Dictionary<Rigidbody, float>();
 
+        // Gen-2 TORNADO physical Nectar jam state (wedged right at front intake roller!)
+        private Rigidbody jammedIntakeNectar;
+        private Vector3 jammedNectarLocalPos;
+        private float nextJamAlertTime;
+
         private Rigidbody chassisRb;
         private LineRenderer trajectoryLine;
         private BioBuzzAudioManager audioManager;
@@ -113,6 +134,8 @@ namespace BioBuzzSim.Robot
         private float nextFireTime;
         private float nextFullAutoRejectTime;
         private float currentTurretYawDeg = 180f;
+        private float currentHoodElevationDeg = 73.0f;
+        private float targetHoodElevationDeg = 73.0f;
         private float targetShooterRpm = 4200f;
         private float currentShooterRpm = 4200f;
         private bool isTargetInTurretDeadZone;
@@ -140,22 +163,30 @@ namespace BioBuzzSim.Robot
 
         private Vector3 lastSolvedLaunchVel = Vector3.up * 4f;
 
-        // Exact CAD fallback axle position if intakeRollerTransform is unset (Unity local meters)
-        private static readonly Vector3 DefaultRollerLocalPos = new Vector3(0f, 0.0965f, 0.1678f);
+        // Exact CAD fallback axle positions if intakeRollerTransform is unset (Unity local meters)
+        private static readonly Vector3 Gen1DefaultRollerLocalPos = new Vector3(0f, 0.0965f, 0.1678f);
+        private static readonly Vector3 Gen2DefaultRollerLocalPos = new Vector3(0f, 0.0940f, 0.2010f);
 
-        // Exact 4-bar linkage geometry measured directly from Team 19705 VESPA CAD (Unity local YZ plane):
-        //   O_servo : Servo output spline center (DDJ-STDLOW-GEAR6)
-        //   P_A0    : Horn-to-coupler pin at scoopAngle = 0 deg (32 mm 1900 Series Servo Arm)
-        //   P_B0    : Coupler-to-scoop-arm pin at scoopAngle = 0 deg (Part 54 -> Part 50)
-        //   O_scoop : FlowerScoop hinge shaft center (Part 61)
-        private static readonly Vector2 LinkageOServoYZ = new Vector2(0.11848f, 0.05376f);
-        private static readonly Vector2 LinkagePA0YZ = new Vector2(0.14740f, 0.03750f);
-        private static readonly Vector2 LinkagePB0YZ = new Vector2(0.11800f, 0.12950f);
-        private static readonly Vector2 LinkageOScoopYZ = new Vector2(0.08780f, 0.13775f);
-        private static readonly float LinkageLHorn = Vector2.Distance(LinkageOServoYZ, LinkagePA0YZ);
-        private static readonly float LinkageLRod = Vector2.Distance(LinkagePA0YZ, LinkagePB0YZ);
-        private static readonly float LinkageHornPhi0Deg = Mathf.Atan2(LinkagePA0YZ.y - LinkageOServoYZ.y, LinkagePA0YZ.x - LinkageOServoYZ.x) * Mathf.Rad2Deg;
-        private static readonly float LinkageRodPhi0Deg = Mathf.Atan2(LinkagePB0YZ.y - LinkagePA0YZ.y, LinkagePB0YZ.x - LinkagePA0YZ.x) * Mathf.Rad2Deg;
+        // Exact 4-bar linkage geometry measured directly from Team 19705 CAD (Unity local YZ plane):
+        // Gen-1 (VESPA_19705.glb)
+        private static readonly Vector2 Gen1LinkageOServoYZ = new Vector2(0.11848f, 0.05376f);
+        private static readonly Vector2 Gen1LinkagePA0YZ = new Vector2(0.14740f, 0.03750f);
+        private static readonly Vector2 Gen1LinkagePB0YZ = new Vector2(0.11800f, 0.12950f);
+        private static readonly Vector2 Gen1LinkageOScoopYZ = new Vector2(0.08780f, 0.13775f);
+        // Gen-2 (VESPA2_TORNADO.glb: Axon[757], ServoArm[680], CouplerRod[672], HingePin[862])
+        private static readonly Vector2 Gen2LinkageOServoYZ = new Vector2(0.12295f, 0.11552f);
+        private static readonly Vector2 Gen2LinkagePA0YZ = new Vector2(0.15582f, 0.10702f);
+        private static readonly Vector2 Gen2LinkagePB0YZ = new Vector2(0.06869f, 0.17018f);
+        private static readonly Vector2 Gen2LinkageOScoopYZ = new Vector2(0.03800f, 0.16996f);
+
+        private Vector2 linkageOServoYZ = Gen1LinkageOServoYZ;
+        private Vector2 linkagePA0YZ = Gen1LinkagePA0YZ;
+        private Vector2 linkagePB0YZ = Gen1LinkagePB0YZ;
+        private Vector2 linkageOScoopYZ = Gen1LinkageOScoopYZ;
+        private float linkageLHorn;
+        private float linkageLRod;
+        private float linkageHornPhi0Deg;
+        private float linkageRodPhi0Deg;
         private float linkageRodLocalX = -0.16898f;
         private readonly Collider[] scoopOverlapBuffer = new Collider[24];
 
@@ -170,16 +201,44 @@ namespace BioBuzzSim.Robot
         private bool replicaConfirmedFull;
         private float replicaTargetRpm = 4200f;
         private bool replicaInDeadZone;
+        private bool replicaNectarJammed;
+        private float replicaHoodElevationDeg = 73f;
 
         [SerializeField] private int preloadStartIndex = 0;
 
+        public VespaRobotVariant RobotVariant => robotVariant;
         public bool IsRedAlliance => isRedAlliance;
+        public HivePivotBalancer TargetHive => targetHive;
+        public Transform AudienceCellTarget => audienceCellTarget;
+        public Transform ScoringCellTarget => scoringCellTarget;
+        public bool HasAdjustableHood => hasAdjustableHood;
+        public bool NectarJamsInIntake => nectarJamsInIntake;
+        public bool HasFrontTurretDeadZone => hasFrontTurretDeadZone;
         public int PreloadStartIndex { get => preloadStartIndex; set => preloadStartIndex = Mathf.Max(0, value); }
         public int RobotSlotIndex { get; set; }
         public RobotControlSource ControlSource { get; set; } = RobotControlSource.LocalHardware;
         public bool LocalAudioEnabled { get; set; } = true;
         public float CurrentTurretYawDeg => currentTurretYawDeg;
+        public float CurrentHoodElevationDeg => ControlSource == RobotControlSource.NetworkReplica ? replicaHoodElevationDeg : currentHoodElevationDeg;
+        public bool IsNectarJammedInIntake => ControlSource == RobotControlSource.NetworkReplica ? replicaNectarJammed : (jammedIntakeNectar != null);
         public event System.Action<int, byte, byte> OnMechanismEvent;
+
+        public void ConfigureAllianceAndTargets(bool redAlliance, HivePivotBalancer hive, Transform audienceCell, Transform scoringCell)
+        {
+            isRedAlliance = redAlliance;
+            targetHive = hive;
+            audienceCellTarget = audienceCell;
+            scoringCellTarget = scoringCell;
+            ApplyAlliancePlateVisuals();
+        }
+
+        public void ApplyAlliancePlateVisuals()
+        {
+            Material mat = isRedAlliance ? redAlliancePlateMaterial : blueAlliancePlateMaterial;
+            if (mat == null) return;
+            if (alliancePlateLeftRenderer != null) alliancePlateLeftRenderer.sharedMaterial = mat;
+            if (alliancePlateRightRenderer != null) alliancePlateRightRenderer.sharedMaterial = mat;
+        }
 
         public const byte MechEventLaunch = 1;
         public const byte MechEventPickup = 2;
@@ -256,6 +315,7 @@ namespace BioBuzzSim.Robot
                 // Release any locally captured balls cleanly without enabling physics on Client
                 pollenHopper.Clear();
                 upperChannelNectars.Clear();
+                jammedIntakeNectar = null;
                 ControlSource = RobotControlSource.NetworkReplica;
             }
             else
@@ -274,9 +334,13 @@ namespace BioBuzzSim.Robot
             bool isScoopDep,
             bool inDeadZone = false,
             float targetRpm = 4200f,
+            bool nectarJammed = false,
+            float hoodElevDeg = 73f,
             bool snap = false)
         {
-            netTargetTurretYawDeg = Mathf.Clamp(targetTurretYawDeg, turretMinAngleDeg, turretMaxAngleDeg);
+            netTargetTurretYawDeg = hasFrontTurretDeadZone
+                ? Mathf.Clamp(targetTurretYawDeg, turretMinAngleDeg, turretMaxAngleDeg)
+                : Mathf.Repeat(targetTurretYawDeg, 360f);
             netTargetScoopDeg = targetScoopDeg;
             hasNetVisualTarget = true;
             currentIntakePower = intakePower;
@@ -286,10 +350,13 @@ namespace BioBuzzSim.Robot
             scoopDeployed = isScoopDep;
             replicaInDeadZone = inDeadZone;
             replicaTargetRpm = Mathf.Clamp(targetRpm, shooterMinRpm, shooterMaxRpm);
+            replicaNectarJammed = nectarJammed;
+            replicaHoodElevationDeg = Mathf.Clamp(hoodElevDeg, hoodMinElevationDeg, hoodMaxElevationDeg);
 
             if (snap)
             {
                 currentTurretYawDeg = netTargetTurretYawDeg;
+                currentHoodElevationDeg = replicaHoodElevationDeg;
                 scoopAngleDeg = targetScoopDeg;
                 ApplyReplicaMechanismVisualsNow();
             }
@@ -300,8 +367,10 @@ namespace BioBuzzSim.Robot
             if (!hasNetVisualTarget) return;
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             float t = 1f - Mathf.Exp(-24f * dt);
-            // Linear lerp inside [30, 330] deg so replica also never sweeps through the front 60-deg dead zone!
-            currentTurretYawDeg = Mathf.Lerp(currentTurretYawDeg, netTargetTurretYawDeg, t);
+            currentTurretYawDeg = hasFrontTurretDeadZone
+                ? Mathf.Lerp(currentTurretYawDeg, netTargetTurretYawDeg, t)
+                : Mathf.LerpAngle(currentTurretYawDeg, netTargetTurretYawDeg, t);
+            currentHoodElevationDeg = Mathf.Lerp(currentHoodElevationDeg, replicaHoodElevationDeg, t);
             scoopAngleDeg = Mathf.Lerp(scoopAngleDeg, netTargetScoopDeg, t);
             ApplyReplicaMechanismVisualsNow();
         }
@@ -314,8 +383,13 @@ namespace BioBuzzSim.Robot
             }
             if (turretDriveGearTransform != null)
             {
-                turretDriveGearTransform.localRotation = Quaternion.Euler(0f, -currentTurretYawDeg, 0f);
+                turretDriveGearTransform.localRotation = Quaternion.Euler(0f, currentTurretYawDeg * turretDriveGearRatio, 0f);
             }
+            if (turretServoGearTransform != null)
+            {
+                turretServoGearTransform.localRotation = Quaternion.Euler(0f, -currentTurretYawDeg * turretDriveGearRatio * 0.5f, 0f);
+            }
+            UpdateHoodVisuals();
             if (flowerScoopTransform != null)
             {
                 flowerScoopTransform.localRotation = Quaternion.Euler(scoopAngleDeg, 0f, 0f);
@@ -343,14 +417,45 @@ namespace BioBuzzSim.Robot
         private void Awake()
         {
             chassisRb = GetComponent<Rigidbody>();
+            InitLinkageGeometryForVariant();
             ResolveArticulatedLinkageTransforms();
+            ApplyAlliancePlateVisuals();
             SetupTrajectoryLine();
         }
 
-        // Additional articulated CAD parts auto-bound at runtime (flywheels, turret gear, block gate, 7 path rollers)
+        private void InitLinkageGeometryForVariant()
+        {
+            if (robotVariant == VespaRobotVariant.VespaGen2Tornado)
+            {
+                linkageOServoYZ = Gen2LinkageOServoYZ;
+                linkagePA0YZ = Gen2LinkagePA0YZ;
+                linkagePB0YZ = Gen2LinkagePB0YZ;
+                linkageOScoopYZ = Gen2LinkageOScoopYZ;
+            }
+            else
+            {
+                linkageOServoYZ = Gen1LinkageOServoYZ;
+                linkagePA0YZ = Gen1LinkagePA0YZ;
+                linkagePB0YZ = Gen1LinkagePB0YZ;
+                linkageOScoopYZ = Gen1LinkageOScoopYZ;
+            }
+            linkageLHorn = Vector2.Distance(linkageOServoYZ, linkagePA0YZ);
+            linkageLRod = Vector2.Distance(linkagePA0YZ, linkagePB0YZ);
+            linkageHornPhi0Deg = Mathf.Atan2(linkagePA0YZ.y - linkageOServoYZ.y, linkagePA0YZ.x - linkageOServoYZ.x) * Mathf.Rad2Deg;
+            linkageRodPhi0Deg = Mathf.Atan2(linkagePB0YZ.y - linkagePA0YZ.y, linkagePB0YZ.x - linkagePA0YZ.x) * Mathf.Rad2Deg;
+        }
+
+        // Additional articulated CAD parts auto-bound at runtime (Gen-1 dual flywheels + Gen-2 triple Tornado flywheels,
+        // adjustable hood, turret gears, block gate, and all ball-path rollers)
         private Transform flywheelLeftTransform;
         private Transform flywheelRightTransform;
+        private Transform flywheelTornadoBack;
+        private Transform flywheelTornadoFrontRight;
+        private Transform flywheelTornadoFrontLeft;
+        private Transform hoodDeflectorTransform;
+        private Transform hoodServoCamTransform;
         private Transform turretDriveGearTransform;
+        private Transform turretServoGearTransform;
         private Transform blockGateRackTransform;
         private Transform blockGateGearTransform;
         private Vector3 blockGateRackClosedPos;
@@ -362,9 +467,18 @@ namespace BioBuzzSim.Robot
         private Transform pathRollerRearLower;
         private Transform pathRollerFeedFront;
         private Transform pathRollerFeedRear;
+        private Transform pathRollerGen2Entry;
+        private Transform pathRollerGen2LowMid;
+        private Transform pathRollerGen2HighMid;
+        private Transform pathRollerGen2RearLow;
+        private Transform pathRollerGen2RearHigh;
         private float currentFlywheelDegPerSec;
         private float currentGateOpen01;
         private float fireGateHoldUntil;
+
+        private static readonly Vector3 TornadoAxisBack = Vector3.left;
+        private static readonly Vector3 TornadoAxisFrontRight = Quaternion.Euler(0f, -120f, 0f) * Vector3.left;
+        private static readonly Vector3 TornadoAxisFrontLeft = Quaternion.Euler(0f, 120f, 0f) * Vector3.left;
 
         private void ResolveArticulatedLinkageTransforms()
         {
@@ -374,14 +488,32 @@ namespace BioBuzzSim.Robot
                 Transform c = children[i];
                 switch (c.name)
                 {
+                    case "Turret_360":
+                        if (turret360Transform == null) turret360Transform = c;
+                        break;
+                    case "FlowerScoop":
+                        if (flowerScoopTransform == null) flowerScoopTransform = c;
+                        break;
+                    case "IntakeRoller_Front":
+                        if (intakeRollerTransform == null) intakeRollerTransform = c;
+                        break;
                     case "ScoopServoHorn":
                         if (scoopServoHornTransform == null) scoopServoHornTransform = c;
                         break;
                     case "ScoopLinkageRod":
                         if (scoopLinkageRodTransform == null) scoopLinkageRodTransform = c;
                         break;
+                    case "Hood_Deflector":
+                        hoodDeflectorTransform = c;
+                        break;
+                    case "Hood_ServoCam":
+                        hoodServoCamTransform = c;
+                        break;
                     case "Turret_DriveGear":
                         turretDriveGearTransform = c;
+                        break;
+                    case "Turret_ServoGear":
+                        turretServoGearTransform = c;
                         break;
                     case "Flywheel_PosX":
                     case "Flywheel_NegX":
@@ -391,6 +523,9 @@ namespace BioBuzzSim.Robot
                         else flywheelRightTransform = c;
                         break;
                     }
+                    case "Flywheel_Back": flywheelTornadoBack = c; break;
+                    case "Flywheel_FrontRight": flywheelTornadoFrontRight = c; break;
+                    case "Flywheel_FrontLeft": flywheelTornadoFrontLeft = c; break;
                     case "BlockGate_Rack":
                         blockGateRackTransform = c;
                         blockGateRackClosedPos = c.localPosition;
@@ -406,6 +541,11 @@ namespace BioBuzzSim.Robot
                     case "PathRoller_RearLower": pathRollerRearLower = c; break;
                     case "PathRoller_FeedFront": pathRollerFeedFront = c; break;
                     case "PathRoller_FeedRear": pathRollerFeedRear = c; break;
+                    case "PathRoller_Entry": pathRollerGen2Entry = c; break;
+                    case "PathRoller_LowMid": pathRollerGen2LowMid = c; break;
+                    case "PathRoller_HighMid": pathRollerGen2HighMid = c; break;
+                    case "PathRoller_RearLow": pathRollerGen2RearLow = c; break;
+                    case "PathRoller_RearHigh": pathRollerGen2RearHigh = c; break;
                 }
             }
             if (scoopLinkageRodTransform != null)
@@ -417,13 +557,16 @@ namespace BioBuzzSim.Robot
         private void Start()
         {
             audioManager = FindAnyObjectByType<BioBuzzAudioManager>();
-            currentTurretYawDeg = turretHomeAngleDeg;
+            currentTurretYawDeg = hasFrontTurretDeadZone ? turretHomeAngleDeg : 0f;
+            currentHoodElevationDeg = hasAdjustableHood ? hoodMaxElevationDeg : fixedHoodElevationDeg;
+            targetHoodElevationDeg = currentHoodElevationDeg;
             targetShooterRpm = shooterDefaultRpm;
             currentShooterRpm = shooterDefaultRpm;
             if (turret360Transform != null)
             {
                 turret360Transform.localRotation = Quaternion.Euler(0f, currentTurretYawDeg, 0f);
             }
+            UpdateHoodVisuals();
             CacheFieldBalls();
             IgnoreFlowerBottomRimCollisions();
             if (ControlSource != RobotControlSource.NetworkReplica)
@@ -702,7 +845,12 @@ namespace BioBuzzSim.Robot
                 IsOuttakeActive = true;
                 IsIntakeActive = false;
                 IsFullAutoReverseActive = false;
-                if (pollenHopper.Count > 0 && Time.time >= nextOuttakeTime)
+                if (jammedIntakeNectar != null)
+                {
+                    EjectJammedNectar(outtakeSpeed);
+                    nextOuttakeTime = Time.time + outtakeCooldown;
+                }
+                else if (pollenHopper.Count > 0 && Time.time >= nextOuttakeTime)
                 {
                     EjectPollenFront(outtakeSpeed, gentleAutoReject: false);
                     nextOuttakeTime = Time.time + outtakeCooldown;
@@ -761,7 +909,11 @@ namespace BioBuzzSim.Robot
                         currentIntakePower = fullIntakeReversePower;
                         IsIntakeActive = false;
                         IsFullAutoReverseActive = true;
-                        if (pollenHopper.Count > legalPollenLimit && Time.time >= nextFullAutoRejectTime)
+                        if (jammedIntakeNectar != null)
+                        {
+                            EjectJammedNectar(1.65f);
+                        }
+                        else if (pollenHopper.Count > legalPollenLimit && Time.time >= nextFullAutoRejectTime)
                         {
                             EjectPollenFront(1.55f, gentleAutoReject: true);
                             nextFullAutoRejectTime = Time.time + fullAutoRejectCooldown;
@@ -773,6 +925,11 @@ namespace BioBuzzSim.Robot
                     currentIntakePower = 0.80f;
                     IsIntakeActive = true;
                     IsFullAutoReverseActive = false;
+                    if (jammedIntakeNectar != null && Time.time >= nextJamAlertTime)
+                    {
+                        nextJamAlertTime = Time.time + 0.55f;
+                        if (LocalAudioEnabled) EnsureAudioManager()?.PlayUiBack();
+                    }
                 }
                 else
                 {
@@ -792,11 +949,16 @@ namespace BioBuzzSim.Robot
 
         private Vector3 GetRollerAxleLocalPos()
         {
-            return intakeRollerTransform != null ? intakeRollerTransform.localPosition : DefaultRollerLocalPos;
+            if (intakeRollerTransform != null) return intakeRollerTransform.localPosition;
+            return robotVariant == VespaRobotVariant.VespaGen2Tornado ? Gen2DefaultRollerLocalPos : Gen1DefaultRollerLocalPos;
         }
 
         private void RunContactOnlyRollerIntake()
         {
+            // Gen-2 TORNADO: if a 91 mm Nectar is wedged right in the front intake mouth,
+            // it physically blocks any Pollen from passing beneath the roller until cleared with Outtake (L1)!
+            if (jammedIntakeNectar != null) return;
+
             Vector3 chassisVel = chassisRb != null ? chassisRb.linearVelocity : Vector3.zero;
             Vector3 rollerLocal = GetRollerAxleLocalPos();
             Vector3 rollerWorldCenter = transform.TransformPoint(rollerLocal);
@@ -860,9 +1022,15 @@ namespace BioBuzzSim.Robot
 
                 if (isNectar)
                 {
-                    // Contact-only entry into VESPA's real upper Nectar chute (大球通道, X=[-0.054,+0.054], Y=[0.155,0.331]):
-                    // pulled inward under the front roller, lifted by the 120mm center sorting wheel,
-                    // and automatically spit forward out of the UPPER exit channel ABOVE the intake!
+                    if (nectarJamsInIntake)
+                    {
+                        // VESPA Gen-2 TORNADO: narrow 88 mm ball path & 68 mm front roller clearance cannot accept
+                        // 91.4 mm Nectar — it physically wedges in the front intake roller until reversed out (L1)!
+                        JamNectarInIntake(ball, localPos);
+                        return;
+                    }
+
+                    // VESPA Gen-1: contact-only entry into upper Nectar chute (大球通道), automatically ejected above intake
                     StartUpperChannelNectar(ball, localPos);
                     continue;
                 }
@@ -958,15 +1126,16 @@ namespace BioBuzzSim.Robot
 
         private void UpdateRollerVisualSpin()
         {
-            // +X rotation: bottom sweeps backward into robot; maps directly to real intake motor power
-            float targetSpin = (currentIntakePower / 0.80f) * rollerSpinSpeedDeg;
+            // +X rotation: bottom sweeps backward into robot; stalls visibly when a Nectar is wedged in Gen-2 intake!
+            float jamFactor = (jammedIntakeNectar != null && currentIntakePower > 0.05f) ? 0.22f : 1.0f;
+            float targetSpin = (currentIntakePower / 0.80f) * rollerSpinSpeedDeg * jamFactor;
 
             currentRollerSpinDegPerSec = Mathf.MoveTowards(currentRollerSpinDegPerSec, targetSpin, 3200f * Time.deltaTime);
             if (Mathf.Abs(currentRollerSpinDegPerSec) > 0.5f)
             {
                 float d = currentRollerSpinDegPerSec * Time.deltaTime;
                 if (intakeRollerTransform != null) intakeRollerTransform.Rotate(Vector3.right, d, Space.Self);
-                // Sorter top roller (96T vs 48T = 0.5x speed) rotates opposite to kick Nectar out upper chute while feeding Pollen
+                // Gen-1 sorter rollers
                 if (rollerSorterTop != null) rollerSorterTop.Rotate(Vector3.right, -d * 0.5f, Space.Self);
                 if (rollerLowerEntry != null) rollerLowerEntry.Rotate(Vector3.right, d, Space.Self);
 
@@ -979,6 +1148,27 @@ namespace BioBuzzSim.Robot
                 if (pathRollerRearLower != null) pathRollerRearLower.Rotate(Vector3.right, pd, Space.Self);
                 if (pathRollerFeedFront != null) pathRollerFeedFront.Rotate(Vector3.right, pd * 1.5f, Space.Self);
                 if (pathRollerFeedRear != null) pathRollerFeedRear.Rotate(Vector3.right, -pd * 1.5f, Space.Self);
+
+                // Gen-2 TORNADO 5-axle narrow ball path rollers
+                if (pathRollerGen2Entry != null) pathRollerGen2Entry.Rotate(Vector3.right, pd, Space.Self);
+                if (pathRollerGen2LowMid != null) pathRollerGen2LowMid.Rotate(Vector3.right, pd, Space.Self);
+                if (pathRollerGen2HighMid != null) pathRollerGen2HighMid.Rotate(Vector3.right, -pd * 1.15f, Space.Self);
+                if (pathRollerGen2RearLow != null) pathRollerGen2RearLow.Rotate(Vector3.right, pd * 1.25f, Space.Self);
+                if (pathRollerGen2RearHigh != null) pathRollerGen2RearHigh.Rotate(Vector3.right, -pd * 1.25f, Space.Self);
+            }
+        }
+
+        private void UpdateHoodVisuals()
+        {
+            if (!hasAdjustableHood) return;
+            float pitchDelta = Mathf.Max(0f, hoodMaxElevationDeg - currentHoodElevationDeg);
+            if (hoodDeflectorTransform != null)
+            {
+                hoodDeflectorTransform.localRotation = Quaternion.Euler(pitchDelta, 0f, 0f);
+            }
+            if (hoodServoCamTransform != null)
+            {
+                hoodServoCamTransform.localRotation = Quaternion.Euler(pitchDelta * 1.75f, 0f, 0f);
             }
         }
 
@@ -987,7 +1177,7 @@ namespace BioBuzzSim.Robot
             float dt = Time.deltaTime;
             if (dt <= 0.0001f) return;
 
-            // Real VESPA dual-flywheel PIDF spool-up & recovery (VespaShooterSubsystem: default 4200 RPM, +-50 manual)
+            // Real VESPA dual/triple-flywheel PIDF spool-up & recovery (default 4200 RPM, +-50 manual)
             bool matchActive = !InputLocked || ControlSource == RobotControlSource.NetworkReplica;
             if (ControlSource != RobotControlSource.NetworkReplica)
             {
@@ -1000,7 +1190,6 @@ namespace BioBuzzSim.Robot
                 ? (matchActive ? replicaTargetRpm : 0f)
                 : currentShooterRpm;
 
-            // Visual spin scales directly with real flywheel RPM (16T:51T belt -> ~1318 flywheel RPM at 4200 motor RPM)
             float rpmScale = activeRpm / Mathf.Max(1f, shooterDefaultRpm);
             float targetFlyDegPerSec = !matchActive ? 0f : Mathf.Max(420f, 2400f * rpmScale * (isFiring ? 1.15f : 1.0f));
             float rampRate = targetFlyDegPerSec > currentFlywheelDegPerSec ? 4800f : 2200f;
@@ -1009,18 +1198,26 @@ namespace BioBuzzSim.Robot
             if (currentFlywheelDegPerSec > 1f)
             {
                 float dFly = currentFlywheelDegPerSec * dt;
-                // Counter-rotate around local Z so both inner rims push Pollen straight UP (+Y) into Turret_360!
+                // Gen-1 dual counter-rotating flywheels
                 if (flywheelLeftTransform != null) flywheelLeftTransform.Rotate(Vector3.forward, dFly, Space.Self);
                 if (flywheelRightTransform != null) flywheelRightTransform.Rotate(Vector3.forward, -dFly, Space.Self);
+                // Gen-2 TORNADO 3x 120-deg symmetric triangular flywheels (all inner rims push Pollen UP!)
+                if (flywheelTornadoBack != null) flywheelTornadoBack.Rotate(TornadoAxisBack, dFly, Space.Self);
+                if (flywheelTornadoFrontRight != null) flywheelTornadoFrontRight.Rotate(TornadoAxisFrontRight, dFly, Space.Self);
+                if (flywheelTornadoFrontLeft != null) flywheelTornadoFrontLeft.Rotate(TornadoAxisFrontLeft, dFly, Space.Self);
             }
 
-            // 84T Turret Drive Gear meshes 1:1 with Turret_360 (counter-rotates live)
+            // Turret Drive Gear (Gen-1: 84T:84T = -1.0; Gen-2: 84T:110T = -0.764 + 40T brass servo gear)
             if (turretDriveGearTransform != null)
             {
-                turretDriveGearTransform.localRotation = Quaternion.Euler(0f, -currentTurretYawDeg, 0f);
+                turretDriveGearTransform.localRotation = Quaternion.Euler(0f, currentTurretYawDeg * turretDriveGearRatio, 0f);
+            }
+            if (turretServoGearTransform != null)
+            {
+                turretServoGearTransform.localRotation = Quaternion.Euler(0f, -currentTurretYawDeg * turretDriveGearRatio * 0.5f, 0f);
             }
 
-            // Shooter Block Gate (VespaBlockSubsystem): rack slides open & 32T pinion spins while firing
+            // Shooter Block Gate (Gen-1 rack & pinion)
             float targetGate = (matchActive && isFiring) ? 1f : 0f;
             currentGateOpen01 = Mathf.MoveTowards(currentGateOpen01, targetGate, 9.5f * dt);
             if (blockGateRackTransform != null)
@@ -1038,7 +1235,9 @@ namespace BioBuzzSim.Robot
             if (turret360Transform == null) return;
 
             Vector3 muzzlePos = launchMuzzle != null ? launchMuzzle.position : turret360Transform.position + Vector3.up * 0.125f;
-            float desiredAngle360 = Mathf.Clamp(currentTurretYawDeg, turretMinAngleDeg, turretMaxAngleDeg);
+            float desiredAngle360 = hasFrontTurretDeadZone
+                ? Mathf.Clamp(currentTurretYawDeg, turretMinAngleDeg, turretMaxAngleDeg)
+                : currentTurretYawDeg;
             isTargetInTurretDeadZone = false;
 
             Transform activeCell = GetActiveUpwardHiveCell();
@@ -1051,35 +1250,166 @@ namespace BioBuzzSim.Robot
 
                 if (autoAimEnabled && currentTargetHorizDist > 0.05f)
                 {
-                    // Real VespaAimModel + VespaGoBildaTurretSubsystem: horizontal Yaw tracking ONLY!
-                    // No magic pitch servo & no automatic flywheel RPM adjustment.
                     Vector3 localDir = transform.InverseTransformDirection(flatDelta / currentTargetHorizDist);
                     float rawYaw360 = Mathf.Repeat(Mathf.Atan2(localDir.x, localDir.z) * Mathf.Rad2Deg, 360f);
 
-                    // goBILDA 300-deg position servo covers [30 deg .. 330 deg]; front +-30 deg (60 deg) is unreachable!
-                    if (rawYaw360 < turretMinAngleDeg || rawYaw360 > turretMaxAngleDeg)
+                    if (hasFrontTurretDeadZone)
                     {
-                        isTargetInTurretDeadZone = true;
-                        // Hold last safe turret angle (mirrors VespaGoBildaTurretSubsystem.holdLastCommand)
-                        desiredAngle360 = Mathf.Clamp(currentTurretYawDeg, turretMinAngleDeg, turretMaxAngleDeg);
+                        // Gen-1 goBILDA 300-deg position servo: [30 .. 330 deg], front +-30 deg (60 deg) unreachable!
+                        if (rawYaw360 < turretMinAngleDeg || rawYaw360 > turretMaxAngleDeg)
+                        {
+                            isTargetInTurretDeadZone = true;
+                            desiredAngle360 = Mathf.Clamp(currentTurretYawDeg, turretMinAngleDeg, turretMaxAngleDeg);
+                        }
+                        else
+                        {
+                            desiredAngle360 = rawYaw360;
+                        }
                     }
                     else
                     {
+                        // Gen-2 TORNADO full 360-deg turret gear train (Axon Max + 40T:20T + 110T:84T)
                         desiredAngle360 = rawYaw360;
+                    }
+
+                    // Gen-2 TORNADO adjustable deflector hood (48..78 deg) solves exact launch pitch for live fixed RPM!
+                    if (hasAdjustableHood)
+                    {
+                        float exitSpeed = (Mathf.Max(shooterMinRpm, currentShooterRpm) / Mathf.Max(1f, shooterDefaultRpm)) * exitSpeedAt4200Rpm;
+                        float dy = aimPoint.y - muzzlePos.y;
+                        targetHoodElevationDeg = SolveHoodElevationForFixedSpeed(currentTargetHorizDist, dy, exitSpeed);
                     }
                 }
             }
 
-            // Travel strictly within [30 deg .. 330 deg] so crossing from front-left to front-right swings
-            // around the back (180 deg) and NEVER passes through the unreachable front 60-deg dead zone!
             float maxStep = turretMaxYawSpeedDeg * Time.deltaTime;
-            currentTurretYawDeg = Mathf.Clamp(
-                Mathf.MoveTowards(currentTurretYawDeg, desiredAngle360, maxStep),
-                turretMinAngleDeg,
-                turretMaxAngleDeg);
+            if (hasFrontTurretDeadZone)
+            {
+                currentTurretYawDeg = Mathf.Clamp(
+                    Mathf.MoveTowards(currentTurretYawDeg, desiredAngle360, maxStep),
+                    turretMinAngleDeg,
+                    turretMaxAngleDeg);
+            }
+            else
+            {
+                float delta = Mathf.DeltaAngle(currentTurretYawDeg, desiredAngle360);
+                currentTurretYawDeg = Mathf.Repeat(currentTurretYawDeg + Mathf.Clamp(delta, -maxStep, maxStep), 360f);
+            }
             turret360Transform.localRotation = Quaternion.Euler(0f, currentTurretYawDeg, 0f);
 
+            if (hasAdjustableHood)
+            {
+                currentHoodElevationDeg = Mathf.MoveTowards(currentHoodElevationDeg, targetHoodElevationDeg, hoodSlewDegPerSec * Time.deltaTime);
+                UpdateHoodVisuals();
+            }
+            else
+            {
+                currentHoodElevationDeg = fixedHoodElevationDeg;
+            }
+
             lastSolvedLaunchVel = ComputeRealLaunchVelocity(muzzlePos);
+        }
+
+        /// <summary>
+        /// Solves the exact physical hood angle in [hoodMinElevationDeg, hoodMaxElevationDeg]
+        /// for VESPA Gen-2 TORNADO's fixed-RPM 3-flywheel exit speed, accounting for Pollen
+        /// linear air drag (k = 0.25) so the descending arc drops cleanly into the raised Hive Cell.
+        /// Clamps naturally to physical hood stops if out of range (zero magic speed cheating!).
+        /// </summary>
+        public float SolveHoodElevationForFixedSpeed(float targetHorizDist, float targetDeltaY, float exitSpeed)
+        {
+            float dragK = 0.25f;
+            if (pollenHopper.Count > 0 && pollenHopper[0].Ball != null)
+            {
+                dragK = Mathf.Max(0f, pollenHopper[0].Ball.linearDamping);
+            }
+
+            float minDeg = hoodMinElevationDeg;
+            float maxDeg = hoodMaxElevationDeg;
+
+            // 1. Sample across [minDeg, maxDeg] to find the true physical maximum-range angle
+            //    for the current RPM (because shooting UP to dy = +1.03 m with air drag peaks around
+            //    52..58 deg, NOT at 48 deg when RPM is moderate!).
+            const int coarseSteps = 15;
+            float bestPeakDeg = maxDeg;
+            float maxRange = -1f;
+            for (int i = 0; i <= coarseSteps; i++)
+            {
+                float d = Mathf.Lerp(minDeg, maxDeg, i / (float)coarseSteps);
+                float r = SimulateDescendingRange(d, exitSpeed, targetDeltaY, dragK);
+                if (r > maxRange)
+                {
+                    maxRange = r;
+                    bestPeakDeg = d;
+                }
+            }
+
+            // Refine peak angle locally +-2 deg so max-range clamp is smooth
+            float refineLo = Mathf.Max(minDeg, bestPeakDeg - 2f);
+            float refineHi = Mathf.Min(maxDeg, bestPeakDeg + 2f);
+            for (int i = 0; i <= 8; i++)
+            {
+                float d = Mathf.Lerp(refineLo, refineHi, i / 8f);
+                float r = SimulateDescendingRange(d, exitSpeed, targetDeltaY, dragK);
+                if (r > maxRange)
+                {
+                    maxRange = r;
+                    bestPeakDeg = d;
+                }
+            }
+
+            if (maxRange <= 0f) return maxDeg;
+            if (targetHorizDist >= maxRange) return bestPeakDeg;
+
+            float rangeAtMaxDeg = SimulateDescendingRange(maxDeg, exitSpeed, targetDeltaY, dragK);
+            if (rangeAtMaxDeg > 0f && targetHorizDist <= rangeAtMaxDeg) return maxDeg;
+
+            // 2. On the high-arc descending branch [bestPeakDeg, maxDeg], horizontal range is
+            //    STRICTLY monotonically decreasing with elevation -> exact 14-step binary search!
+            float lo = bestPeakDeg;
+            float hi = maxDeg;
+            for (int iter = 0; iter < 14; iter++)
+            {
+                float mid = 0.5f * (lo + hi);
+                float rMid = SimulateDescendingRange(mid, exitSpeed, targetDeltaY, dragK);
+                if (rMid < 0f || rMid < targetHorizDist)
+                {
+                    hi = mid; // landed short -> flatten hood toward bestPeakDeg for more range
+                }
+                else
+                {
+                    lo = mid; // overshot -> steepen hood toward maxDeg to shorten range
+                }
+            }
+            return Mathf.Clamp(0.5f * (lo + hi), minDeg, maxDeg);
+        }
+
+        private static float SimulateDescendingRange(float elevDeg, float v0, float deltaY, float dragK)
+        {
+            float rad = elevDeg * Mathf.Deg2Rad;
+            float vx = v0 * Mathf.Cos(rad);
+            float vy = v0 * Mathf.Sin(rad);
+            float x = 0f;
+            float y = 0f;
+            const float dt = 0.006f;
+            const float g = 9.81f;
+
+            for (int step = 0; step < 340; step++)
+            {
+                float py = y;
+                float px = x;
+                vx -= dragK * vx * dt;
+                vy -= (dragK * vy + g) * dt;
+                x += vx * dt;
+                y += vy * dt;
+                if (vy < 0f && py >= deltaY && y < deltaY)
+                {
+                    float frac = (py - deltaY) / Mathf.Max(1e-5f, py - y);
+                    return Mathf.Lerp(px, x, frac);
+                }
+                if (vy < 0f && y < deltaY - 0.1f) break;
+            }
+            return -1f;
         }
 
         private Transform GetActiveUpwardHiveCell()
@@ -1095,10 +1425,11 @@ namespace BioBuzzSim.Robot
         }
 
         /// <summary>
-        /// Computes the true physical launch velocity for VESPA Gen-1:
-        /// - Direction uses the ACTUAL live 300-deg turret yaw + FIXED 73.0-deg CAD hood elevation (Part 3).
-        /// - Magnitude scales linearly with actual flywheel RPM (default 4200 RPM -> 5.95 m/s).
-        /// - Adds real horizontal chassis momentum (translation + 7.5 cm turret offset rotational whip).
+        /// Computes the true physical launch velocity:
+        /// - Direction uses the ACTUAL live turret yaw + hood elevation (fixed 73 deg on Gen-1,
+        ///   live Axon-driven 48..78 deg hood on Gen-2 TORNADO).
+        /// - Magnitude scales linearly with actual flywheel RPM.
+        /// - Adds real horizontal chassis momentum (translation + turret offset rotational whip).
         /// </summary>
         public Vector3 ComputeRealLaunchVelocity(Vector3 muzzlePos)
         {
@@ -1106,7 +1437,8 @@ namespace BioBuzzSim.Robot
             float exitSpeed = (rpm / Mathf.Max(1f, shooterDefaultRpm)) * exitSpeedAt4200Rpm;
 
             float worldYawDeg = transform.eulerAngles.y + currentTurretYawDeg;
-            float elevRad = fixedHoodElevationDeg * Mathf.Deg2Rad;
+            float elevDeg = hasAdjustableHood ? currentHoodElevationDeg : fixedHoodElevationDeg;
+            float elevRad = elevDeg * Mathf.Deg2Rad;
             float yawRad = worldYawDeg * Mathf.Deg2Rad;
 
             float cosElev = Mathf.Cos(elevRad);
@@ -1185,19 +1517,70 @@ namespace BioBuzzSim.Robot
             new Vector3(0f, 0.046f,  0.130f), // #6: Extreme jam 6/4 behind front intake roller (zero roller overlap)
         };
 
+        private static readonly Vector3[] Gen2CadChannelSlots =
+        {
+            new Vector3(0f, 0.148f, -0.075f), // #1: Rear upper feed right underneath 3-flywheel Tornado bore
+            new Vector3(0f, 0.102f, -0.045f), // #2: Rear lower elevator under PathRoller_RearLow
+            new Vector3(0f, 0.095f,  0.028f), // #3: Mid narrow carbon channel under PathRoller_HighMid
+            new Vector3(0f, 0.082f,  0.102f), // #4: Front entry channel at PathRoller_LowMid (4/4 legal full)
+            new Vector3(0f, 0.068f,  0.162f), // #5: Jammed overload 5/4 behind front roller
+            new Vector3(0f, 0.048f,  0.205f), // #6: Extreme jam 6/4 at front intake mouth
+        };
+
         private Vector3 GetPollenHopperSlotLocal(int index)
         {
-            int clamped = Mathf.Clamp(index, 0, CadChannelSlots.Length - 1);
-            return CadChannelSlots[clamped];
+            Vector3[] slots = robotVariant == VespaRobotVariant.VespaGen2Tornado ? Gen2CadChannelSlots : CadChannelSlots;
+            int clamped = Mathf.Clamp(index, 0, slots.Length - 1);
+            return slots[clamped];
         }
 
         private bool IsInUpperNectarChannel(Rigidbody ball)
         {
+            if (jammedIntakeNectar == ball) return true;
             for (int i = 0; i < upperChannelNectars.Count; i++)
             {
                 if (upperChannelNectars[i].Ball == ball) return true;
             }
             return false;
+        }
+
+        private void JamNectarInIntake(Rigidbody ballRb, Vector3 entryLocalPos)
+        {
+            if (ballRb == null || jammedIntakeNectar != null) return;
+            SetBallCapturedState(ballRb);
+            Vector3 roller = GetRollerAxleLocalPos();
+            jammedIntakeNectar = ballRb;
+            jammedNectarLocalPos = new Vector3(
+                Mathf.Clamp(entryLocalPos.x, -0.095f, 0.095f),
+                0.048f,
+                roller.z + 0.015f);
+            ballRb.transform.position = transform.TransformPoint(jammedNectarLocalPos);
+            nextJamAlertTime = Time.time + 0.40f;
+            if (LocalAudioEnabled) EnsureAudioManager()?.PlayUiBack();
+        }
+
+        private void EjectJammedNectar(float ejectSpeed)
+        {
+            if (jammedIntakeNectar == null) return;
+            Rigidbody ball = jammedIntakeNectar;
+            jammedIntakeNectar = null;
+
+            Vector3 roller = GetRollerAxleLocalPos();
+            Vector3 exitPos = transform.TransformPoint(new Vector3(jammedNectarLocalPos.x, 0.052f, roller.z + 0.072f));
+            ball.isKinematic = false;
+            ball.transform.position = exitPos;
+            ball.position = exitPos;
+
+            Collider col = ball.GetComponent<Collider>();
+            if (col != null) col.enabled = true;
+
+            Vector3 chassisVel = chassisRb != null ? chassisRb.linearVelocity : Vector3.zero;
+            ball.linearVelocity = chassisVel + transform.forward * ejectSpeed + Vector3.up * 0.28f;
+            ball.angularVelocity = transform.right * 24f;
+            reintakeLockoutUntil[ball] = Time.time + 0.65f;
+            nextIntakeTime = Time.time + 0.20f;
+            if (LocalAudioEnabled) EnsureAudioManager()?.PlayPollenSpit(gentleAutoReject: false);
+            OnMechanismEvent?.Invoke(RobotSlotIndex, MechEventSpit, 0);
         }
 
         private void StartUpperChannelNectar(Rigidbody ballRb, Vector3 entryLocalPos)
@@ -1290,7 +1673,8 @@ namespace BioBuzzSim.Robot
             pollenHopper.RemoveAt(last);
             if (ball == null) return;
 
-            Vector3 exitPos = transform.TransformPoint(new Vector3(0f, 0.050f, 0.228f));
+            Vector3 roller = GetRollerAxleLocalPos();
+            Vector3 exitPos = transform.TransformPoint(new Vector3(0f, 0.050f, roller.z + 0.062f));
             ball.isKinematic = false;
             ball.transform.position = exitPos;
             ball.position = exitPos;
@@ -1321,6 +1705,19 @@ namespace BioBuzzSim.Robot
 
                 state.Ball.transform.position = transform.TransformPoint(state.LocalPos);
                 state.Ball.transform.rotation = transform.rotation;
+            }
+
+            // 1b. Gen-2 TORNADO jammed Nectar stays visibly wedged & vibrating right under the front silicone roller!
+            if (jammedIntakeNectar != null)
+            {
+                Vector3 jitter = IsIntakeActive
+                    ? new Vector3(Mathf.Sin(Time.time * 48f) * 0.0025f, Mathf.Abs(Mathf.Sin(Time.time * 36f)) * 0.003f, 0f)
+                    : Vector3.zero;
+                jammedIntakeNectar.transform.position = transform.TransformPoint(jammedNectarLocalPos + jitter);
+                if (IsIntakeActive)
+                {
+                    jammedIntakeNectar.transform.Rotate(transform.right, -120f * Time.deltaTime, Space.World);
+                }
             }
 
             // 2. Sweep Nectar up through VESPA's upper Nectar channel (大球通道) in LOCAL SPACE
@@ -1474,6 +1871,13 @@ namespace BioBuzzSim.Robot
             UpdateScoopFourBarLinkage(scoopAngleDeg);
         }
 
+        private Vector3 GetScoopBladeLocalOffset()
+        {
+            return robotVariant == VespaRobotVariant.VespaGen2Tornado
+                ? new Vector3(0f, 0.125f, 0.008f)
+                : new Vector3(0f, 0.1135f, 0.056f);
+        }
+
         private bool IsScoopBlockedByFlowerCage(float candidateDeg)
         {
             if (candidateDeg < 0f || flowerScoopTransform == null || flowerScoopTransform.parent == null) return false;
@@ -1481,7 +1885,7 @@ namespace BioBuzzSim.Robot
             Vector3 pivotWorld = visualRoot.TransformPoint(flowerScoopTransform.localPosition);
             Quaternion scoopWorldRot = visualRoot.rotation * Quaternion.Euler(candidateDeg, 0f, 0f);
             Quaternion bladeRot = scoopWorldRot * Quaternion.Euler(12.4f, 0f, 0f);
-            Vector3 bladeCenter = pivotWorld + scoopWorldRot * new Vector3(0f, 0.1135f, 0.056f);
+            Vector3 bladeCenter = pivotWorld + scoopWorldRot * GetScoopBladeLocalOffset();
 
             int count = Physics.OverlapBoxNonAlloc(bladeCenter, new Vector3(0.095f, 0.042f, 0.032f), scoopOverlapBuffer, bladeRot, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
@@ -1505,13 +1909,13 @@ namespace BioBuzzSim.Robot
 
             // Sweep blade + guides + upper arm envelope against overhead Flower pipes & frame tubes
             Quaternion bladeRot = scoopWorldRot * Quaternion.Euler(12.4f, 0f, 0f);
-            Vector3 bladeCenter = pivotWorld + scoopWorldRot * new Vector3(0f, 0.1135f, 0.056f);
+            Vector3 bladeCenter = pivotWorld + scoopWorldRot * GetScoopBladeLocalOffset();
             if (HasSolidObstacleOverlap(bladeCenter, new Vector3(0.095f, 0.038f, 0.028f), bladeRot))
             {
                 return true;
             }
 
-            Vector3 armCenter = pivotWorld + scoopWorldRot * new Vector3(0f, 0.068f, 0.044f);
+            Vector3 armCenter = pivotWorld + scoopWorldRot * (GetScoopBladeLocalOffset() * 0.60f);
             if (HasSolidObstacleOverlap(armCenter, new Vector3(0.110f, 0.044f, 0.028f), scoopWorldRot))
             {
                 return true;
@@ -1550,14 +1954,14 @@ namespace BioBuzzSim.Robot
 
             // Volume A: Scoop blade + side guides (matches PhysicalBlade + GuideL/R with safety padding)
             Quaternion bladeRot = scoopWorldRot * Quaternion.Euler(12.4f, 0f, 0f);
-            Vector3 bladeCenter = pivotWorld + scoopWorldRot * new Vector3(0f, 0.1135f, 0.056f);
+            Vector3 bladeCenter = pivotWorld + scoopWorldRot * GetScoopBladeLocalOffset();
             if (HasSolidObstacleOverlap(bladeCenter, new Vector3(0.095f, 0.036f, 0.026f), bladeRot))
             {
                 return true;
             }
 
             // Volume B: Inner arm bridge between hinge and blade (prevents hugging/trapping a Hive leg!)
-            Vector3 armCenter = pivotWorld + scoopWorldRot * new Vector3(0f, 0.064f, 0.042f);
+            Vector3 armCenter = pivotWorld + scoopWorldRot * (GetScoopBladeLocalOffset() * 0.58f);
             if (HasSolidObstacleOverlap(armCenter, new Vector3(0.110f, 0.044f, 0.026f), scoopWorldRot))
             {
                 return true;
@@ -1609,22 +2013,22 @@ namespace BioBuzzSim.Robot
             float rad = currentScoopDeg * Mathf.Deg2Rad;
             float cos = Mathf.Cos(rad);
             float sin = Mathf.Sin(rad);
-            Vector2 rArm0 = LinkagePB0YZ - LinkageOScoopYZ;
-            Vector2 pB = LinkageOScoopYZ + new Vector2(
+            Vector2 rArm0 = linkagePB0YZ - linkageOScoopYZ;
+            Vector2 pB = linkageOScoopYZ + new Vector2(
                 rArm0.x * cos - rArm0.y * sin,
                 rArm0.x * sin + rArm0.y * cos);
 
             // 2. Exact 2-circle intersection in YZ plane:
             //    Circle 1: center O_servo, radius L_horn
             //    Circle 2: center pB,      radius L_rod
-            Vector2 dVec = pB - LinkageOServoYZ;
+            Vector2 dVec = pB - linkageOServoYZ;
             float d = dVec.magnitude;
-            float minReach = Mathf.Abs(LinkageLRod - LinkageLHorn) + 0.0005f;
-            float maxReach = (LinkageLRod + LinkageLHorn) - 0.0005f;
+            float minReach = Mathf.Abs(linkageLRod - linkageLHorn) + 0.0005f;
+            float maxReach = (linkageLRod + linkageLHorn) - 0.0005f;
             float clampedD = Mathf.Clamp(d, minReach, maxReach);
 
-            float a = (LinkageLHorn * LinkageLHorn - LinkageLRod * LinkageLRod + clampedD * clampedD) / (2f * clampedD);
-            float hSq = Mathf.Max(0f, LinkageLHorn * LinkageLHorn - a * a);
+            float a = (linkageLHorn * linkageLHorn - linkageLRod * linkageLRod + clampedD * clampedD) / (2f * clampedD);
+            float hSq = Mathf.Max(0f, linkageLHorn * linkageLHorn - a * a);
             float h = Mathf.Sqrt(hSq);
 
             Vector2 u = d > 1e-5f ? (dVec / d) : Vector2.up;
@@ -1632,14 +2036,14 @@ namespace BioBuzzSim.Robot
             Vector2 perp = new Vector2(u.y, -u.x);
             if (perp.x < 0f) perp = -perp;
 
-            Vector2 pA = LinkageOServoYZ + u * a + perp * h;
+            Vector2 pA = linkageOServoYZ + u * a + perp * h;
 
             // 3. Apply exact rotation to Servo Horn (pivoted on servo gear spline)
             if (scoopServoHornTransform != null)
             {
-                Vector2 hornDir = pA - LinkageOServoYZ;
+                Vector2 hornDir = pA - linkageOServoYZ;
                 float hornPhiDeg = Mathf.Atan2(hornDir.y, hornDir.x) * Mathf.Rad2Deg;
-                float deltaHornDeg = Mathf.DeltaAngle(LinkageHornPhi0Deg, hornPhiDeg);
+                float deltaHornDeg = Mathf.DeltaAngle(linkageHornPhi0Deg, hornPhiDeg);
                 scoopServoHornTransform.localRotation = Quaternion.Euler(deltaHornDeg, 0f, 0f);
             }
 
@@ -1649,7 +2053,7 @@ namespace BioBuzzSim.Robot
                 scoopLinkageRodTransform.localPosition = new Vector3(linkageRodLocalX, pA.x, pA.y);
                 Vector2 rodDir = pB - pA;
                 float rodPhiDeg = Mathf.Atan2(rodDir.y, rodDir.x) * Mathf.Rad2Deg;
-                float deltaRodDeg = Mathf.DeltaAngle(LinkageRodPhi0Deg, rodPhiDeg);
+                float deltaRodDeg = Mathf.DeltaAngle(linkageRodPhi0Deg, rodPhiDeg);
                 scoopLinkageRodTransform.localRotation = Quaternion.Euler(deltaRodDeg, 0f, 0f);
             }
         }
@@ -1674,6 +2078,13 @@ namespace BioBuzzSim.Robot
                 Collider col = ball.GetComponent<Collider>();
                 if (col != null) col.enabled = true;
             }
+            if (jammedIntakeNectar != null)
+            {
+                jammedIntakeNectar.isKinematic = false;
+                Collider jCol = jammedIntakeNectar.GetComponent<Collider>();
+                if (jCol != null) jCol.enabled = true;
+                jammedIntakeNectar = null;
+            }
             upperChannelNectars.Clear();
             reintakeLockoutUntil.Clear();
             intakeToggleOn = false;
@@ -1684,7 +2095,9 @@ namespace BioBuzzSim.Robot
                 flowerScoopTransform.localRotation = Quaternion.identity;
             }
             UpdateScoopFourBarLinkage(0f);
-            currentTurretYawDeg = turretHomeAngleDeg;
+            currentTurretYawDeg = hasFrontTurretDeadZone ? turretHomeAngleDeg : 0f;
+            currentHoodElevationDeg = hasAdjustableHood ? hoodMaxElevationDeg : fixedHoodElevationDeg;
+            targetHoodElevationDeg = currentHoodElevationDeg;
             targetShooterRpm = shooterDefaultRpm;
             currentShooterRpm = shooterDefaultRpm;
             isTargetInTurretDeadZone = false;
@@ -1697,8 +2110,13 @@ namespace BioBuzzSim.Robot
             }
             if (turretDriveGearTransform != null)
             {
-                turretDriveGearTransform.localRotation = Quaternion.Euler(0f, -currentTurretYawDeg, 0f);
+                turretDriveGearTransform.localRotation = Quaternion.Euler(0f, currentTurretYawDeg * turretDriveGearRatio, 0f);
             }
+            if (turretServoGearTransform != null)
+            {
+                turretServoGearTransform.localRotation = Quaternion.Euler(0f, -currentTurretYawDeg * turretDriveGearRatio * 0.5f, 0f);
+            }
+            UpdateHoodVisuals();
             nextIntakeTime = 0f;
             nextOuttakeTime = 0f;
             nextFireTime = 0f;

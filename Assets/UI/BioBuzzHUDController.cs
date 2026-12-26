@@ -6,6 +6,7 @@ using UnityEngine.UIElements;
 using BioBuzzSim.Field;
 using BioBuzzSim.Game;
 using BioBuzzSim.Network;
+using BioBuzzSim.Robot;
 
 namespace BioBuzzSim.UI
 {
@@ -95,6 +96,13 @@ namespace BioBuzzSim.UI
         // Match setup elements
         private Button btnSetupBack;
         private Button btnSetupKeybinds;
+        private Button btnRobotGen1;
+        private Button btnRobotGen2;
+        private Label robotSpecTitle;
+        private Label robotSpecDesc;
+        private Label setupTip1Body;
+        private Label setupTip2Head;
+        private Label setupTip2Body;
         private Button btnSetupModeCycle;
         private Button btnSetupCamCycle;
         private Button btnSetupDriveCycle;
@@ -130,6 +138,7 @@ namespace BioBuzzSim.UI
         private Button btnSummarySetup;
         private Button btnSummaryMainMenu;
 
+        private Label scoreboardRobotBrand;
         private Label scoreboardTitle;
         private Label scoreboardVersionRight;
         private Label refereeCardBadge;
@@ -262,8 +271,10 @@ namespace BioBuzzSim.UI
         private VisualElement lanRoomView;
         private Label lanLocalIpValue;
         private Button btnLanModeToggle;
+        private Button btnLanBrowseRobotToggle;
         private Button btnLanHostCreate;
         private Button btnLanRoomModeToggle;
+        private Button btnLanRoomRobotToggle;
         private VisualElement lanRoomHostModeRow;
         private Button btnLanStartMatch;
         private Button btnLanHostClose;
@@ -691,6 +702,13 @@ namespace BioBuzzSim.UI
 
             btnSetupBack = root.Q<Button>("BtnSetupBack");
             btnSetupKeybinds = root.Q<Button>("BtnSetupKeybinds");
+            btnRobotGen1 = root.Q<Button>("BtnRobotGen1");
+            btnRobotGen2 = root.Q<Button>("BtnRobotGen2");
+            robotSpecTitle = root.Q<Label>("RobotSpecTitle");
+            robotSpecDesc = root.Q<Label>("RobotSpecDesc");
+            setupTip1Body = root.Q<Label>("SetupTip1Body");
+            setupTip2Head = root.Q<Label>("SetupTip2Head");
+            setupTip2Body = root.Q<Label>("SetupTip2Body");
             btnSetupModeCycle = root.Q<Button>("BtnSetupModeCycle");
             btnSetupCamCycle = root.Q<Button>("BtnSetupCamCycle");
             btnSetupDriveCycle = root.Q<Button>("BtnSetupDriveCycle");
@@ -725,6 +743,7 @@ namespace BioBuzzSim.UI
             btnSummarySetup = root.Q<Button>("BtnSummarySetup");
             btnSummaryMainMenu = root.Q<Button>("BtnSummaryMainMenu");
 
+            scoreboardRobotBrand = root.Q<Label>("ScoreboardRobotBrand");
             scoreboardTitle = root.Q<Label>("ScoreboardTitle");
             scoreboardVersionRight = root.Q<Label>("ScoreboardVersionRight");
             if (scoreboardVersionRight != null && !string.IsNullOrEmpty(scoreboardVersionRight.text))
@@ -824,8 +843,10 @@ namespace BioBuzzSim.UI
             lanRoomView = root.Q<VisualElement>("LanRoomView");
             lanLocalIpValue = root.Q<Label>("LanLocalIpValue");
             btnLanModeToggle = root.Q<Button>("BtnLanModeToggle");
+            btnLanBrowseRobotToggle = root.Q<Button>("BtnLanBrowseRobotToggle");
             btnLanHostCreate = root.Q<Button>("BtnLanHostCreate");
             btnLanRoomModeToggle = root.Q<Button>("BtnLanRoomModeToggle");
+            btnLanRoomRobotToggle = root.Q<Button>("BtnLanRoomRobotToggle");
             lanRoomHostModeRow = root.Q<VisualElement>("LanRoomHostModeRow");
             btnLanStartMatch = root.Q<Button>("BtnLanStartMatch");
             btnLanHostClose = root.Q<Button>("BtnLanHostClose");
@@ -878,14 +899,14 @@ namespace BioBuzzSim.UI
             BindRailSelection(new[] { btnSubFreePractice, btnSubTimedChallenge, btnSubLanPk, btnSubBack });
             BindHoverNavSync(new VisualElement[]
             {
-                btnSetupBack, btnSetupKeybinds, btnSetupModeCycle, btnSetupCamCycle, btnSetupDriveCycle, btnSetupAimToggle, sliderSetupFov, btnSetupStart,
+                btnSetupBack, btnSetupKeybinds, btnRobotGen1, btnRobotGen2, btnSetupModeCycle, btnSetupCamCycle, btnSetupDriveCycle, btnSetupAimToggle, sliderSetupFov, btnSetupStart,
                 btnPauseResume, btnPauseRestart, btnPauseSettings, btnPauseScores, btnPauseSetup, btnPauseMainMenu,
                 btnSummaryPlayAgain, btnSummarySetup, btnSummaryMainMenu,
                 btnSetDriveMode, btnSetAutoAim, sliderSlowSpeed, sliderDeadzone,
                 btnSetDisplayMode, btnSetResolution, btnSetLanguage,
                 btnSetDefaultCam, sliderFov, btnSetShowFps, sliderVolume, btnSettingsReset,
                 btnScoresBack, btnScoresClear, btnCreditsBack, btnCreditsClose,
-                btnLanBack, btnLanModeToggle, btnLanHostCreate, btnLanRoomModeToggle, btnLanStartMatch, btnLanHostClose, btnLanRefresh, btnLanJoinIp, btnLanDisconnect,
+                btnLanBack, btnLanModeToggle, btnLanBrowseRobotToggle, btnLanHostCreate, btnLanRoomModeToggle, btnLanRoomRobotToggle, btnLanStartMatch, btnLanHostClose, btnLanRefresh, btnLanJoinIp, btnLanDisconnect,
                 btnLanSlots[0], btnLanSlots[1], btnLanSlots[2], btnLanSlots[3]
             });
             foreach (var kv in rebindButtons)
@@ -900,6 +921,8 @@ namespace BioBuzzSim.UI
             // Match Setup
             if (btnSetupBack != null) btnSetupBack.clicked += () => { inPlaySubmenu = true; matchManager?.ShowMainMenu(); };
             if (btnSetupKeybinds != null) btnSetupKeybinds.clicked += () => OpenSettings(1);
+            if (btnRobotGen1 != null) btnRobotGen1.clicked += () => SelectRobotVariant(VespaRobotVariant.VespaGen1);
+            if (btnRobotGen2 != null) btnRobotGen2.clicked += () => SelectRobotVariant(VespaRobotVariant.VespaGen2Tornado);
             if (btnSetupModeCycle != null) btnSetupModeCycle.clicked += ToggleGameMode;
             if (btnSetupCamCycle != null) btnSetupCamCycle.clicked += CyclePreferredCamera;
             if (btnSetupDriveCycle != null) btnSetupDriveCycle.clicked += ToggleDriveMode;
@@ -1080,6 +1103,7 @@ namespace BioBuzzSim.UI
                 lanManager.SetHostMode(!lanManager.HostTimedPk);
                 RefreshLanLobbyOverlay();
             };
+            if (btnLanBrowseRobotToggle != null) btnLanBrowseRobotToggle.clicked += ToggleLanRobotVariant;
             if (btnLanRoomModeToggle != null) btnLanRoomModeToggle.clicked += () =>
             {
                 if (lanManager == null || !lanManager.IsHosting) return;
@@ -1087,6 +1111,7 @@ namespace BioBuzzSim.UI
                 lanManager.SetHostMode(!lanManager.HostTimedPk);
                 RefreshLanLobbyOverlay();
             };
+            if (btnLanRoomRobotToggle != null) btnLanRoomRobotToggle.clicked += ToggleLanRobotVariant;
             if (btnLanHostCreate != null) btnLanHostCreate.clicked += () =>
             {
                 if (lanManager == null) return;
@@ -1230,6 +1255,33 @@ namespace BioBuzzSim.UI
                     return;
                 }
             }
+        }
+
+        private void SelectRobotVariant(VespaRobotVariant variant)
+        {
+            if (matchManager == null) return;
+            matchManager.SetSelectedRobotVariant(variant);
+            RefreshMatchSetup();
+            RefreshLanLobbyOverlay();
+        }
+
+        private void ToggleLanRobotVariant()
+        {
+            if (matchManager == null) return;
+            matchManager.PlayUiClick();
+            var next = matchManager.SelectedRobotVariant == VespaRobotVariant.VespaGen2Tornado
+                ? VespaRobotVariant.VespaGen1
+                : VespaRobotVariant.VespaGen2Tornado;
+            if (lanManager != null)
+            {
+                lanManager.SetLocalRobotVariant(next);
+            }
+            else
+            {
+                matchManager.SetSelectedRobotVariant(next, playSound: false);
+            }
+            RefreshMatchSetup();
+            RefreshLanLobbyOverlay();
         }
 
         private void ToggleGameMode()
@@ -2248,16 +2300,18 @@ namespace BioBuzzSim.UI
 
                     AddNav(btnLanSlots[2], () => { if (lanManager != null && lanManager.TrySelectSlot(2)) { matchManager?.PlayUiClick(); RefreshLanLobbyOverlay(); } }, col: 1, row: 0, highlightRow: false);
                     AddNav(btnLanSlots[3], () => { if (lanManager != null && lanManager.TrySelectSlot(3)) { matchManager?.PlayUiClick(); RefreshLanLobbyOverlay(); } }, col: 1, row: 1, highlightRow: false);
+                    AddNav(btnLanRoomRobotToggle, () => ToggleLanRobotVariant(), col: 1, row: 2);
                     if (lanManager.IsClient)
                     {
-                        AddNav(btnLanDisconnect, () => { matchManager?.PlayUiBack(); lanManager.Disconnect(false); lanManager.StartRoomBrowser(); RefreshLanLobbyOverlay(); }, col: 1, row: 2, highlightRow: false);
+                        AddNav(btnLanDisconnect, () => { matchManager?.PlayUiBack(); lanManager.Disconnect(false); lanManager.StartRoomBrowser(); RefreshLanLobbyOverlay(); }, col: 1, row: 3, highlightRow: false);
                     }
                     AddNav(btnLanBack, () => CloseOverlays(), col: 0, row: 5, highlightRow: false);
                 }
                 else
                 {
                     AddNav(btnLanModeToggle, () => { if (lanManager != null) { matchManager?.PlayUiClick(); lanManager.SetHostMode(!lanManager.HostTimedPk); RefreshLanLobbyOverlay(); } }, col: 0, row: 0);
-                    AddNav(btnLanHostCreate, () => { if (lanManager != null) { matchManager?.PlayUiClick(); lanManager.StartHost(lanManager.HostTimedPk); RefreshLanLobbyOverlay(); } }, col: 0, row: 1, highlightRow: false);
+                    AddNav(btnLanBrowseRobotToggle, () => ToggleLanRobotVariant(), col: 0, row: 1);
+                    AddNav(btnLanHostCreate, () => { if (lanManager != null) { matchManager?.PlayUiClick(); lanManager.StartHost(lanManager.HostTimedPk); RefreshLanLobbyOverlay(); } }, col: 0, row: 2, highlightRow: false);
                     int rightRow = 0;
                     if (btnLanRefresh != null && !btnLanRefresh.ClassListContains("hidden"))
                     {
@@ -2283,7 +2337,7 @@ namespace BioBuzzSim.UI
                     {
                         AddNav(btnLanJoinIp, () => { if (lanManager != null) { matchManager?.PlayUiClick(); lanManager.StartClient(inputLanIp != null ? inputLanIp.value : "127.0.0.1"); RefreshLanLobbyOverlay(); } }, col: 1, row: rightRow++, highlightRow: false);
                     }
-                    AddNav(btnLanBack, () => CloseOverlays(), col: 0, row: 2, highlightRow: false);
+                    AddNav(btnLanBack, () => CloseOverlays(), col: 0, row: 3, highlightRow: false);
                 }
             }
             else if (phase == BioBuzzMatchManager.MatchPhase.MainMenu)
@@ -2309,12 +2363,14 @@ namespace BioBuzzSim.UI
             {
                 AddNav(btnSetupBack, () => { inPlaySubmenu = true; matchManager?.ShowMainMenu(); }, col: 0, row: 0, highlightRow: false);
                 AddNav(btnSetupKeybinds, () => OpenSettings(1), col: 0, row: 1, highlightRow: false);
-                AddNav(btnSetupModeCycle, () => ToggleGameMode(), col: 0, row: 2, onHorizontal: _ => ToggleGameMode());
-                AddNav(btnSetupCamCycle, () => CyclePreferredCamera(1), col: 0, row: 3, onHorizontal: dx => CyclePreferredCamera(dx));
-                AddNav(btnSetupDriveCycle, () => ToggleDriveMode(), col: 0, row: 4, onHorizontal: _ => ToggleDriveMode());
-                AddNav(btnSetupAimToggle, () => ToggleAutoAim(), col: 0, row: 5, onHorizontal: _ => ToggleAutoAim());
-                AddSliderNav(sliderSetupFov, step: 1f, col: 0, row: 6);
-                AddNav(btnSetupStart, () => matchManager?.StartSelectedMatch(), col: 0, row: 7, highlightRow: false);
+                AddNav(btnRobotGen1, () => SelectRobotVariant(VespaRobotVariant.VespaGen1), col: 0, row: 2, onHorizontal: _ => SelectRobotVariant(VespaRobotVariant.VespaGen2Tornado), highlightRow: false);
+                AddNav(btnRobotGen2, () => SelectRobotVariant(VespaRobotVariant.VespaGen2Tornado), col: 0, row: 3, onHorizontal: _ => SelectRobotVariant(VespaRobotVariant.VespaGen1), highlightRow: false);
+                AddNav(btnSetupModeCycle, () => ToggleGameMode(), col: 0, row: 4, onHorizontal: _ => ToggleGameMode());
+                AddNav(btnSetupCamCycle, () => CyclePreferredCamera(1), col: 0, row: 5, onHorizontal: dx => CyclePreferredCamera(dx));
+                AddNav(btnSetupDriveCycle, () => ToggleDriveMode(), col: 0, row: 6, onHorizontal: _ => ToggleDriveMode());
+                AddNav(btnSetupAimToggle, () => ToggleAutoAim(), col: 0, row: 7, onHorizontal: _ => ToggleAutoAim());
+                AddSliderNav(sliderSetupFov, step: 1f, col: 0, row: 8);
+                AddNav(btnSetupStart, () => matchManager?.StartSelectedMatch(), col: 0, row: 9, highlightRow: false);
                 defaultIdx = Mathf.Max(0, activeNavItems.Count - 1); // Start focused directly on Start Match!
             }
             else if (phase == BioBuzzMatchManager.MatchPhase.Paused || lanPaused)
@@ -2630,6 +2686,30 @@ namespace BioBuzzSim.UI
         {
             if (matchManager == null) return;
 
+            bool isGen2 = matchManager.SelectedRobotVariant == VespaRobotVariant.VespaGen2Tornado;
+            btnRobotGen1?.EnableInClassList("robot-tile--selected", !isGen2);
+            btnRobotGen2?.EnableInClassList("robot-tile--selected", isGen2);
+            if (robotSpecTitle != null)
+            {
+                robotSpecTitle.text = BioBuzzLocalization.T(isGen2 ? "robot_gen2_spec_title" : "robot_spec_title");
+            }
+            if (robotSpecDesc != null)
+            {
+                robotSpecDesc.text = BioBuzzLocalization.T(isGen2 ? "robot_gen2_spec_desc" : "robot_spec_desc");
+            }
+            if (setupTip1Body != null)
+            {
+                setupTip1Body.text = BioBuzzLocalization.T(isGen2 ? "tip1_body_gen2" : "tip1_body");
+            }
+            if (setupTip2Head != null)
+            {
+                setupTip2Head.text = BioBuzzLocalization.T(isGen2 ? "tip2_head_gen2" : "tip2_head");
+            }
+            if (setupTip2Body != null)
+            {
+                setupTip2Body.text = BioBuzzLocalization.T(isGen2 ? "tip2_body_gen2" : "tip2_body");
+            }
+
             bool isTimed = matchManager.CurrentMode == BioBuzzMatchManager.GameMode.TimedChallenge;
             if (btnSetupModeCycle != null)
             {
@@ -2810,6 +2890,12 @@ namespace BioBuzzSim.UI
             var shooter = matchManager.LocalRobotShooter;
             var drive = matchManager.LocalRobotDrive;
 
+            if (scoreboardRobotBrand != null && shooter != null)
+            {
+                string brand = shooter.RobotVariant == VespaRobotVariant.VespaGen2Tornado ? "TORNADO" : "VESPA";
+                SetTextIfChanged(scoreboardRobotBrand, brand);
+            }
+
             if (shooter != null)
             {
                 int held = shooter.HeldPollenCount;
@@ -2868,7 +2954,11 @@ namespace BioBuzzSim.UI
                     }
                     else
                     {
-                        SetTextIfChanged(indAutoAimText, BioBuzzLocalization.T(autoOn ? "ind_aim_on" : "ind_aim_off"));
+                        string aimBase = BioBuzzLocalization.T(autoOn ? "ind_aim_on" : "ind_aim_off");
+                        string aimLabel = shooter.HasAdjustableHood
+                            ? $"{aimBase} {Mathf.RoundToInt(shooter.CurrentHoodElevationDeg)}°"
+                            : aimBase;
+                        SetTextIfChanged(indAutoAimText, aimLabel);
                         indAutoAim.RemoveFromClassList("sb-gold-badge--deadzone");
                         indAutoAim.EnableInClassList("sb-gold-badge--muted", !autoOn);
                     }
@@ -2877,10 +2967,20 @@ namespace BioBuzzSim.UI
 
             if (indDriveScoop != null && indDriveScoopText != null)
             {
+                bool nectarJam = shooter != null && shooter.IsNectarJammedInIntake;
                 bool scoopOut = shooter != null && shooter.IsScoopDeployed;
-                if (scoopOut)
+                if (nectarJam)
+                {
+                    bool flash = Mathf.Sin(Time.unscaledTime * 14f) > 0f;
+                    SetTextIfChanged(indDriveScoopText, BioBuzzLocalization.T("ind_nectar_jam"));
+                    indDriveScoop.EnableInClassList("sb-gold-badge--jam", flash);
+                    indDriveScoop.EnableInClassList("sb-gold-badge--alert", !flash);
+                    indDriveScoop.RemoveFromClassList("sb-gold-badge--muted");
+                }
+                else if (scoopOut)
                 {
                     SetTextIfChanged(indDriveScoopText, BioBuzzLocalization.T("ind_scoop"));
+                    indDriveScoop.RemoveFromClassList("sb-gold-badge--jam");
                     indDriveScoop.AddToClassList("sb-gold-badge--alert");
                     indDriveScoop.RemoveFromClassList("sb-gold-badge--muted");
                 }
@@ -2888,6 +2988,7 @@ namespace BioBuzzSim.UI
                 {
                     bool fc = drive == null || drive.IsFieldCentric;
                     SetTextIfChanged(indDriveScoopText, BioBuzzLocalization.T(fc ? "ind_field" : "ind_robot"));
+                    indDriveScoop.RemoveFromClassList("sb-gold-badge--jam");
                     indDriveScoop.RemoveFromClassList("sb-gold-badge--alert");
                     indDriveScoop.EnableInClassList("sb-gold-badge--muted", !fc);
                 }
@@ -2946,12 +3047,18 @@ namespace BioBuzzSim.UI
             SetVisible(lanRoomView, inRoom);
 
             string modeText = BioBuzzLocalization.T(lanManager.HostTimedPk ? "lan_mode_pk" : "lan_mode_free");
+            string robotText = BioBuzzLocalization.T(
+                matchManager != null && matchManager.SelectedRobotVariant == VespaRobotVariant.VespaGen2Tornado
+                    ? "robot_short_gen2"
+                    : "robot_short_gen1");
             if (lanLocalIpValue != null)
             {
                 lanLocalIpValue.text = $"{lanManager.LocalIpDisplay}:{BioBuzzLanManager.DefaultGamePort}";
             }
             if (btnLanModeToggle != null) btnLanModeToggle.text = modeText;
             if (btnLanRoomModeToggle != null) btnLanRoomModeToggle.text = modeText;
+            if (btnLanBrowseRobotToggle != null) btnLanBrowseRobotToggle.text = robotText;
+            if (btnLanRoomRobotToggle != null) btnLanRoomRobotToggle.text = robotText;
 
             if (inRoom)
             {
@@ -2975,8 +3082,9 @@ namespace BioBuzzSim.UI
 
                     if (playerLbl != null)
                     {
+                        string varTag = info.Variant == VespaRobotVariant.VespaGen2Tornado ? "TORNADO" : "Gen-1";
                         playerLbl.text = info.Occupied
-                            ? info.PlayerName
+                            ? $"{info.PlayerName}  [{varTag}]"
                             : BioBuzzLocalization.T("lan_slot_join_empty");
                         playerLbl.EnableInClassList("lan-slot-player--empty", !info.Occupied);
                     }

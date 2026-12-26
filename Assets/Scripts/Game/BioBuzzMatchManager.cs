@@ -107,6 +107,7 @@ namespace BioBuzzSim.Game
         private const string DisplayModePrefsKey = "BioBuzzSim_DisplayMode_v1";
         private const string ResWidthPrefsKey = "BioBuzzSim_ResWidth_v1";
         private const string ResHeightPrefsKey = "BioBuzzSim_ResHeight_v1";
+        private const string RobotVariantPrefsKey = "BioBuzzSim_RobotVariant_v1";
 
         private readonly List<DisplayResolutionOption> availableResolutions = new List<DisplayResolutionOption>(16);
         public DisplayWindowMode DisplayMode { get; private set; } = DisplayWindowMode.ExclusiveFullScreen;
@@ -121,6 +122,10 @@ namespace BioBuzzSim.Game
         [Header("Match Timing (Official FTC BIOBUZZ TeleOp)")]
         [SerializeField] private float teleOpDurationSeconds = 120f; // Official 2:00 TeleOp
         [SerializeField] private float countdownSeconds = 3f;
+
+        [Header("Playable Robot Prefabs (Gen-1 VESPA & Gen-2 TORNADO)")]
+        [SerializeField] private GameObject vespaGen1Prefab;
+        [SerializeField] private GameObject vespaGen2Prefab;
 
         [Header("Scene References (Auto-Resolved if Unassigned)")]
         [SerializeField] private FieldResetController fieldResetController;
@@ -194,7 +199,13 @@ namespace BioBuzzSim.Game
 
         private readonly VespaDrivetrainController[] slotDrives = new VespaDrivetrainController[MaxRobotSlots];
         private readonly VespaTurretAndShooter[] slotShooters = new VespaTurretAndShooter[MaxRobotSlots];
+        private readonly VespaDrivetrainController[,] slotDrivesByVariant = new VespaDrivetrainController[MaxRobotSlots, 2];
+        private readonly VespaTurretAndShooter[,] slotShootersByVariant = new VespaTurretAndShooter[MaxRobotSlots, 2];
+        private readonly VespaRobotVariant[] slotVariants = new VespaRobotVariant[MaxRobotSlots];
         private readonly OverloadTrackerState[] slotOverload = new OverloadTrackerState[MaxRobotSlots];
+
+        public VespaRobotVariant SelectedRobotVariant { get; private set; } = VespaRobotVariant.VespaGen1;
+        public event Action<VespaRobotVariant> OnSelectedRobotVariantChanged;
 
         private const int MajorFoulPointValue = 20;
         private const float OverloadGraceSeconds5 = 1.50f;
@@ -331,6 +342,7 @@ namespace BioBuzzSim.Game
         {
             CacheScoringBalls();
             ApplySavedCameraSettings();
+            EnsureSlotRobotVariant(0, SelectedRobotVariant, resetBallsAfterSwap: true);
             ShowMainMenu(snapCamera: true);
         }
 
@@ -1319,40 +1331,260 @@ namespace BioBuzzSim.Game
             }
         }
 
+        public void SetSelectedRobotVariant(VespaRobotVariant variant, bool playSound = true)
+        {
+            if (playSound) PlayUiClick();
+            SelectedRobotVariant = variant;
+            PlayerPrefs.SetInt(RobotVariantPrefsKey, (int)variant);
+            PlayerPrefs.Save();
+
+            if (NetworkRole == LanSessionRole.Solo)
+            {
+                bool inMenuOrSetup = CurrentPhase == MatchPhase.MainMenu || CurrentPhase == MatchPhase.MatchSetup;
+                EnsureSlotRobotVariant(0, variant, resetBallsAfterSwap: inMenuOrSetup);
+                if (inMenuOrSetup && fieldResetController != null)
+                {
+                    audioManager?.SuppressBallImpactsBriefly(0.35f);
+                    fieldResetController.ResetField();
+                }
+            }
+            else if (NetworkRole == LanSessionRole.HostRed && CurrentPhase != MatchPhase.Playing && CurrentPhase != MatchPhase.Countdown)
+            {
+                EnsureSlotRobotVariant(LocalSlotIndex, variant, resetBallsAfterSwap: true);
+            }
+
+            OnSelectedRobotVariantChanged?.Invoke(variant);
+        }
+
+        public VespaRobotVariant GetSlotRobotVariant(int slot)
+        {
+            if (slot < 0 || slot >= MaxRobotSlots) return VespaRobotVariant.VespaGen1;
+            return slotVariants[slot];
+        }
+
+        public bool EnsureSlotRobotVariant(int slot, VespaRobotVariant variant, bool resetBallsAfterSwap = false)
+        {
+            if (slot < 0 || slot >= MaxRobotSlots) return false;
+            ResolveSceneReferences();
+
+            int vIdx = variant == VespaRobotVariant.VespaGen2Tornado ? 1 : 0;
+            if (vIdx == 1 && vespaGen2Prefab == null)
+            {
+                vIdx = 0;
+                variant = VespaRobotVariant.VespaGen1;
+            }
+
+            EnsureVariantInstanceForSlot(slot, (VespaRobotVariant)vIdx);
+            var nextDrive = slotDrivesByVariant[slot, vIdx];
+            var nextShooter = slotShootersByVariant[slot, vIdx];
+            if (nextDrive == null) return false;
+
+            var prevDrive = slotDrives[slot];
+            var prevShooter = slotShooters[slot];
+            if (prevDrive == nextDrive)
+            {
+                slotVariants[slot] = variant;
+                return false;
+            }
+
+            bool isClient = NetworkRole == LanSessionRole.ClientBlue;
+            bool isHost = NetworkRole == LanSessionRole.HostRed;
+            bool slotShouldBeActive = NetworkRole == LanSessionRole.Solo
+                ? (slot == 0)
+                : ((ActiveSlotMask & (1 << slot)) != 0);
+
+            bool prevLocked = prevDrive != null ? prevDrive.InputLocked : (CurrentPhase != MatchPhase.Playing);
+            bool prevFc = prevDrive != null ? prevDrive.IsFieldCentric : true;
+            float prevSlow = prevDrive != null ? prevDrive.SlowModeMultiplier : 0.38f;
+            float prevDz = prevDrive != null ? prevDrive.StickDeadzone : 0.08f;
+            bool prevAim = prevShooter != null ? prevShooter.IsAutoAimEnabled : true;
+
+            if (prevShooter != null && !isClient)
+            {
+                prevShooter.ReleaseAllBallsForReset();
+            }
+            if (prevDrive != null)
+            {
+                prevDrive.SetLocalPlayerMarkerVisible(false, slot >= 2);
+                prevDrive.gameObject.SetActive(false);
+            }
+
+            slotDrives[slot] = nextDrive;
+            slotShooters[slot] = nextShooter;
+            slotVariants[slot] = variant;
+            if (slot == 0)
+            {
+                robotDrive = nextDrive;
+                robotShooter = nextShooter;
+            }
+            else if (slot == 2)
+            {
+                blueRobotDrive = nextDrive;
+                blueRobotShooter = nextShooter;
+            }
+
+            nextDrive.SetFieldCentric(prevFc);
+            nextDrive.SlowModeMultiplier = prevSlow;
+            nextDrive.StickDeadzone = prevDz;
+            nextDrive.InputLocked = prevLocked;
+            if (nextShooter != null)
+            {
+                nextShooter.SetAutoAim(prevAim);
+                nextShooter.InputLocked = prevLocked;
+                nextShooter.PreloadStartIndex = (slot % 2) * 4;
+                nextShooter.RobotSlotIndex = slot;
+            }
+
+            if (isClient)
+            {
+                nextDrive.SetNetworkReplicaMode(true);
+                nextDrive.ControlSource = RobotControlSource.NetworkReplica;
+                nextDrive.IsLocalAudioOwner = false;
+                if (nextShooter != null)
+                {
+                    nextShooter.SetNetworkReplicaMode(true);
+                    nextShooter.ControlSource = RobotControlSource.NetworkReplica;
+                    nextShooter.LocalAudioEnabled = false;
+                }
+            }
+            else if (isHost)
+            {
+                bool isLocalHostRobot = (slot == LocalSlotIndex);
+                nextDrive.SetNetworkReplicaMode(false);
+                nextDrive.ControlSource = isLocalHostRobot ? RobotControlSource.LocalHardware : RobotControlSource.RemoteInjected;
+                nextDrive.IsLocalAudioOwner = isLocalHostRobot;
+                nextDrive.ResetRemoteEdgeState();
+                if (nextShooter != null)
+                {
+                    nextShooter.SetNetworkReplicaMode(false);
+                    nextShooter.ControlSource = isLocalHostRobot ? RobotControlSource.LocalHardware : RobotControlSource.RemoteInjected;
+                    nextShooter.LocalAudioEnabled = isLocalHostRobot;
+                    nextShooter.ResetRemoteEdgeState();
+                }
+            }
+            else
+            {
+                nextDrive.SetNetworkReplicaMode(false);
+                nextDrive.ControlSource = RobotControlSource.LocalHardware;
+                nextDrive.IsLocalAudioOwner = (slot == 0);
+                nextDrive.ResetRemoteEdgeState();
+                if (nextShooter != null)
+                {
+                    nextShooter.SetNetworkReplicaMode(false);
+                    nextShooter.ControlSource = RobotControlSource.LocalHardware;
+                    nextShooter.LocalAudioEnabled = (slot == 0);
+                    nextShooter.ResetRemoteEdgeState();
+                }
+            }
+
+            nextDrive.gameObject.SetActive(slotShouldBeActive);
+            nextDrive.SetLocalPlayerMarkerVisible(NetworkRole != LanSessionRole.Solo && slotShouldBeActive && slot == LocalSlotIndex, isBlueAlliance: slot >= 2);
+
+            if (!isClient && slotShouldBeActive)
+            {
+                nextDrive.ResetToStart();
+                if (resetBallsAfterSwap && nextShooter != null)
+                {
+                    nextShooter.ReloadPreloadBalls();
+                }
+            }
+
+            if (slot == LocalSlotIndex)
+            {
+                if (cameraRig != null)
+                {
+                    cameraRig.SetFollowTarget(nextDrive.transform, isBlueAlliance: LocalPlayerIsBlue);
+                }
+                audioManager?.SetAudioFollowRobot(nextDrive, nextShooter);
+            }
+
+            return true;
+        }
+
+        private void EnsureVariantInstanceForSlot(int slot, VespaRobotVariant variant)
+        {
+            int vIdx = variant == VespaRobotVariant.VespaGen2Tornado ? 1 : 0;
+            if (slotDrivesByVariant[slot, vIdx] != null) return;
+
+            bool isRed = slot < 2;
+            GameObject template = null;
+            if (vIdx == 1)
+            {
+                template = vespaGen2Prefab;
+            }
+            else
+            {
+                if (vespaGen1Prefab != null) template = vespaGen1Prefab;
+                else if (isRed && slotDrivesByVariant[0, 0] != null) template = slotDrivesByVariant[0, 0].gameObject;
+                else if (!isRed && slotDrivesByVariant[2, 0] != null) template = slotDrivesByVariant[2, 0].gameObject;
+                else if (slotDrivesByVariant[0, 0] != null) template = slotDrivesByVariant[0, 0].gameObject;
+            }
+            if (template == null) return;
+
+            Vector3 spawnPos = SlotSpawnPositions[slot];
+            float spawnYaw = SlotSpawnYaws[slot];
+            Quaternion spawnRot = Quaternion.Euler(0f, spawnYaw, 0f);
+            GameObject go = Instantiate(template, spawnPos, spawnRot);
+            string sideName = isRed ? $"Red{(slot % 2) + 1}" : $"Blue{(slot % 2) + 1}";
+            go.name = vIdx == 1 ? $"VESPA2_TORNADO_{sideName}" : $"VESPA_19705_{sideName}";
+
+            var drv = go.GetComponent<VespaDrivetrainController>();
+            var sht = go.GetComponent<VespaTurretAndShooter>();
+            if (drv != null)
+            {
+                drv.SetSpawnPose(spawnPos, spawnRot, spawnYaw);
+            }
+            if (sht != null)
+            {
+                ResolveAllianceTargets(isRed, out HivePivotBalancer hive, out Transform audCell, out Transform scoCell);
+                sht.ConfigureAllianceAndTargets(isRed, hive, audCell, scoCell);
+                sht.PreloadStartIndex = (slot % 2) * 4;
+                sht.RobotSlotIndex = slot;
+            }
+
+            go.SetActive(false);
+            slotDrivesByVariant[slot, vIdx] = drv;
+            slotShootersByVariant[slot, vIdx] = sht;
+        }
+
+        private void ResolveAllianceTargets(bool isRed, out HivePivotBalancer hive, out Transform audCell, out Transform scoCell)
+        {
+            var refShooter = isRed ? slotShootersByVariant[0, 0] : slotShootersByVariant[2, 0];
+            if (refShooter != null && refShooter.TargetHive != null)
+            {
+                hive = refShooter.TargetHive;
+                audCell = refShooter.AudienceCellTarget;
+                scoCell = refShooter.ScoringCellTarget;
+                return;
+            }
+
+            hive = isRed ? redHive : blueHive;
+            audCell = null;
+            scoCell = null;
+            if (hive != null)
+            {
+                Transform[] kids = hive.GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < kids.Length; i++)
+                {
+                    if (kids[i].name.Contains("Audience") && audCell == null) audCell = kids[i];
+                    else if (kids[i].name.Contains("Scoring") && scoCell == null) scoCell = kids[i];
+                }
+            }
+        }
+
         private void EnsureFourSlotRobots()
         {
-            if (slotDrives[0] == null && robotDrive != null)
+            for (int s = 0; s < MaxRobotSlots; s++)
             {
-                slotDrives[0] = robotDrive;
-                slotShooters[0] = robotShooter;
-                if (slotShooters[0] != null) { slotShooters[0].PreloadStartIndex = 0; slotShooters[0].RobotSlotIndex = 0; }
-            }
-            if (slotDrives[2] == null && blueRobotDrive != null)
-            {
-                slotDrives[2] = blueRobotDrive;
-                slotShooters[2] = blueRobotShooter;
-                if (slotShooters[2] != null) { slotShooters[2].PreloadStartIndex = 0; slotShooters[2].RobotSlotIndex = 2; }
-            }
-
-            // Runtime-clone Red 2 & Blue 2 cleanly on demand (zero scene YAML bloat, exact model/collider/plate parity!)
-            if (slotDrives[1] == null && slotDrives[0] != null)
-            {
-                GameObject red2Go = Instantiate(slotDrives[0].gameObject, SlotSpawnPositions[1], Quaternion.Euler(0f, SlotSpawnYaws[1], 0f));
-                red2Go.name = "VESPA_19705_Red2";
-                slotDrives[1] = red2Go.GetComponent<VespaDrivetrainController>();
-                slotShooters[1] = red2Go.GetComponent<VespaTurretAndShooter>();
-                if (slotShooters[1] != null) { slotShooters[1].PreloadStartIndex = 4; slotShooters[1].RobotSlotIndex = 1; }
-                red2Go.SetActive(false);
-            }
-
-            if (slotDrives[3] == null && slotDrives[2] != null)
-            {
-                GameObject blue2Go = Instantiate(slotDrives[2].gameObject, SlotSpawnPositions[3], Quaternion.Euler(0f, SlotSpawnYaws[3], 0f));
-                blue2Go.name = "VESPA_19705_Blue2";
-                slotDrives[3] = blue2Go.GetComponent<VespaDrivetrainController>();
-                slotShooters[3] = blue2Go.GetComponent<VespaTurretAndShooter>();
-                if (slotShooters[3] != null) { slotShooters[3].PreloadStartIndex = 4; slotShooters[3].RobotSlotIndex = 3; }
-                blue2Go.SetActive(false);
+                if (slotDrives[s] == null)
+                {
+                    VespaRobotVariant v = s == 0 ? SelectedRobotVariant : slotVariants[s];
+                    int vIdx = (v == VespaRobotVariant.VespaGen2Tornado && vespaGen2Prefab != null) ? 1 : 0;
+                    EnsureVariantInstanceForSlot(s, (VespaRobotVariant)vIdx);
+                    slotDrives[s] = slotDrivesByVariant[s, vIdx];
+                    slotShooters[s] = slotShootersByVariant[s, vIdx];
+                    slotVariants[s] = (VespaRobotVariant)vIdx;
+                }
             }
         }
 
@@ -1364,6 +1596,7 @@ namespace BioBuzzSim.Game
             VespaTurretAndShooter[] shooters = FindObjectsByType<VespaTurretAndShooter>(FindObjectsInactive.Include);
             for (int i = 0; i < shooters.Length; i++)
             {
+                if (shooters[i].RobotVariant != VespaRobotVariant.VespaGen1) continue;
                 if (shooters[i].IsRedAlliance)
                 {
                     if (!robotShooter) robotShooter = shooters[i];
@@ -1378,17 +1611,30 @@ namespace BioBuzzSim.Game
 
             if (!robotDrive) robotDrive = FindAnyObjectByType<VespaDrivetrainController>();
             if (!robotShooter) robotShooter = FindAnyObjectByType<VespaTurretAndShooter>();
-            if (slotDrives[0] == null && robotDrive != null)
+
+            if (slotDrivesByVariant[0, 0] == null && robotDrive != null && (robotShooter == null || robotShooter.RobotVariant == VespaRobotVariant.VespaGen1))
             {
-                slotDrives[0] = robotDrive;
-                slotShooters[0] = robotShooter;
-                if (slotShooters[0] != null) { slotShooters[0].PreloadStartIndex = 0; slotShooters[0].RobotSlotIndex = 0; }
+                slotDrivesByVariant[0, 0] = robotDrive;
+                slotShootersByVariant[0, 0] = robotShooter;
+                if (slotDrives[0] == null)
+                {
+                    slotDrives[0] = robotDrive;
+                    slotShooters[0] = robotShooter;
+                    slotVariants[0] = VespaRobotVariant.VespaGen1;
+                }
+                if (robotShooter != null) { robotShooter.PreloadStartIndex = 0; robotShooter.RobotSlotIndex = 0; }
             }
-            if (slotDrives[2] == null && blueRobotDrive != null)
+            if (slotDrivesByVariant[2, 0] == null && blueRobotDrive != null && (blueRobotShooter == null || blueRobotShooter.RobotVariant == VespaRobotVariant.VespaGen1))
             {
-                slotDrives[2] = blueRobotDrive;
-                slotShooters[2] = blueRobotShooter;
-                if (slotShooters[2] != null) { slotShooters[2].PreloadStartIndex = 0; slotShooters[2].RobotSlotIndex = 2; }
+                slotDrivesByVariant[2, 0] = blueRobotDrive;
+                slotShootersByVariant[2, 0] = blueRobotShooter;
+                if (slotDrives[2] == null)
+                {
+                    slotDrives[2] = blueRobotDrive;
+                    slotShooters[2] = blueRobotShooter;
+                    slotVariants[2] = VespaRobotVariant.VespaGen1;
+                }
+                if (blueRobotShooter != null) { blueRobotShooter.PreloadStartIndex = 0; blueRobotShooter.RobotSlotIndex = 2; }
             }
 
             HivePivotBalancer[] hives = FindObjectsByType<HivePivotBalancer>();
@@ -1425,6 +1671,9 @@ namespace BioBuzzSim.Game
             {
                 PreferredCameraPreset = (ArenaCameraRig.CameraPreset)savedCam;
             }
+
+            int savedVariant = PlayerPrefs.GetInt(RobotVariantPrefsKey, 0);
+            SelectedRobotVariant = savedVariant == 1 ? VespaRobotVariant.VespaGen2Tornado : VespaRobotVariant.VespaGen1;
 
             BuildAvailableResolutions(out int nativeW, out int nativeH);
             int savedDispMode = PlayerPrefs.GetInt(DisplayModePrefsKey, (int)DisplayWindowMode.ExclusiveFullScreen);
