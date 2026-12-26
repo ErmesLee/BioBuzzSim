@@ -163,8 +163,6 @@ namespace BioBuzzSim.UI
 
         private VisualElement hiveTipToast;
         private Label hiveTipToastText;
-        private VisualElement refereeToast;
-        private Label refereeToastText;
         private VisualElement countdownBadge;
         private Label countdownNumLabel;
 
@@ -301,7 +299,6 @@ namespace BioBuzzSim.UI
         private SettingsTab activeSettingsTab = SettingsTab.Controls;
 
         private float toastHideTime;
-        private float refereeToastHideTime;
         private float scorePulseEndTime;
         private float blueScorePulseEndTime;
         private int lastDisplayedRedScore = -1;
@@ -339,7 +336,6 @@ namespace BioBuzzSim.UI
                 matchManager.OnPhaseChanged += HandlePhaseChanged;
                 matchManager.OnHiveTipScored += HandleHiveTipScored;
                 matchManager.OnAllianceHiveTipScored += HandleAllianceHiveTipScored;
-                matchManager.OnRefereeAlert += HandleRefereeAlert;
                 matchManager.OnMatchFinished += HandleMatchFinished;
             }
 
@@ -363,7 +359,6 @@ namespace BioBuzzSim.UI
                 matchManager.OnPhaseChanged -= HandlePhaseChanged;
                 matchManager.OnHiveTipScored -= HandleHiveTipScored;
                 matchManager.OnAllianceHiveTipScored -= HandleAllianceHiveTipScored;
-                matchManager.OnRefereeAlert -= HandleRefereeAlert;
                 matchManager.OnMatchFinished -= HandleMatchFinished;
             }
 
@@ -620,8 +615,6 @@ namespace BioBuzzSim.UI
 
             hiveTipToast = root.Q<VisualElement>("HiveTipToast");
             hiveTipToastText = root.Q<Label>("HiveTipToastText");
-            refereeToast = root.Q<VisualElement>("RefereeToast");
-            refereeToastText = root.Q<Label>("RefereeToastText");
             countdownBadge = root.Q<VisualElement>("CountdownBadge");
             countdownNumLabel = root.Q<Label>("CountdownNum");
 
@@ -2722,25 +2715,8 @@ namespace BioBuzzSim.UI
                 lastDisplayedRedScore = -1;
                 lastDisplayedBlueScore = -1;
                 Root?.focusController?.focusedElement?.Blur();
-                refereeToast?.AddToClassList("hidden");
             }
             RefreshAllUI();
-        }
-
-        private void HandleRefereeAlert(BioBuzzMatchManager.RefereeAlertLevel level, string message)
-        {
-            if (refereeToast == null) return;
-            if (refereeToastText != null) refereeToastText.text = message;
-
-            refereeToast.RemoveFromClassList("hidden");
-            refereeToast.EnableInClassList("referee-toast--foul", level == BioBuzzMatchManager.RefereeAlertLevel.MajorFoul);
-            refereeToast.EnableInClassList("referee-toast--yellow", level == BioBuzzMatchManager.RefereeAlertLevel.YellowCard);
-            refereeToast.EnableInClassList("referee-toast--red", level == BioBuzzMatchManager.RefereeAlertLevel.RedCard);
-
-            float dur = level == BioBuzzMatchManager.RefereeAlertLevel.Warning ? 1.8f
-                      : level == BioBuzzMatchManager.RefereeAlertLevel.MajorFoul ? 2.6f
-                      : 3.6f;
-            refereeToastHideTime = Time.time + dur;
         }
 
         private void HandleHiveTipScored(int tipCount)
@@ -3212,11 +3188,6 @@ namespace BioBuzzSim.UI
             if (hiveTipToast != null && !hiveTipToast.ClassListContains("hidden") && Time.time >= toastHideTime)
             {
                 hiveTipToast.AddToClassList("hidden");
-            }
-
-            if (refereeToast != null && !refereeToast.ClassListContains("hidden") && Time.time >= refereeToastHideTime)
-            {
-                refereeToast.AddToClassList("hidden");
             }
         }
 

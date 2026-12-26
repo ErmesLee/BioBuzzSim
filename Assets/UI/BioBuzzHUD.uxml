@@ -199,10 +199,6 @@
                     <ui:Label name="HiveTipToastText" text="+20  HIVE TIP!" class="tip-toast-text" />
                 </ui:VisualElement>
 
-                <ui:VisualElement name="RefereeToast" class="referee-toast hidden" picking-mode="Ignore">
-                    <ui:Label name="RefereeToastText" text="[警告] G407 卡球超载 (5/4)" class="referee-toast-text" />
-                </ui:VisualElement>
-
                 <ui:VisualElement name="CountdownBadge" class="countdown-badge hidden" picking-mode="Ignore">
                     <ui:Label name="Loc_countdown_sub" text="2:00 TELEOP 准备发车" class="countdown-sub" />
                     <ui:VisualElement class="mosim-header-divider" />
