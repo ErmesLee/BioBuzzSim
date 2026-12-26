@@ -36,6 +36,8 @@ namespace BioBuzzSim.Robot
         public byte ZeroHeadingSeq;
         public byte ScoopToggleSeq;
         public byte OuttakeTapSeq;
+        public byte RpmDownSeq;
+        public byte RpmUpSeq;
 
         /// <summary>
         /// Samples local hardware (PS5 DualSense / Gamepad.all + user-configured BioBuzzKeybinds)
@@ -84,10 +86,11 @@ namespace BioBuzzSim.Robot
                     if (Mathf.Abs(curvedTurn) > Mathf.Abs(turn)) turn = curvedTurn;
                 }
 
-                if (gp.dpad.right.isPressed) manualTurret += 1f;
-                if (gp.dpad.left.isPressed) manualTurret -= 1f;
                 if (gp.rightStickButton.isPressed) r3Held = true;
             }
+
+            if (BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.RpmUp)) manualTurret += 1f;
+            if (BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.RpmDown)) manualTurret -= 1f;
 
             Vector2 km = Vector2.zero;
             if (BioBuzzKeybinds.IsPressed(BioBuzzKeybinds.ActionId.MoveForward)) km.y += 1f;
@@ -126,6 +129,10 @@ namespace BioBuzzSim.Robot
                 unchecked { state.ScoopToggleSeq++; }
             if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.Outtake))
                 unchecked { state.OuttakeTapSeq++; }
+            if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.RpmDown))
+                unchecked { state.RpmDownSeq++; }
+            if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.RpmUp))
+                unchecked { state.RpmUpSeq++; }
         }
     }
 }

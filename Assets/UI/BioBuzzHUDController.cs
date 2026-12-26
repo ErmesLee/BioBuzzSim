@@ -144,6 +144,10 @@ namespace BioBuzzSim.UI
         private Label clockText;
         private Label redScoreValue;
         private Label hudTipCount;
+        private VisualElement hudRpmBox;
+        private Label hudRpmValue;
+        private int lastDisplayedRpm = -1;
+        private float rpmFlashEndTime;
         private VisualElement indAutoAim;
         private Label indAutoAimText;
         private Label subtabStageText;
@@ -742,6 +746,8 @@ namespace BioBuzzSim.UI
             clockText = root.Q<Label>("ClockText");
             redScoreValue = root.Q<Label>("RedScoreValue");
             hudTipCount = root.Q<Label>("HudTipCount");
+            hudRpmBox = root.Q<VisualElement>("HudRpmBox");
+            hudRpmValue = root.Q<Label>("HudRpmValue");
             indAutoAim = root.Q<VisualElement>("IndAutoAim");
             indAutoAimText = root.Q<Label>("IndAutoAimText");
             subtabStageText = root.Q<Label>("SubtabStageText");
@@ -2097,7 +2103,9 @@ namespace BioBuzzSim.UI
                         BioBuzzKeybinds.ActionId.Outtake,
                         BioBuzzKeybinds.ActionId.SlowMode,
                         BioBuzzKeybinds.ActionId.ToggleDriveMode,
-                        BioBuzzKeybinds.ActionId.ToggleAutoAim
+                        BioBuzzKeybinds.ActionId.ToggleAutoAim,
+                        BioBuzzKeybinds.ActionId.RpmDown,
+                        BioBuzzKeybinds.ActionId.RpmUp
                     };
 
                     // 4-column Keybinds grid: Col 0 = Left PS5, Col 1 = Left KB, Col 2 = Right PS5, Col 3 = Right KB
@@ -2833,11 +2841,37 @@ namespace BioBuzzSim.UI
                     hopperInsetBox.EnableInClassList("sb-inset-box--overload-flash", flashOn);
                 }
 
+                if (hudRpmValue != null)
+                {
+                    int rpmInt = Mathf.RoundToInt(shooter.TargetShooterRpm);
+                    if (rpmInt != lastDisplayedRpm)
+                    {
+                        if (lastDisplayedRpm >= 0) rpmFlashEndTime = Time.unscaledTime + 0.32f;
+                        lastDisplayedRpm = rpmInt;
+                        hudRpmValue.text = rpmInt.ToString();
+                    }
+                    if (hudRpmBox != null)
+                    {
+                        hudRpmBox.EnableInClassList("sb-inset-box--rpm-flash", Time.unscaledTime < rpmFlashEndTime);
+                    }
+                }
+
                 if (indAutoAim != null && indAutoAimText != null)
                 {
                     bool autoOn = shooter.IsAutoAimEnabled;
-                    SetTextIfChanged(indAutoAimText, BioBuzzLocalization.T(autoOn ? "ind_aim_on" : "ind_aim_off"));
-                    indAutoAim.EnableInClassList("sb-gold-badge--muted", !autoOn);
+                    bool inDeadZone = autoOn && shooter.IsTargetInTurretDeadZone;
+                    if (inDeadZone)
+                    {
+                        SetTextIfChanged(indAutoAimText, BioBuzzLocalization.T("ind_deadzone"));
+                        indAutoAim.AddToClassList("sb-gold-badge--deadzone");
+                        indAutoAim.RemoveFromClassList("sb-gold-badge--muted");
+                    }
+                    else
+                    {
+                        SetTextIfChanged(indAutoAimText, BioBuzzLocalization.T(autoOn ? "ind_aim_on" : "ind_aim_off"));
+                        indAutoAim.RemoveFromClassList("sb-gold-badge--deadzone");
+                        indAutoAim.EnableInClassList("sb-gold-badge--muted", !autoOn);
+                    }
                 }
             }
 

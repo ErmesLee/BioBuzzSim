@@ -33,7 +33,9 @@ namespace BioBuzzSim.Game
             ResetField = 13,
             ScoopUp = 14,
             ZeroHeading = 15,
-            ResetDefaultHeading = 16
+            ResetDefaultHeading = 16,
+            RpmDown = 17,
+            RpmUp = 18
         }
 
         public enum GamepadBind
@@ -78,6 +80,8 @@ namespace BioBuzzSim.Game
                 case ActionId.ToggleDriveMode: return GamepadBind.Create;
                 case ActionId.ToggleAutoAim: return GamepadBind.Cross;
                 case ActionId.ResetDefaultHeading: return GamepadBind.L3;
+                case ActionId.RpmDown: return GamepadBind.DpadLeft;
+                case ActionId.RpmUp: return GamepadBind.DpadRight;
                 case ActionId.ZeroHeading: return GamepadBind.None;
                 case ActionId.ResetField: return GamepadBind.None;
                 default: return GamepadBind.None;

@@ -313,7 +313,7 @@
                             <ui:Label name="ClockText" text="2:00" class="sb-clock-text" />
                         </ui:VisualElement>
 
-                        <!-- Red Wing (Right): Red Live Score + Hive Tip Badge + Auto-Aim indicator -->
+                        <!-- Red Wing (Right): Red Live Score + Hive Tip Badge + Live Shooter RPM + Auto-Aim / Dead-Zone -->
                         <ui:VisualElement class="sb-red-wing">
                             <ui:Label name="RedScoreValue" text="0" class="sb-big-score sb-big-score--left" />
 
@@ -322,6 +322,11 @@
                                 <ui:VisualElement class="sb-white-icon-tile">
                                     <ui:VisualElement class="svg-icon icon-balls-red" />
                                 </ui:VisualElement>
+                            </ui:VisualElement>
+
+                            <ui:VisualElement name="HudRpmBox" class="sb-inset-box sb-inset-box--rpm">
+                                <ui:Label name="HudRpmValue" text="4200" class="sb-rpm-val" />
+                                <ui:Label text="RPM" class="sb-rpm-unit" />
                             </ui:VisualElement>
 
                             <ui:VisualElement name="IndAutoAim" class="sb-gold-badge">
@@ -532,6 +537,20 @@
                                     <ui:VisualElement class="kb-pair-wrap">
                                         <ui:Button name="BtnGpBind_ToggleAutoAim" text="PS5 ×" class="rebind-btn rebind-btn--gp" />
                                         <ui:Button name="BtnBind_ToggleAutoAim" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label name="Loc_act_rpm_down" text="飞轮降速 -50 RPM" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Button name="BtnGpBind_RpmDown" text="PS5 十字键←" class="rebind-btn rebind-btn--gp" />
+                                        <ui:Button name="BtnBind_RpmDown" text="未设置" class="rebind-btn rebind-btn--empty" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mosim-setting-row mosim-setting-row--compact">
+                                    <ui:Label name="Loc_act_rpm_up" text="飞轮增速 +50 RPM" class="mosim-row-label" />
+                                    <ui:VisualElement class="kb-pair-wrap">
+                                        <ui:Button name="BtnGpBind_RpmUp" text="PS5 十字键→" class="rebind-btn rebind-btn--gp" />
+                                        <ui:Button name="BtnBind_RpmUp" text="未设置" class="rebind-btn rebind-btn--empty" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>

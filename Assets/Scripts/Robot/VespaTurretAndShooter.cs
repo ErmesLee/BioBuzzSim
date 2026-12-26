@@ -67,13 +67,23 @@ namespace BioBuzzSim.Robot
         [SerializeField] private float scoopWallRetractAngleDeg = 55f;
         [SerializeField] private float scoopMoveSpeedDeg = 420f;
 
-        [Header("Turret & Ballistic Shooter Settings")]
+        [Header("Real VESPA Gen-1 Fixed-Hood & 300-Deg goBILDA Turret (No Magic Pitch/RPM)")]
         [SerializeField] private bool autoAimEnabled = true;
-        [SerializeField] private float turretMaxYawSpeedDeg = 540f;
-        [SerializeField] private float fireCooldown = 0.20f; // 0.2s/group VESPA spec
-        [SerializeField] private float manualLaunchSpeed = 5.4f;
-        [SerializeField] private float manualLaunchElevationDeg = 52f;
-        [SerializeField] private float minApexHeightAboveTarget = 0.28f;
+        [SerializeField] private float fixedHoodElevationDeg = 73.0f;       // Exact CAD Part 3 deflector angle (fixed, no pitch servo!)
+        [SerializeField] private float shooterDefaultRpm = 4200f;           // VespaConstants.SHOOTER_DEFAULT_RPM
+        [SerializeField] private float shooterMinRpm = 1000f;               // VespaConstants.SHOOTER_MIN_RPM
+        [SerializeField] private float shooterMaxRpm = 6000f;               // VespaConstants.SHOOTER_MAX_RPM
+        [SerializeField] private float shooterRpmStep = 50f;                // VespaGoBildaTeleOp D-Pad Left/Right +-50 RPM
+        [SerializeField] private float shooterRpmTolerance = 200f;          // VespaConstants.SHOOTER_RPM_TOLERANCE
+        [SerializeField] private float exitSpeedAt4200Rpm = 5.95f;          // Calibrated to 1.34 m sweet spot on 1.44 m raised Hive Cell
+        [SerializeField] private float flywheelSpinupRateRpmPerSec = 4200f; // Dual-motor PIDF recovery rate
+        [SerializeField] private float shotRpmDrop = 140f;                  // Realistic kinetic energy dip per fired Pollen
+        [SerializeField] private float turretMinAngleDeg = 30f;             // goBILDA 300-deg servo: 0.0 -> +30 deg front-right
+        [SerializeField] private float turretMaxAngleDeg = 330f;            // goBILDA 300-deg servo: 1.0 -> 330 deg front-left (front +-30 deg = 60 deg dead zone!)
+        [SerializeField] private float turretHomeAngleDeg = 180f;           // goBILDA 0.50 -> straight back (safe armed center)
+        [SerializeField] private float turretMaxYawSpeedDeg = 340f;         // Real goBILDA 2000-0025-0004 300-deg servo speed under 84T load
+        [SerializeField] private bool inheritChassisVelocity = true;        // True Newtonian moving-shot momentum (translation + pivot whip)
+        [SerializeField] private float fireCooldown = 0.20f;                // 0.2s/ball VESPA spec
         [SerializeField] private bool showTrajectoryPreview = false;
 
         private struct HeldPollenState
@@ -102,8 +112,15 @@ namespace BioBuzzSim.Robot
         private float nextOuttakeTime;
         private float nextFireTime;
         private float nextFullAutoRejectTime;
-        private float currentTurretYawDeg;
-        private float manualTurretYawDeg;
+        private float currentTurretYawDeg = 180f;
+        private float targetShooterRpm = 4200f;
+        private float currentShooterRpm = 4200f;
+        private bool isTargetInTurretDeadZone;
+        private bool fireFeedStarted;
+        private float nextDeadZoneAlertTime;
+        private int rpmHoldDir;
+        private float nextRpmRepeatTime;
+        private float currentTargetHorizDist;
         private bool intakeToggleOn;
         private bool scoopDeployed;
         private float scoopAngleDeg;
@@ -122,7 +139,6 @@ namespace BioBuzzSim.Robot
         private bool suppressNextFullLockChime;
 
         private Vector3 lastSolvedLaunchVel = Vector3.up * 4f;
-        private bool hasValidBallisticSolution;
 
         // Exact CAD fallback axle position if intakeRollerTransform is unset (Unity local meters)
         private static readonly Vector3 DefaultRollerLocalPos = new Vector3(0f, 0.0965f, 0.1678f);
@@ -148,8 +164,12 @@ namespace BioBuzzSim.Robot
         private byte lastRemoteToggleAimSeq;
         private byte lastRemoteScoopToggleSeq;
         private byte lastRemoteOuttakeTapSeq;
+        private byte lastRemoteRpmDownSeq;
+        private byte lastRemoteRpmUpSeq;
         private int replicaHeldCount;
         private bool replicaConfirmedFull;
+        private float replicaTargetRpm = 4200f;
+        private bool replicaInDeadZone;
 
         [SerializeField] private int preloadStartIndex = 0;
 
@@ -187,6 +207,27 @@ namespace BioBuzzSim.Robot
         public bool IsOuttakeActive { get; private set; }
         public bool IsScoopDeployed => scoopDeployed;
         public float CurrentScoopAngleDeg => scoopAngleDeg;
+        public float TargetShooterRpm => ControlSource == RobotControlSource.NetworkReplica ? replicaTargetRpm : targetShooterRpm;
+        public float CurrentShooterRpm => ControlSource == RobotControlSource.NetworkReplica ? replicaTargetRpm : currentShooterRpm;
+        public bool IsShooterRpmReady => Mathf.Abs(targetShooterRpm - currentShooterRpm) <= shooterRpmTolerance;
+        public bool IsTargetInTurretDeadZone => ControlSource == RobotControlSource.NetworkReplica ? replicaInDeadZone : isTargetInTurretDeadZone;
+        public float FixedHoodElevationDeg => fixedHoodElevationDeg;
+        public float CurrentTargetHorizontalDistMeters => currentTargetHorizDist;
+
+        public void SetTargetRpm(float rpm)
+        {
+            targetShooterRpm = Mathf.Clamp(Mathf.Round(rpm / 50f) * 50f, shooterMinRpm, shooterMaxRpm);
+        }
+
+        public void AdjustTargetRpm(float deltaRpm)
+        {
+            float prev = targetShooterRpm;
+            SetTargetRpm(targetShooterRpm + deltaRpm);
+            if (!Mathf.Approximately(prev, targetShooterRpm) && LocalAudioEnabled)
+            {
+                EnsureAudioManager()?.PlayToggle(deltaRpm > 0f);
+            }
+        }
 
         public void SetRemoteInput(in RobotRemoteInputState input)
         {
@@ -199,6 +240,8 @@ namespace BioBuzzSim.Robot
             lastRemoteToggleAimSeq = 0;
             lastRemoteScoopToggleSeq = 0;
             lastRemoteOuttakeTapSeq = 0;
+            lastRemoteRpmDownSeq = 0;
+            lastRemoteRpmUpSeq = 0;
         }
 
         private float netTargetTurretYawDeg;
@@ -229,9 +272,11 @@ namespace BioBuzzSim.Robot
             bool isConfirmedFull,
             bool isAutoAim,
             bool isScoopDep,
+            bool inDeadZone = false,
+            float targetRpm = 4200f,
             bool snap = false)
         {
-            netTargetTurretYawDeg = targetTurretYawDeg;
+            netTargetTurretYawDeg = Mathf.Clamp(targetTurretYawDeg, turretMinAngleDeg, turretMaxAngleDeg);
             netTargetScoopDeg = targetScoopDeg;
             hasNetVisualTarget = true;
             currentIntakePower = intakePower;
@@ -239,10 +284,12 @@ namespace BioBuzzSim.Robot
             replicaConfirmedFull = isConfirmedFull;
             autoAimEnabled = isAutoAim;
             scoopDeployed = isScoopDep;
+            replicaInDeadZone = inDeadZone;
+            replicaTargetRpm = Mathf.Clamp(targetRpm, shooterMinRpm, shooterMaxRpm);
 
             if (snap)
             {
-                currentTurretYawDeg = targetTurretYawDeg;
+                currentTurretYawDeg = netTargetTurretYawDeg;
                 scoopAngleDeg = targetScoopDeg;
                 ApplyReplicaMechanismVisualsNow();
             }
@@ -253,7 +300,8 @@ namespace BioBuzzSim.Robot
             if (!hasNetVisualTarget) return;
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             float t = 1f - Mathf.Exp(-24f * dt);
-            currentTurretYawDeg = Mathf.LerpAngle(currentTurretYawDeg, netTargetTurretYawDeg, t);
+            // Linear lerp inside [30, 330] deg so replica also never sweeps through the front 60-deg dead zone!
+            currentTurretYawDeg = Mathf.Lerp(currentTurretYawDeg, netTargetTurretYawDeg, t);
             scoopAngleDeg = Mathf.Lerp(scoopAngleDeg, netTargetScoopDeg, t);
             ApplyReplicaMechanismVisualsNow();
         }
@@ -369,6 +417,13 @@ namespace BioBuzzSim.Robot
         private void Start()
         {
             audioManager = FindAnyObjectByType<BioBuzzAudioManager>();
+            currentTurretYawDeg = turretHomeAngleDeg;
+            targetShooterRpm = shooterDefaultRpm;
+            currentShooterRpm = shooterDefaultRpm;
+            if (turret360Transform != null)
+            {
+                turret360Transform.localRotation = Quaternion.Euler(0f, currentTurretYawDeg, 0f);
+            }
             CacheFieldBalls();
             IgnoreFlowerBottomRimCollisions();
             if (ControlSource != RobotControlSource.NetworkReplica)
@@ -539,7 +594,9 @@ namespace BioBuzzSim.Robot
             bool outtakeTapped;
             bool fireHeld;
             bool holdIntake;
-            float manualInput = 0f;
+            bool rpmDownTapped;
+            bool rpmUpTapped;
+            int rpmDirHeld = 0;
 
             if (ControlSource == RobotControlSource.RemoteInjected)
             {
@@ -556,13 +613,18 @@ namespace BioBuzzSim.Robot
                 outtakeTapped = remoteInput.OuttakeTapSeq != lastRemoteOuttakeTapSeq;
                 if (outtakeTapped) lastRemoteOuttakeTapSeq = remoteInput.OuttakeTapSeq;
 
+                rpmDownTapped = remoteInput.RpmDownSeq != lastRemoteRpmDownSeq;
+                if (rpmDownTapped) lastRemoteRpmDownSeq = remoteInput.RpmDownSeq;
+                rpmUpTapped = remoteInput.RpmUpSeq != lastRemoteRpmUpSeq;
+                if (rpmUpTapped) lastRemoteRpmUpSeq = remoteInput.RpmUpSeq;
+
                 fireHeld = remoteInput.FireHeld;
                 holdIntake = remoteInput.IntakeHeld || intakeToggleOn;
-                manualInput = remoteInput.ManualTurretDir;
+                if (remoteInput.ManualTurretDir > 0.35f) rpmDirHeld = 1;
+                else if (remoteInput.ManualTurretDir < -0.35f) rpmDirHeld = -1;
             }
             else
             {
-                Gamepad gp = GetActiveGamepad();
                 toggleAimPressed = BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleAutoAim);
                 hasSeparateUp = BioBuzzKeybinds.GetGamepadBind(BioBuzzKeybinds.ActionId.ScoopUp) != BioBuzzKeybinds.GamepadBind.None ||
                                 BioBuzzKeybinds.GetKey(BioBuzzKeybinds.ActionId.ScoopUp) != Key.None;
@@ -573,11 +635,37 @@ namespace BioBuzzSim.Robot
                 outtakeTapped = BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.Outtake);
                 fireHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Fire, 0.10f);
                 holdIntake = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Intake, 0.10f) || intakeToggleOn;
-                if (gp != null)
+                rpmDownTapped = BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.RpmDown);
+                rpmUpTapped = BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.RpmUp);
+                bool downHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.RpmDown);
+                bool upHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.RpmUp);
+                if (upHeld && !downHeld) rpmDirHeld = 1;
+                else if (downHeld && !upHeld) rpmDirHeld = -1;
+            }
+
+            // Real VespaGoBildaTeleOp D-Pad Left (-50 RPM) / Right (+50 RPM) with smooth hold-repeat
+            if (rpmDownTapped != rpmUpTapped)
+            {
+                AdjustTargetRpm(rpmUpTapped ? shooterRpmStep : -shooterRpmStep);
+                rpmHoldDir = rpmUpTapped ? 1 : -1;
+                nextRpmRepeatTime = Time.unscaledTime + 0.36f;
+            }
+            else if (rpmDirHeld != 0)
+            {
+                if (rpmDirHeld != rpmHoldDir)
                 {
-                    if (gp.dpad.right.isPressed) manualInput += 1f;
-                    if (gp.dpad.left.isPressed) manualInput -= 1f;
+                    rpmHoldDir = rpmDirHeld;
+                    nextRpmRepeatTime = Time.unscaledTime + 0.36f;
                 }
+                else if (Time.unscaledTime >= nextRpmRepeatTime)
+                {
+                    AdjustTargetRpm(rpmDirHeld * shooterRpmStep);
+                    nextRpmRepeatTime = Time.unscaledTime + 0.10f;
+                }
+            }
+            else
+            {
+                rpmHoldDir = 0;
             }
 
             // Toggle Auto-Aim (rebindable PS5 + Keyboard; PS5 default: Cross)
@@ -609,6 +697,7 @@ namespace BioBuzzSim.Robot
             // Outtake / Spit reverse rollers (rebindable PS5 + Keyboard; PS5 default: L1, highest priority)
             if (outtakeHeld || outtakeTapped)
             {
+                fireFeedStarted = false;
                 currentIntakePower = -0.80f;
                 IsOuttakeActive = true;
                 IsIntakeActive = false;
@@ -621,65 +710,76 @@ namespace BioBuzzSim.Robot
                 return;
             }
 
-            // Exact Team 19705 VespaGoBildaTeleOp.handleIntakeAndFeed() protection priority:
-            //   1. Fire (R2) -> feed forward (+0.85) so remaining balls push up into the shooter
+            // Exact Team 19705 VespaGoBildaTeleOp.handleIntakeAndFeed() priority:
+            //   1. Fire (R2) -> blocked if Auto-Aim target is in front +-30 deg (60 deg) goBILDA dead zone;
+            //      first shot waits for flywheel RPM ready (within +-200 RPM), then latches fireFeedStarted
+            //      and feeds rollers forward (+0.85) so remaining balls push up into the shooter.
             //   2. Confirmed Full (disF & disB continuous >= 0.50 s after 40 ms debounce):
             //      - L2 held     -> intake STOP (0.0), blocking further ball pickup
-            //      - L2 released -> intake slow REVERSE (-0.30), pushing away stray balls and
-            //                       gently ejecting any 5th/6th ball jammed in the front sorter/throat
-            //                       while main path (+0.60) keeps the 4 legal balls locked inside
+            //      - L2 released -> intake slow REVERSE (-0.30), ejecting jammed 5th/6th ball
             //   3. Not Full -> L2 held runs normal intake (+0.80); released stays idle
             IsOuttakeActive = false;
-            if (fireHeld)
+            bool deadZoneBlocked = autoAimEnabled && isTargetInTurretDeadZone;
+            bool canFeedFire = fireHeld && !deadZoneBlocked && (fireFeedStarted || IsShooterRpmReady);
+
+            if (canFeedFire)
             {
+                fireFeedStarted = true;
                 fireGateHoldUntil = Time.time + 0.14f;
                 currentIntakePower = 0.85f;
                 IsIntakeActive = true;
                 IsFullAutoReverseActive = false;
+
+                if (pollenHopper.Count > 0 && Time.time >= nextFireTime)
+                {
+                    FireOnePollen();
+                    nextFireTime = Time.time + fireCooldown;
+                }
             }
-            else if (confirmedBallsFull)
+            else
             {
-                if (holdIntake)
+                if (!fireHeld)
+                {
+                    fireFeedStarted = false;
+                }
+                else if (deadZoneBlocked && Time.time >= nextDeadZoneAlertTime)
+                {
+                    nextDeadZoneAlertTime = Time.time + 0.45f;
+                    if (LocalAudioEnabled) EnsureAudioManager()?.PlayUiBack();
+                }
+
+                if (confirmedBallsFull)
+                {
+                    if (holdIntake)
+                    {
+                        currentIntakePower = 0f;
+                        IsIntakeActive = false;
+                        IsFullAutoReverseActive = false;
+                    }
+                    else
+                    {
+                        currentIntakePower = fullIntakeReversePower;
+                        IsIntakeActive = false;
+                        IsFullAutoReverseActive = true;
+                        if (pollenHopper.Count > legalPollenLimit && Time.time >= nextFullAutoRejectTime)
+                        {
+                            EjectPollenFront(1.55f, gentleAutoReject: true);
+                            nextFullAutoRejectTime = Time.time + fullAutoRejectCooldown;
+                        }
+                    }
+                }
+                else if (holdIntake)
+                {
+                    currentIntakePower = 0.80f;
+                    IsIntakeActive = true;
+                    IsFullAutoReverseActive = false;
+                }
+                else
                 {
                     currentIntakePower = 0f;
                     IsIntakeActive = false;
                     IsFullAutoReverseActive = false;
                 }
-                else
-                {
-                    currentIntakePower = fullIntakeReversePower;
-                    IsIntakeActive = false;
-                    IsFullAutoReverseActive = true;
-                    if (pollenHopper.Count > legalPollenLimit && Time.time >= nextFullAutoRejectTime)
-                    {
-                        EjectPollenFront(1.55f, gentleAutoReject: true);
-                        nextFullAutoRejectTime = Time.time + fullAutoRejectCooldown;
-                    }
-                }
-            }
-            else if (holdIntake)
-            {
-                currentIntakePower = 0.80f;
-                IsIntakeActive = true;
-                IsFullAutoReverseActive = false;
-            }
-            else
-            {
-                currentIntakePower = 0f;
-                IsIntakeActive = false;
-                IsFullAutoReverseActive = false;
-            }
-
-            // Manual turret rotation when Auto-Aim is off (PS5 D-Pad Left/Right)
-            if (!autoAimEnabled)
-            {
-                manualTurretYawDeg = Mathf.Repeat(manualTurretYawDeg + manualInput * 180f * Time.deltaTime, 360f);
-            }
-
-            if (fireHeld && pollenHopper.Count > 0 && Time.time >= nextFireTime)
-            {
-                FireOnePollen();
-                nextFireTime = Time.time + fireCooldown;
             }
         }
 
@@ -887,13 +987,23 @@ namespace BioBuzzSim.Robot
             float dt = Time.deltaTime;
             if (dt <= 0.0001f) return;
 
-            // Real VESPA shooter idles at 4200 RPM throughout TeleOp (VespaGoBildaTeleOp L236),
-            // visualized at a crisp high-speed spin that surges visibly when firing (R2).
+            // Real VESPA dual-flywheel PIDF spool-up & recovery (VespaShooterSubsystem: default 4200 RPM, +-50 manual)
             bool matchActive = !InputLocked || ControlSource == RobotControlSource.NetworkReplica;
-            float targetFlyDegPerSec = !matchActive
-                ? 0f
-                : (isFiring ? 3400f : 2100f);
-            float rampRate = targetFlyDegPerSec > currentFlywheelDegPerSec ? 3800f : 1600f;
+            if (ControlSource != RobotControlSource.NetworkReplica)
+            {
+                float goalRpm = matchActive ? targetShooterRpm : 0f;
+                float rate = goalRpm >= currentShooterRpm ? flywheelSpinupRateRpmPerSec : flywheelSpinupRateRpmPerSec * 0.65f;
+                currentShooterRpm = Mathf.MoveTowards(currentShooterRpm, goalRpm, rate * dt);
+            }
+
+            float activeRpm = ControlSource == RobotControlSource.NetworkReplica
+                ? (matchActive ? replicaTargetRpm : 0f)
+                : currentShooterRpm;
+
+            // Visual spin scales directly with real flywheel RPM (16T:51T belt -> ~1318 flywheel RPM at 4200 motor RPM)
+            float rpmScale = activeRpm / Mathf.Max(1f, shooterDefaultRpm);
+            float targetFlyDegPerSec = !matchActive ? 0f : Mathf.Max(420f, 2400f * rpmScale * (isFiring ? 1.15f : 1.0f));
+            float rampRate = targetFlyDegPerSec > currentFlywheelDegPerSec ? 4800f : 2200f;
             currentFlywheelDegPerSec = Mathf.MoveTowards(currentFlywheelDegPerSec, targetFlyDegPerSec, rampRate * dt);
 
             if (currentFlywheelDegPerSec > 1f)
@@ -927,48 +1037,49 @@ namespace BioBuzzSim.Robot
         {
             if (turret360Transform == null) return;
 
-            Vector3 muzzlePos = launchMuzzle != null ? launchMuzzle.position : turret360Transform.position + Vector3.up * 0.12f;
-            float desiredLocalYaw = manualTurretYawDeg;
-            hasValidBallisticSolution = false;
+            Vector3 muzzlePos = launchMuzzle != null ? launchMuzzle.position : turret360Transform.position + Vector3.up * 0.125f;
+            float desiredAngle360 = Mathf.Clamp(currentTurretYawDeg, turretMinAngleDeg, turretMaxAngleDeg);
+            isTargetInTurretDeadZone = false;
 
-            if (autoAimEnabled)
+            Transform activeCell = GetActiveUpwardHiveCell();
+            if (activeCell != null)
             {
-                Transform activeCell = GetActiveUpwardHiveCell();
-                if (activeCell != null)
+                float mouthDirSign = activeCell.localPosition.z >= 0f ? 1f : -1f;
+                Vector3 aimPoint = activeCell.TransformPoint(new Vector3(0f, -0.01f, mouthDirSign * 0.04f));
+                Vector3 flatDelta = new Vector3(aimPoint.x - muzzlePos.x, 0f, aimPoint.z - muzzlePos.z);
+                currentTargetHorizDist = flatDelta.magnitude;
+
+                if (autoAimEnabled && currentTargetHorizDist > 0.05f)
                 {
-                    // Aim cleanly through the 34-deg tilted open pentagonal mouth (FrontGoalRib)
-                    // rather than down through the closed top polycarbonate roof.
-                    float mouthDirSign = activeCell.localPosition.z >= 0f ? 1f : -1f;
-                    Vector3 aimPoint = activeCell.TransformPoint(new Vector3(0f, -0.01f, mouthDirSign * 0.04f));
-                    Vector3 robotVel = chassisRb != null ? new Vector3(chassisRb.linearVelocity.x, 0f, chassisRb.linearVelocity.z) : Vector3.zero;
+                    // Real VespaAimModel + VespaGoBildaTurretSubsystem: horizontal Yaw tracking ONLY!
+                    // No magic pitch servo & no automatic flywheel RPM adjustment.
+                    Vector3 localDir = transform.InverseTransformDirection(flatDelta / currentTargetHorizDist);
+                    float rawYaw360 = Mathf.Repeat(Mathf.Atan2(localDir.x, localDir.z) * Mathf.Rad2Deg, 360f);
 
-                    if (SolveBallisticLaunch(muzzlePos, aimPoint, robotVel, out Vector3 worldLaunchVel))
+                    // goBILDA 300-deg position servo covers [30 deg .. 330 deg]; front +-30 deg (60 deg) is unreachable!
+                    if (rawYaw360 < turretMinAngleDeg || rawYaw360 > turretMaxAngleDeg)
                     {
-                        lastSolvedLaunchVel = worldLaunchVel;
-                        hasValidBallisticSolution = true;
-
-                        Vector3 flatDir = new Vector3(worldLaunchVel.x, 0f, worldLaunchVel.z);
-                        if (flatDir.sqrMagnitude > 0.001f)
-                        {
-                            Vector3 localDir = transform.InverseTransformDirection(flatDir.normalized);
-                            desiredLocalYaw = Mathf.Atan2(localDir.x, localDir.z) * Mathf.Rad2Deg;
-                        }
+                        isTargetInTurretDeadZone = true;
+                        // Hold last safe turret angle (mirrors VespaGoBildaTurretSubsystem.holdLastCommand)
+                        desiredAngle360 = Mathf.Clamp(currentTurretYawDeg, turretMinAngleDeg, turretMaxAngleDeg);
+                    }
+                    else
+                    {
+                        desiredAngle360 = rawYaw360;
                     }
                 }
             }
 
-            if (!hasValidBallisticSolution)
-            {
-                float worldYaw = transform.eulerAngles.y + desiredLocalYaw;
-                Quaternion launchRot = Quaternion.Euler(-manualLaunchElevationDeg, worldYaw, 0f);
-                Vector3 robotVel = chassisRb != null ? new Vector3(chassisRb.linearVelocity.x, 0f, chassisRb.linearVelocity.z) : Vector3.zero;
-                lastSolvedLaunchVel = launchRot * Vector3.forward * manualLaunchSpeed + robotVel * 0.35f;
-            }
-
-            float delta = Mathf.DeltaAngle(currentTurretYawDeg, desiredLocalYaw);
+            // Travel strictly within [30 deg .. 330 deg] so crossing from front-left to front-right swings
+            // around the back (180 deg) and NEVER passes through the unreachable front 60-deg dead zone!
             float maxStep = turretMaxYawSpeedDeg * Time.deltaTime;
-            currentTurretYawDeg += Mathf.Clamp(delta, -maxStep, maxStep);
+            currentTurretYawDeg = Mathf.Clamp(
+                Mathf.MoveTowards(currentTurretYawDeg, desiredAngle360, maxStep),
+                turretMinAngleDeg,
+                turretMaxAngleDeg);
             turret360Transform.localRotation = Quaternion.Euler(0f, currentTurretYawDeg, 0f);
+
+            lastSolvedLaunchVel = ComputeRealLaunchVelocity(muzzlePos);
         }
 
         private Transform GetActiveUpwardHiveCell()
@@ -983,57 +1094,36 @@ namespace BioBuzzSim.Robot
             return audienceCellTarget != null ? audienceCellTarget : scoringCellTarget;
         }
 
-        private bool SolveBallisticLaunch(Vector3 start, Vector3 target, Vector3 robotVel, out Vector3 launchVelocity)
+        /// <summary>
+        /// Computes the true physical launch velocity for VESPA Gen-1:
+        /// - Direction uses the ACTUAL live 300-deg turret yaw + FIXED 73.0-deg CAD hood elevation (Part 3).
+        /// - Magnitude scales linearly with actual flywheel RPM (default 4200 RPM -> 5.95 m/s).
+        /// - Adds real horizontal chassis momentum (translation + 7.5 cm turret offset rotational whip).
+        /// </summary>
+        public Vector3 ComputeRealLaunchVelocity(Vector3 muzzlePos)
         {
-            float g = Mathf.Abs(Physics.gravity.y);
-            float apexY = Mathf.Max(start.y, target.y) + minApexHeightAboveTarget;
+            float rpm = Mathf.Max(shooterMinRpm, currentShooterRpm);
+            float exitSpeed = (rpm / Mathf.Max(1f, shooterDefaultRpm)) * exitSpeedAt4200Rpm;
 
-            float dyUp = Mathf.Max(0.05f, apexY - start.y);
-            float dyDown = Mathf.Max(0.05f, apexY - target.y);
+            float worldYawDeg = transform.eulerAngles.y + currentTurretYawDeg;
+            float elevRad = fixedHoodElevationDeg * Mathf.Deg2Rad;
+            float yawRad = worldYawDeg * Mathf.Deg2Rad;
 
-            float vyVac = Mathf.Sqrt(2f * g * dyUp);
-            float tUp = vyVac / g;
-            float tDown = Mathf.Sqrt(2f * dyDown / g);
-            float totalTime = tUp + tDown;
+            float cosElev = Mathf.Cos(elevRad);
+            float sinElev = Mathf.Sin(elevRad);
+            Vector3 muzzleRelVel = new Vector3(
+                Mathf.Sin(yawRad) * cosElev,
+                sinElev,
+                Mathf.Cos(yawRad) * cosElev) * exitSpeed;
 
-            if (totalTime < 0.08f)
+            if (inheritChassisVelocity && chassisRb != null)
             {
-                launchVelocity = Vector3.up * 4f;
-                return false;
+                Vector3 chassisPointVel = chassisRb.GetPointVelocity(muzzlePos);
+                muzzleRelVel.x += chassisPointVel.x;
+                muzzleRelVel.z += chassisPointVel.z;
             }
 
-            // Exact closed-form compensation for perforated Pollen aerodynamic linear damping (k = rb.linearDamping)
-            float dragK = 0.25f;
-            if (pollenHopper.Count > 0 && pollenHopper[0].Ball != null)
-            {
-                dragK = Mathf.Max(0f, pollenHopper[0].Ball.linearDamping);
-            }
-
-            Vector3 flatDelta = new Vector3(target.x - start.x, 0f, target.z - start.z);
-            Vector3 requiredFlatVel;
-            float vy;
-            if (dragK > 0.001f)
-            {
-                float oneMinusExp = Mathf.Max(0.0001f, 1f - Mathf.Exp(-dragK * totalTime));
-                float effTime = oneMinusExp / dragK;
-                requiredFlatVel = flatDelta / effTime;
-                float dy = target.y - start.y;
-                vy = (dragK * dy + g * totalTime) / oneMinusExp - (g / dragK);
-            }
-            else
-            {
-                requiredFlatVel = flatDelta / totalTime;
-                vy = vyVac;
-            }
-
-            float maxHorizSpeed = 7.2f;
-            if (requiredFlatVel.magnitude > maxHorizSpeed)
-            {
-                requiredFlatVel = requiredFlatVel.normalized * maxHorizSpeed;
-            }
-
-            launchVelocity = new Vector3(requiredFlatVel.x, vy, requiredFlatVel.z);
-            return true;
+            return muzzleRelVel;
         }
 
         private bool IsHeldPollen(Rigidbody ball)
@@ -1172,6 +1262,9 @@ namespace BioBuzzSim.Robot
                 ? launchMuzzle.position
                 : (turret360Transform != null ? turret360Transform.position + Vector3.up * 0.13f : transform.position + Vector3.up * 0.42f);
 
+            Vector3 launchVel = ComputeRealLaunchVelocity(muzzlePos);
+            lastSolvedLaunchVel = launchVel;
+
             ball.isKinematic = false;
             ball.transform.position = muzzlePos;
             ball.position = muzzlePos;
@@ -1179,9 +1272,10 @@ namespace BioBuzzSim.Robot
             Collider col = ball.GetComponent<Collider>();
             if (col != null) col.enabled = true;
 
-            ball.linearVelocity = lastSolvedLaunchVel;
-            Vector3 spinAxis = Vector3.Cross(Vector3.up, lastSolvedLaunchVel.normalized);
-            ball.angularVelocity = spinAxis * 22f;
+            ball.linearVelocity = launchVel;
+            Vector3 spinAxis = Vector3.Cross(Vector3.up, new Vector3(launchVel.x, 0f, launchVel.z).normalized);
+            ball.angularVelocity = (spinAxis.sqrMagnitude > 0.001f ? spinAxis : transform.right) * 22f;
+            currentShooterRpm = Mathf.Max(shooterMinRpm, currentShooterRpm - shotRpmDrop);
             reintakeLockoutUntil[ball] = Time.time + 0.45f;
             if (LocalAudioEnabled) EnsureAudioManager()?.PlayPollenLaunch();
             OnMechanismEvent?.Invoke(RobotSlotIndex, MechEventLaunch, 0);
@@ -1590,12 +1684,20 @@ namespace BioBuzzSim.Robot
                 flowerScoopTransform.localRotation = Quaternion.identity;
             }
             UpdateScoopFourBarLinkage(0f);
-            currentTurretYawDeg = 0f;
-            manualTurretYawDeg = 0f;
+            currentTurretYawDeg = turretHomeAngleDeg;
+            targetShooterRpm = shooterDefaultRpm;
+            currentShooterRpm = shooterDefaultRpm;
+            isTargetInTurretDeadZone = false;
+            fireFeedStarted = false;
+            rpmHoldDir = 0;
             currentRollerSpinDegPerSec = 0f;
             if (turret360Transform != null)
             {
-                turret360Transform.localRotation = Quaternion.identity;
+                turret360Transform.localRotation = Quaternion.Euler(0f, currentTurretYawDeg, 0f);
+            }
+            if (turretDriveGearTransform != null)
+            {
+                turretDriveGearTransform.localRotation = Quaternion.Euler(0f, -currentTurretYawDeg, 0f);
             }
             nextIntakeTime = 0f;
             nextOuttakeTime = 0f;

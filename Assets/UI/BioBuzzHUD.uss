@@ -939,6 +939,16 @@
     background-color: #FB923C;
 }
 
+.sb-gold-badge--deadzone {
+    background-color: #EA580C;
+    border-width: 2px;
+    border-color: #FFFFFF;
+}
+
+.sb-gold-badge--deadzone .sb-gold-badge-text {
+    color: #FFFFFF;
+}
+
 .sb-gold-badge--muted {
     background-color: #E2E8F0;
 }
@@ -1048,7 +1058,36 @@
 .sb-inset-box--red {
     background-color: var(--first-red-inset);
     padding-right: 4px;
-    margin-right: 10px;
+    margin-right: 6px;
+}
+
+.sb-inset-box--rpm {
+    background-color: rgba(20, 12, 16, 0.72);
+    border-width: 1.5px;
+    border-color: rgba(255, 255, 255, 0.24);
+    padding: 0 8px;
+    margin-right: 6px;
+}
+
+.sb-inset-box--rpm-flash {
+    border-color: #FACC15;
+    background-color: rgba(120, 48, 12, 0.88);
+}
+
+.sb-rpm-val {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: #FFFFFF;
+    min-width: 40px;
+    -unity-text-align: middle-right;
+}
+
+.sb-rpm-unit {
+    font-size: 10px;
+    -unity-font-style: bold;
+    color: #FDE047;
+    margin-left: 3px;
+    margin-top: 2px;
 }
 
 .sb-hopper-dots {

@@ -903,7 +903,7 @@ namespace BioBuzzSim.Network
             }
             else if (pktType == PktClientInput)
             {
-                if (dataLen < 26) return;
+                if (dataLen < 28) return;
                 int slot = FindSlotByPeer(sender);
                 if (slot < 0) return;
 
@@ -935,6 +935,8 @@ namespace BioBuzzSim.Network
                 inp.ZeroHeadingSeq = reader.ReadByte();
                 inp.ScoopToggleSeq = reader.ReadByte();
                 inp.OuttakeTapSeq = reader.ReadByte();
+                inp.RpmDownSeq = reader.ReadByte();
+                inp.RpmUpSeq = reader.ReadByte();
 
                 matchManager?.GetSlotDrive(slot)?.SetRemoteInput(in inp);
                 matchManager?.GetSlotShooter(slot)?.SetRemoteInput(in inp);
@@ -1486,13 +1488,13 @@ namespace BioBuzzSim.Network
                     if ((activeMask & (1 << s)) == 0) continue;
                     byte flags = reader.ReadByte();
                     int held = reader.ReadByte();
-                    ReadRobotTransform(reader, out Vector3 pos, out float yaw, out Vector3 vel, out float yawRate, out float turret, out float scoopDeg, out float intakePwr);
+                    ReadRobotTransform(reader, out Vector3 pos, out float yaw, out Vector3 vel, out float yawRate, out float turret, out float scoopDeg, out float intakePwr, out float targetRpm);
 
                     if (isNewer && matchManager != null)
                     {
-                        UnpackRobotFlags(flags, out bool full, out bool aim, out bool fc, out bool scoopDep, out bool slow);
+                        UnpackRobotFlags(flags, out bool full, out bool aim, out bool fc, out bool scoopDep, out bool slow, out bool deadZone);
                         matchManager.GetSlotDrive(s)?.ApplyNetworkPose(pos, yaw, vel, yawRate, fc, slow, snap);
-                        matchManager.GetSlotShooter(s)?.ApplyNetworkVisualState(turret, scoopDeg, intakePwr, held, full, aim, scoopDep, snap);
+                        matchManager.GetSlotShooter(s)?.ApplyNetworkVisualState(turret, scoopDeg, intakePwr, held, full, aim, scoopDep, deadZone, targetRpm, snap);
                     }
                 }
 
@@ -1673,6 +1675,8 @@ namespace BioBuzzSim.Network
             writer.Write(localClientInput.ZeroHeadingSeq);
             writer.Write(localClientInput.ScoopToggleSeq);
             writer.Write(localClientInput.OuttakeTapSeq);
+            writer.Write(localClientInput.RpmDownSeq);
+            writer.Write(localClientInput.RpmUpSeq);
 
             SendBufferTo(clientHostPeer);
         }
@@ -2018,16 +2022,18 @@ namespace BioBuzzSim.Network
             if (drive != null && drive.IsFieldCentric) f |= 1 << 2;
             if (shooter != null && shooter.IsScoopDeployed) f |= 1 << 3;
             if (drive != null && drive.IsSlowMode) f |= 1 << 4;
+            if (shooter != null && shooter.IsTargetInTurretDeadZone) f |= 1 << 5;
             return f;
         }
 
-        private static void UnpackRobotFlags(byte f, out bool full, out bool aim, out bool fieldCentric, out bool scoopDep, out bool slow)
+        private static void UnpackRobotFlags(byte f, out bool full, out bool aim, out bool fieldCentric, out bool scoopDep, out bool slow, out bool deadZone)
         {
             full = (f & (1 << 0)) != 0;
             aim = (f & (1 << 1)) != 0;
             fieldCentric = (f & (1 << 2)) != 0;
             scoopDep = (f & (1 << 3)) != 0;
             slow = (f & (1 << 4)) != 0;
+            deadZone = (f & (1 << 5)) != 0;
         }
 
         private void WriteRobotTransform(VespaDrivetrainController drive, VespaTurretAndShooter shooter)
@@ -2036,9 +2042,10 @@ namespace BioBuzzSim.Network
             float yaw = drive != null ? drive.transform.eulerAngles.y : 0f;
             Vector3 vel = drive != null ? drive.HorizontalVelocity : Vector3.zero;
             float yawRate = drive != null ? drive.YawRateRad : 0f;
-            float turret = shooter != null ? shooter.CurrentTurretYawDeg : 0f;
+            float turret = shooter != null ? shooter.CurrentTurretYawDeg : 180f;
             float scoop = shooter != null ? shooter.CurrentScoopAngleDeg : 0f;
             float intakePwr = shooter != null ? shooter.CurrentIntakePower : 0f;
+            float targetRpm = shooter != null ? shooter.TargetShooterRpm : 4200f;
 
             writer.Write(p.x);
             writer.Write(p.z);
@@ -2049,6 +2056,7 @@ namespace BioBuzzSim.Network
             writer.Write((short)Mathf.Clamp(Mathf.RoundToInt(turret * 10f), -32000, 32000));
             writer.Write((short)Mathf.Clamp(Mathf.RoundToInt(scoop * 100f), -32000, 32000));
             writer.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(intakePwr * 100f), -127, 127));
+            writer.Write((byte)Mathf.Clamp(Mathf.RoundToInt(targetRpm / 50f), 0, 255));
         }
 
         private static void ReadRobotTransform(
@@ -2059,7 +2067,8 @@ namespace BioBuzzSim.Network
             out float yawRate,
             out float turretYaw,
             out float scoopDeg,
-            out float intakePower)
+            out float intakePower,
+            out float targetRpm)
         {
             float px = br.ReadSingle();
             float pz = br.ReadSingle();
@@ -2070,6 +2079,7 @@ namespace BioBuzzSim.Network
             turretYaw = br.ReadInt16() / 10f;
             scoopDeg = br.ReadInt16() / 100f;
             intakePower = br.ReadSByte() / 100f;
+            targetRpm = br.ReadByte() * 50f;
         }
 
         private static string GetLocalPlayerName()

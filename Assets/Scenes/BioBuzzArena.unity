@@ -1788,7 +1788,7 @@ MonoBehaviour:
   scoopWallRetractAngleDeg: 55
   scoopMoveSpeedDeg: 320
   autoAimEnabled: 1
-  turretMaxYawSpeedDeg: 540
+  turretMaxYawSpeedDeg: 340
   fireCooldown: 0.2
   manualLaunchSpeed: 5.4
   manualLaunchElevationDeg: 52
