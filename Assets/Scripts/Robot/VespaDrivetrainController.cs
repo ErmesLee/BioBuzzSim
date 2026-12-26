@@ -291,10 +291,13 @@ namespace BioBuzzSim.Robot
             currentYawRateRad = 0f;
         }
 
+        private PhysicsMaterial runtimeFrictionlessSkidMat;
+
         private void Awake()
         {
             rb = GetComponent<Rigidbody>();
             rb.mass = 10.2f;
+            rb.useGravity = false;
             rb.centerOfMass = new Vector3(0f, 0.12f, 0f);
             // Explicitly set upright principal inertia axes so asymmetric intake colliders
             // can NEVER tilt the PhysX inertia tensor or pitch the robot while turning!
@@ -306,6 +309,7 @@ namespace BioBuzzSim.Robot
             rb.maxAngularVelocity = 15f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            EnsureFrictionlessSkidColliders();
             Vector3 p = transform.position;
             p.y = 0.002f;
             transform.position = p;
@@ -313,6 +317,36 @@ namespace BioBuzzSim.Robot
             initialRotation = transform.rotation;
             initialDriverHeadingOffsetDeg = driverHeadingOffsetDeg;
             ResolveDrivetrainWheelTransforms();
+        }
+
+        private void EnsureFrictionlessSkidColliders()
+        {
+            BoxCollider[] boxes = GetComponentsInChildren<BoxCollider>(true);
+            for (int i = 0; i < boxes.Length; i++)
+            {
+                BoxCollider bc = boxes[i];
+                if (bc == null || bc.isTrigger || bc.sharedMaterial != null) continue;
+
+                // Any unassigned bottom skid or scoop collider gets a zero-friction Minimum-combine material
+                // so PhysX contact friction against FoamTile can never pin the chassis to the floor.
+                bool isBottomSkid = bc.transform == transform && (bc.center.y - bc.size.y * 0.5f) <= 0.01f;
+                bool isScoopCol = bc.gameObject.name.StartsWith("FlowerScoop_");
+                if (isBottomSkid || isScoopCol)
+                {
+                    if (runtimeFrictionlessSkidMat == null)
+                    {
+                        runtimeFrictionlessSkidMat = new PhysicsMaterial("RuntimeRobotMecanumDrive")
+                        {
+                            dynamicFriction = 0f,
+                            staticFriction = 0f,
+                            bounciness = 0f,
+                            frictionCombine = PhysicsMaterialCombine.Minimum,
+                            bounceCombine = PhysicsMaterialCombine.Minimum
+                        };
+                    }
+                    bc.sharedMaterial = runtimeFrictionlessSkidMat;
+                }
+            }
         }
 
         private void ResolveDrivetrainWheelTransforms()
@@ -514,6 +548,12 @@ namespace BioBuzzSim.Robot
             Vector3 desiredVel = (transform.forward * (normFwd * maxForwardSpeed) +
                                   transform.right * (normStrafe * maxStrafeSpeed)) * speedScale;
 
+            float targetYawRad = normTurn * maxTurnSpeedDeg * Mathf.Deg2Rad * speedScale;
+            if ((desiredVel.sqrMagnitude > 0.0001f || Mathf.Abs(targetYawRad) > 0.0001f) && rb.IsSleeping())
+            {
+                rb.WakeUp();
+            }
+
             Vector3 actualHoriz = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
             float accel = desiredVel.sqrMagnitude > 0.01f ? linearAccelRate : linearDecelRate;
             currentHorizontalVel = Vector3.MoveTowards(actualHoriz, desiredVel, accel * Time.fixedDeltaTime);
@@ -521,7 +561,6 @@ namespace BioBuzzSim.Robot
             rb.linearVelocity = new Vector3(currentHorizontalVel.x, 0f, currentHorizontalVel.z);
 
             // Smooth rotational control using recalibrated 104mm Mecanum angular kinematics
-            float targetYawRad = normTurn * maxTurnSpeedDeg * Mathf.Deg2Rad * speedScale;
             float angRate = Mathf.Abs(targetYawRad) > 0.01f ? angularAccelRate : angularDecelRate;
             currentYawRateRad = Mathf.MoveTowards(currentYawRateRad, targetYawRad, angRate * Time.fixedDeltaTime);
             rb.angularVelocity = new Vector3(0f, currentYawRateRad, 0f);

@@ -1621,12 +1621,32 @@
     border-color: #FFFFFF;
 }
 
+.robot-tile.gp-focus {
+    background-color: var(--mosim-blue-hover);
+    border-width: 3px;
+    border-color: #FACC15;
+    scale: 1.05 1.05;
+}
+
+.mosim-tab-btn.gp-focus {
+    background-color: var(--mosim-blue-hover);
+    color: #FFFFFF;
+    border-width: 2.5px;
+    border-color: #FACC15;
+}
+
+.icon-circle-btn.gp-focus {
+    background-color: var(--mosim-blue-hover);
+    border-color: #FACC15;
+    scale: 1.08 1.08;
+}
+
 .mosim-blue-btn.gp-focus,
 .mosim-mini-blue-btn.gp-focus,
 .mosim-dropdown-btn.gp-focus,
 .mosim-start-btn.gp-focus {
     background-color: var(--mosim-blue-hover);
-    border-color: #FFFFFF;
+    border-color: #FACC15;
     scale: 1.02 1.02;
 }
 

@@ -1309,7 +1309,20 @@ namespace BioBuzzSim.Game
             {
                 if (slotDrives[s] != null) slotDrives[s].InputLocked = locked;
                 if (slotShooters[s] != null) slotShooters[s].InputLocked = locked;
+                for (int v = 0; v < RobotVariantCount; v++)
+                {
+                    if (slotDrivesByVariant[s, v] != null && slotDrivesByVariant[s, v] != slotDrives[s])
+                    {
+                        slotDrivesByVariant[s, v].InputLocked = true;
+                    }
+                    if (slotShootersByVariant[s, v] != null && slotShootersByVariant[s, v] != slotShooters[s])
+                    {
+                        slotShootersByVariant[s, v].InputLocked = true;
+                    }
+                }
             }
+            if (robotDrive != null && robotDrive == slotDrives[0]) robotDrive.InputLocked = locked;
+            if (robotShooter != null && robotShooter == slotShooters[0]) robotShooter.InputLocked = locked;
             if (cameraRig != null) cameraRig.InputLocked = locked;
         }
 

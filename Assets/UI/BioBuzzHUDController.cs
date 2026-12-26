@@ -199,6 +199,7 @@ namespace BioBuzzSim.UI
         private ScrollView dropdownScroll;
         private readonly List<Button> dropdownOptionButtons = new List<Button>(16);
         private SettingsDropdownKind openDropdownKind = SettingsDropdownKind.None;
+        private SettingsDropdownKind lastClosedDropdownAnchor = SettingsDropdownKind.None;
         private Button btnSettingsReset;
         private enum RebindDevice
         {
@@ -232,6 +233,7 @@ namespace BioBuzzSim.UI
         private int lastNavContextKey = -1;
         private int lastMainRootIndex;
         private int lastSettingsColumn;
+        private int lastLanColumn;
 
         private const float StickEnterThreshold = 0.55f;
         private const float StickReleaseThreshold = 0.30f;
@@ -244,6 +246,7 @@ namespace BioBuzzSim.UI
             (navIndex >= 0 && navIndex < activeNavItems.Count && activeNavItems[navIndex].Element != null)
                 ? activeNavItems[navIndex].Element.name
                 : string.Empty;
+        public int ActiveNavCount => activeNavItems.Count;
         public bool IsUiNavigationActive => activeNavItems.Count > 0 && !listeningAction.HasValue;
 
         // Scores overlay elements
@@ -747,6 +750,7 @@ namespace BioBuzzSim.UI
                 btnSetDriveMode, btnSetAutoAim, sliderSlowSpeed, sliderDeadzone,
                 btnSetDisplayMode, btnSetResolution, btnSetLanguage,
                 btnSetDefaultCam, sliderFov, btnSetShowFps, sliderVolume, btnSettingsReset,
+                btnSettingsBack, tabControls, tabKeybinds, tabDisplay, tabChangelog,
                 btnScoresBack, btnScoresClear, btnCreditsBack, btnCreditsClose,
                 btnLanBack, btnLanModeToggle, btnLanBrowseRobotToggle, btnLanHostCreate, btnLanRoomModeToggle, btnLanRoomRobotToggle, btnLanStartMatch, btnLanHostClose, btnLanRefresh, btnLanJoinIp, btnLanDisconnect,
                 btnLanSlots[0], btnLanSlots[1], btnLanSlots[2], btnLanSlots[3]
@@ -1210,11 +1214,26 @@ namespace BioBuzzSim.UI
             PositionSettingsDropdownMenu(kind);
             RefreshDisplayDropdownButtonTexts();
             RebuildNavigationForCurrentContext(forceReset: true);
+
+            // Schedule a post-layout ScrollTo so long lists (e.g. Resolutions) scroll the current item into view.
+            if (dropdownScroll != null && dropdownScroll.panel != null && navIndex >= 0 && navIndex < activeNavItems.Count)
+            {
+                VisualElement targetOpt = activeNavItems[navIndex].Element;
+                targetOpt?.schedule.Execute(() =>
+                {
+                    if (openDropdownKind != SettingsDropdownKind.None && dropdownScroll != null &&
+                        dropdownScroll.panel != null && targetOpt != null && targetOpt.panel != null)
+                    {
+                        dropdownScroll.ScrollTo(targetOpt);
+                    }
+                });
+            }
         }
 
         private void CloseSettingsDropdown(bool playSound)
         {
-            bool wasOpen = openDropdownKind != SettingsDropdownKind.None;
+            SettingsDropdownKind prevKind = openDropdownKind;
+            bool wasOpen = prevKind != SettingsDropdownKind.None;
             openDropdownKind = SettingsDropdownKind.None;
             if (langDropdownBackdrop != null)
             {
@@ -1229,6 +1248,7 @@ namespace BioBuzzSim.UI
             RefreshDisplayDropdownButtonTexts();
             if (wasOpen)
             {
+                lastClosedDropdownAnchor = prevKind;
                 RebuildNavigationForCurrentContext(forceReset: true);
             }
         }
@@ -1551,22 +1571,81 @@ namespace BioBuzzSim.UI
             }
         }
 
-        private static Gamepad GetActiveGamepad()
+        private static bool AnyGamepadStartPressedThisFrame()
         {
-            if (Gamepad.current != null) return Gamepad.current;
             var pads = Gamepad.all;
-            return pads.Count > 0 ? pads[0] : null;
+            for (int i = 0; i < pads.Count; i++)
+            {
+                if (pads[i] != null && pads[i].startButton.wasPressedThisFrame) return true;
+            }
+            return false;
+        }
+
+        private static bool AnyGamepadSouthPressedThisFrame()
+        {
+            var pads = Gamepad.all;
+            for (int i = 0; i < pads.Count; i++)
+            {
+                if (pads[i] != null && pads[i].buttonSouth.wasPressedThisFrame) return true;
+            }
+            return false;
+        }
+
+        private static bool AnyGamepadEastPressedThisFrame()
+        {
+            var pads = Gamepad.all;
+            for (int i = 0; i < pads.Count; i++)
+            {
+                if (pads[i] != null && pads[i].buttonEast.wasPressedThisFrame) return true;
+            }
+            return false;
+        }
+
+        private static bool AnyGamepadWestPressedThisFrame()
+        {
+            var pads = Gamepad.all;
+            for (int i = 0; i < pads.Count; i++)
+            {
+                if (pads[i] != null && pads[i].buttonWest.wasPressedThisFrame) return true;
+            }
+            return false;
+        }
+
+        private static bool AnyGamepadShoulderPressedThisFrame(bool right)
+        {
+            var pads = Gamepad.all;
+            for (int i = 0; i < pads.Count; i++)
+            {
+                Gamepad gp = pads[i];
+                if (gp == null) continue;
+                if (right ? gp.rightShoulder.wasPressedThisFrame : gp.leftShoulder.wasPressedThisFrame) return true;
+            }
+            return false;
+        }
+
+        private bool IsLanIpFieldFocused()
+        {
+            return activeOverlay == OverlayMode.LanLobby && inputLanIp != null &&
+                   Root?.focusController?.focusedElement != null &&
+                   (Root.focusController.focusedElement == inputLanIp ||
+                    inputLanIp.Contains(Root.focusController.focusedElement as VisualElement));
         }
 
         private void HandleEscapeAndShortcuts()
         {
             Keyboard kb = Keyboard.current;
-            Gamepad gp = GetActiveGamepad();
 
             // Strictly Options (startButton) on PS5/Gamepad or Esc on Keyboard toggles Pause UI while driving
             bool pauseOrEscPressed = (kb != null && kb.escapeKey.wasPressedThisFrame) ||
-                                     (gp != null && gp.startButton.wasPressedThisFrame);
+                                     AnyGamepadStartPressedThisFrame();
             if (!pauseOrEscPressed) return;
+
+            if (IsLanIpFieldFocused())
+            {
+                Root?.focusController?.focusedElement?.Blur();
+                matchManager?.PlayUiBack();
+                return;
+            }
 
             CancelOrBackUi(allowPauseDuringPlay: true);
         }
@@ -1584,6 +1663,13 @@ namespace BioBuzzSim.UI
             if (openDropdownKind != SettingsDropdownKind.None)
             {
                 CloseSettingsDropdown(playSound: true);
+                return;
+            }
+
+            if (IsLanIpFieldFocused())
+            {
+                Root?.focusController?.focusedElement?.Blur();
+                matchManager?.PlayUiBack();
                 return;
             }
 
@@ -1623,18 +1709,32 @@ namespace BioBuzzSim.UI
                 case BioBuzzMatchManager.MatchPhase.Paused:
                     matchManager.ResumeMatch();
                     break;
+
+                case BioBuzzMatchManager.MatchPhase.Finished:
+                    if (matchManager.IsLanMode)
+                    {
+                        if (lanManager != null && lanManager.IsHosting)
+                        {
+                            lanManager.HostReturnToLobby();
+                            OpenLanLobby();
+                        }
+                        else
+                        {
+                            inPlaySubmenu = false;
+                            lanManager?.Disconnect(true);
+                        }
+                    }
+                    else
+                    {
+                        matchManager.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge);
+                    }
+                    break;
             }
         }
 
         private void HandleGamepadAndKeyboardNavigation()
         {
-            // Do not hijack keyboard arrows/Enter while user is typing a LAN IP into InputLanIp
-            if (activeOverlay == OverlayMode.LanLobby && inputLanIp != null &&
-                Root?.focusController?.focusedElement != null &&
-                (Root.focusController.focusedElement == inputLanIp || inputLanIp.Contains(Root.focusController.focusedElement as VisualElement)))
-            {
-                return;
-            }
+            bool ipFieldFocused = IsLanIpFieldFocused();
 
             // Strictly lock all UI navigation while actively driving (Playing/Countdown with no overlay);
             // the player must press Options / Esc to open the Pause UI before navigating menus.
@@ -1654,32 +1754,31 @@ namespace BioBuzzSim.UI
             }
 
             Keyboard kb = Keyboard.current;
-            Gamepad gp = GetActiveGamepad();
 
-            // Settings tab switching via PS5 L1 / R1 (left/right bumpers)
-            if (activeOverlay == OverlayMode.Settings && gp != null)
+            // Settings tab switching via PS5 L1 / R1 (left/right bumpers across all connected gamepads)
+            if (activeOverlay == OverlayMode.Settings)
             {
-                if (gp.leftShoulder.wasPressedThisFrame)
+                if (AnyGamepadShoulderPressedThisFrame(right: false))
                 {
                     CycleSettingsTab(-1);
                     return;
                 }
-                if (gp.rightShoulder.wasPressedThisFrame)
+                if (AnyGamepadShoulderPressedThisFrame(right: true))
                 {
                     CycleSettingsTab(1);
                     return;
                 }
             }
 
-            // Back / Cancel via PS5 Circle (buttonEast)
-            if (gp != null && gp.buttonEast.wasPressedThisFrame)
+            // Back / Cancel via PS5 Circle (buttonEast) — even if InputLanIp has text focus, Circle blurs it!
+            if (AnyGamepadEastPressedThisFrame())
             {
                 CancelOrBackUi(allowPauseDuringPlay: false);
                 return;
             }
 
             // Clear keybind via PS5 Square (buttonWest) when focused on a Keybinds button
-            if (gp != null && gp.buttonWest.wasPressedThisFrame)
+            if (AnyGamepadWestPressedThisFrame())
             {
                 if (navIndex >= 0 && navIndex < activeNavItems.Count && activeNavItems[navIndex].OnClear != null)
                 {
@@ -1688,21 +1787,27 @@ namespace BioBuzzSim.UI
                 }
             }
 
-            // Confirm via PS5 Cross (buttonSouth) or Keyboard Enter
-            bool confirmPressed = (gp != null && gp.buttonSouth.wasPressedThisFrame) ||
-                                  (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame));
+            // Confirm via PS5 Cross (buttonSouth) or Keyboard Enter (do not hijack Enter while typing LAN IP)
+            bool confirmPressed = AnyGamepadSouthPressedThisFrame() ||
+                                  (!ipFieldFocused && kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame));
             if (confirmPressed)
             {
+                if (ipFieldFocused) Root?.focusController?.focusedElement?.Blur();
                 ConfirmUiSelection();
                 return;
             }
 
-            // Read directional navigation (Left Stick + D-Pad + Keyboard Arrow Keys)
-            Vector2Int rawDir = ReadUiNavigationDirection(gp, kb);
+            // Read directional navigation (All connected Gamepad Left Sticks + D-Pads + Keyboard Arrow Keys)
+            Vector2Int rawDir = ReadUiNavigationDirection(kb, allowKeyboard: !ipFieldFocused);
             if (rawDir == Vector2Int.zero)
             {
                 heldNavDir = Vector2Int.zero;
                 return;
+            }
+
+            if (ipFieldFocused)
+            {
+                Root?.focusController?.focusedElement?.Blur();
             }
 
             float now = Time.unscaledTime;
@@ -1719,38 +1824,49 @@ namespace BioBuzzSim.UI
             }
         }
 
-        private Vector2Int ReadUiNavigationDirection(Gamepad gp, Keyboard kb)
+        private Vector2Int ReadUiNavigationDirection(Keyboard kb, bool allowKeyboard)
         {
             int dx = 0;
             int dy = 0; // +1 = down (next item), -1 = up (previous item)
 
-            if (gp != null)
+            // Scan ALL connected gamepads (USB/BT DualSense, XInput, etc.) so secondary/virtual pads never steal UI focus
+            var pads = Gamepad.all;
+            Vector2 strongestStick = Vector2.zero;
+            for (int i = 0; i < pads.Count; i++)
             {
+                Gamepad gp = pads[i];
+                if (gp == null) continue;
+
                 if (gp.dpad.up.isPressed) dy -= 1;
                 if (gp.dpad.down.isPressed) dy += 1;
                 if (gp.dpad.left.isPressed) dx -= 1;
                 if (gp.dpad.right.isPressed) dx += 1;
 
-                if (dx == 0 && dy == 0)
+                Vector2 stick = gp.leftStick.ReadValue();
+                if (stick.sqrMagnitude > strongestStick.sqrMagnitude)
                 {
-                    Vector2 stick = gp.leftStick.ReadValue();
-                    float xThresh = heldNavDir.x != 0 ? StickReleaseThreshold : StickEnterThreshold;
-                    float yThresh = heldNavDir.y != 0 ? StickReleaseThreshold : StickEnterThreshold;
-
-                    if (Mathf.Abs(stick.y) >= Mathf.Abs(stick.x))
-                    {
-                        if (stick.y > yThresh) dy = -1;
-                        else if (stick.y < -yThresh) dy = 1;
-                    }
-                    else
-                    {
-                        if (stick.x > xThresh) dx = 1;
-                        else if (stick.x < -xThresh) dx = -1;
-                    }
+                    strongestStick = stick;
                 }
             }
 
-            if (dx == 0 && dy == 0 && kb != null)
+            if (dx == 0 && dy == 0 && strongestStick.sqrMagnitude > 0.001f)
+            {
+                float xThresh = heldNavDir.x != 0 ? StickReleaseThreshold : StickEnterThreshold;
+                float yThresh = heldNavDir.y != 0 ? StickReleaseThreshold : StickEnterThreshold;
+
+                if (Mathf.Abs(strongestStick.y) >= Mathf.Abs(strongestStick.x))
+                {
+                    if (strongestStick.y > yThresh) dy = -1;
+                    else if (strongestStick.y < -yThresh) dy = 1;
+                }
+                else
+                {
+                    if (strongestStick.x > xThresh) dx = 1;
+                    else if (strongestStick.x < -xThresh) dx = -1;
+                }
+            }
+
+            if (allowKeyboard && dx == 0 && dy == 0 && kb != null)
             {
                 if (kb.upArrowKey.isPressed) dy -= 1;
                 if (kb.downArrowKey.isPressed) dy += 1;
@@ -1768,7 +1884,10 @@ namespace BioBuzzSim.UI
             if (activeOverlay != OverlayMode.Settings) return;
             CancelKeybindListening();
             matchManager?.PlayUiClick();
-            CloseSettingsDropdown(playSound: false);
+            openDropdownKind = SettingsDropdownKind.None;
+            lastClosedDropdownAnchor = SettingsDropdownKind.None;
+            if (langDropdownBackdrop != null) SetVisible(langDropdownBackdrop, false);
+            RefreshDisplayDropdownButtonTexts();
             int next = ((int)activeSettingsTab + delta + 4) % 4;
             activeSettingsTab = (SettingsTab)next;
             if (activeSettingsTab == SettingsTab.Changelog && changelogScroll != null)
@@ -1786,6 +1905,51 @@ namespace BioBuzzSim.UI
             activeNavItems[navIndex].OnConfirm?.Invoke();
         }
 
+        private void FocusNavElement(VisualElement target, bool playSound = true)
+        {
+            if (target == null) return;
+            for (int i = 0; i < activeNavItems.Count; i++)
+            {
+                if (activeNavItems[i].Element == target)
+                {
+                    navIndex = i;
+                    if (playSound) matchManager?.PlayUiClick();
+                    ApplyNavFocusVisuals();
+                    return;
+                }
+            }
+        }
+
+        private VisualElement GetSelectedRobotTileElement()
+        {
+            if (matchManager == null) return btnRobotGen1;
+            switch (matchManager.SelectedRobotVariant)
+            {
+                case VespaRobotVariant.VespaGen2Tornado: return btnRobotGen2;
+                case VespaRobotVariant.VespaRi3D: return btnRobotRi3D;
+                default: return btnRobotGen1;
+            }
+        }
+
+        private bool IsRobotTileElement(VisualElement el)
+        {
+            return el != null && (el == btnRobotGen1 || el == btnRobotGen2 || el == btnRobotRi3D);
+        }
+
+        private void StepMatchSetupRobotTile(int dx)
+        {
+            if (matchManager == null) return;
+            int curVar = navIndex >= 0 && navIndex < activeNavItems.Count
+                ? (activeNavItems[navIndex].Element == btnRobotGen2 ? 1
+                   : activeNavItems[navIndex].Element == btnRobotRi3D ? 2 : 0)
+                : (int)matchManager.SelectedRobotVariant;
+
+            int nextVar = (curVar + dx + BioBuzzMatchManager.RobotVariantCount) % BioBuzzMatchManager.RobotVariantCount;
+            SelectRobotVariant((VespaRobotVariant)nextVar);
+            VisualElement nextTile = nextVar == 1 ? btnRobotGen2 : (nextVar == 2 ? btnRobotRi3D : btnRobotGen1);
+            FocusNavElement(nextTile, playSound: false);
+        }
+
         public void NavigateUi(int dx, int dy)
         {
             int count = activeNavItems.Count;
@@ -1795,7 +1959,7 @@ namespace BioBuzzSim.UI
             Root?.focusController?.focusedElement?.Blur();
             NavItem cur = activeNavItems[navIndex];
 
-            // Horizontal action: adjust slider / cycle inline setting OR jump columns
+            // Horizontal action: adjust slider / cycle inline setting OR jump columns / header tabs
             if (dx != 0)
             {
                 if (cur.OnHorizontal != null)
@@ -1804,11 +1968,39 @@ namespace BioBuzzSim.UI
                     return;
                 }
 
-                // Multi-column horizontal jump (Settings 2-col grids & Summary 3-button row)
+                // If currently on a Top Header row (Row == -1, e.g. Settings Back + 4 Tabs), step cleanly within Row == -1
+                if (cur.Row == -1)
+                {
+                    var headerIndices = new List<int>(6);
+                    for (int i = 0; i < count; i++)
+                    {
+                        if (activeNavItems[i].Row == -1) headerIndices.Add(i);
+                    }
+                    if (headerIndices.Count > 1)
+                    {
+                        int pos = headerIndices.IndexOf(navIndex);
+                        int nextPos = (pos + dx + headerIndices.Count) % headerIndices.Count;
+                        navIndex = headerIndices[nextPos];
+                        matchManager?.PlayUiClick();
+                        ApplyNavFocusVisuals();
+                    }
+                    return;
+                }
+
+                // Scores / Credits 2-button overlays: Left/Right also toggles cleanly between the two buttons
+                if (activeOverlay == OverlayMode.Scores || activeOverlay == OverlayMode.Credits)
+                {
+                    navIndex = (navIndex + dx + count) % count;
+                    matchManager?.PlayUiClick();
+                    ApplyNavFocusVisuals();
+                    return;
+                }
+
+                // Multi-column horizontal jump (Settings grids, Language Splash 3x2, LAN Lobby 2-col, Summary row)
                 int maxCol = 0;
                 for (int i = 0; i < count; i++)
                 {
-                    if (activeNavItems[i].Column > maxCol) maxCol = activeNavItems[i].Column;
+                    if (activeNavItems[i].Row >= 0 && activeNavItems[i].Column > maxCol) maxCol = activeNavItems[i].Column;
                 }
 
                 if (maxCol > 0)
@@ -1817,14 +2009,14 @@ namespace BioBuzzSim.UI
                     int startCol = cur.Column < 0 ? (dx > 0 ? 0 : maxCol) : cur.Column;
                     int bestIdx = -1;
 
-                    // First prefer another column on the EXACT SAME ROW in direction dx (smooth 4-column Keybinds flow!)
+                    // First prefer another body column on the EXACT SAME ROW in direction dx
                     for (int step = 1; step <= colCount; step++)
                     {
                         int candCol = (startCol + dx * step + colCount * 4) % colCount;
                         if (candCol == cur.Column) continue;
                         for (int i = 0; i < count; i++)
                         {
-                            if (activeNavItems[i].Column == candCol && activeNavItems[i].Row == cur.Row)
+                            if (activeNavItems[i].Row >= 0 && activeNavItems[i].Column == candCol && activeNavItems[i].Row == cur.Row)
                             {
                                 bestIdx = i;
                                 break;
@@ -1833,20 +2025,25 @@ namespace BioBuzzSim.UI
                         if (bestIdx >= 0) break;
                     }
 
-                    // Fallback: closest row in the next available column in direction dx
+                    // Fallback: closest body row in the next available column in direction dx
                     if (bestIdx < 0)
                     {
-                        int targetCol = (startCol + dx + colCount) % colCount;
-                        int bestRowDist = int.MaxValue;
-                        for (int i = 0; i < count; i++)
+                        for (int step = 1; step <= colCount; step++)
                         {
-                            if (activeNavItems[i].Column != targetCol) continue;
-                            int dist = Mathf.Abs(activeNavItems[i].Row - cur.Row);
-                            if (dist < bestRowDist)
+                            int targetCol = (startCol + dx * step + colCount * 4) % colCount;
+                            if (targetCol == cur.Column) continue;
+                            int bestRowDist = int.MaxValue;
+                            for (int i = 0; i < count; i++)
                             {
-                                bestRowDist = dist;
-                                bestIdx = i;
+                                if (activeNavItems[i].Row < 0 || activeNavItems[i].Column != targetCol) continue;
+                                int dist = Mathf.Abs(activeNavItems[i].Row - cur.Row);
+                                if (dist < bestRowDist)
+                                {
+                                    bestRowDist = dist;
+                                    bestIdx = i;
+                                }
                             }
+                            if (bestIdx >= 0) break;
                         }
                     }
 
@@ -1856,6 +2053,10 @@ namespace BioBuzzSim.UI
                         if (activeOverlay == OverlayMode.Settings && activeNavItems[navIndex].Column >= 0)
                         {
                             lastSettingsColumn = activeNavItems[navIndex].Column;
+                        }
+                        else if (activeOverlay == OverlayMode.LanLobby && activeNavItems[navIndex].Column >= 0)
+                        {
+                            lastLanColumn = activeNavItems[navIndex].Column;
                         }
                         matchManager?.PlayUiClick();
                         ApplyNavFocusVisuals();
@@ -1870,13 +2071,41 @@ namespace BioBuzzSim.UI
             if (activeOverlay == OverlayMode.Settings && activeSettingsTab == SettingsTab.Changelog && changelogScroll != null)
             {
                 Vector2 off = changelogScroll.scrollOffset;
-                off.y = Mathf.Max(0f, off.y + dy * 110f);
+                float maxScrollY = Mathf.Max(0f, changelogScroll.contentContainer.layout.height - changelogScroll.contentViewport.layout.height);
+                off.y = maxScrollY > 1f
+                    ? Mathf.Clamp(off.y + dy * 110f, 0f, maxScrollY)
+                    : Mathf.Max(0f, off.y + dy * 110f);
                 changelogScroll.scrollOffset = off;
                 return;
             }
 
-            // Check if current screen uses a multi-column vertical grid (Settings 2-col or Language Splash 3x2)
-            bool hasMultiColVertical = activeOverlay == OverlayMode.Settings || activeOverlay == OverlayMode.LanguageSplash;
+            // MatchSetup special vertical flow: skip past sibling horizontal robot tiles in 1 vertical step!
+            if (activeOverlay == OverlayMode.None && matchManager != null &&
+                matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.MatchSetup)
+            {
+                if (IsRobotTileElement(cur.Element))
+                {
+                    FocusNavElement(dy < 0 ? btnSetupKeybinds : btnSetupModeCycle, playSound: true);
+                    return;
+                }
+                if (cur.Element == btnSetupKeybinds && dy > 0)
+                {
+                    FocusNavElement(GetSelectedRobotTileElement(), playSound: true);
+                    return;
+                }
+                if (cur.Element == btnSetupModeCycle && dy < 0)
+                {
+                    FocusNavElement(GetSelectedRobotTileElement(), playSound: true);
+                    return;
+                }
+            }
+
+            // Check if current screen uses a multi-column vertical grid (Settings, LAN Lobby, or Language Splash 3x2)
+            bool hasMultiColVertical =
+                (activeOverlay == OverlayMode.Settings && openDropdownKind == SettingsDropdownKind.None) ||
+                activeOverlay == OverlayMode.LanLobby ||
+                activeOverlay == OverlayMode.LanguageSplash;
+
             if (!hasMultiColVertical)
             {
                 navIndex = (navIndex + dy + count) % count;
@@ -1890,24 +2119,59 @@ namespace BioBuzzSim.UI
                 return;
             }
 
-            // Column-aware vertical movement inside Settings tabs
-            int colToFollow = cur.Column >= 0 ? cur.Column : lastSettingsColumn;
-            var colIndices = new List<int>(10);
+            // Column-aware vertical movement with optional Top Header (Row == -1) & Bottom Footer (Column < 0 && Row >= 0)
+            int activeColPref = activeOverlay == OverlayMode.LanLobby ? lastLanColumn : lastSettingsColumn;
+            int colToFollow = (cur.Row >= 0 && cur.Column >= 0) ? cur.Column : activeColPref;
+
+            int headerAnchorIdx = -1;
             int footerIdx = -1;
+            var colIndices = new List<int>(12);
+
             for (int i = 0; i < count; i++)
             {
-                if (activeNavItems[i].Column == colToFollow) colIndices.Add(i);
-                else if (activeNavItems[i].Column < 0) footerIdx = i;
+                NavItem it = activeNavItems[i];
+                if (it.Row == -1)
+                {
+                    if (headerAnchorIdx < 0) headerAnchorIdx = i;
+                    if (activeOverlay == OverlayMode.Settings && it.Column == (int)activeSettingsTab + 1)
+                    {
+                        headerAnchorIdx = i; // Land cleanly on the currently active Settings tab!
+                    }
+                }
+                else if (it.Column < 0)
+                {
+                    footerIdx = i;
+                }
+                else if (it.Column == colToFollow)
+                {
+                    colIndices.Add(i);
+                }
+            }
+
+            // If saved column isn't present in this view (e.g. switched tabs), fall back to column 0
+            if (colIndices.Count == 0)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    if (activeNavItems[i].Row >= 0 && activeNavItems[i].Column == 0) colIndices.Add(i);
+                }
             }
 
             if (colIndices.Count == 0)
             {
                 navIndex = (navIndex + dy + count) % count;
             }
+            else if (cur.Row == -1)
+            {
+                // Leaving Top Header bar -> Down enters first body item of active column, Up jumps to Footer or last body item
+                if (dy > 0) navIndex = colIndices[0];
+                else navIndex = footerIdx >= 0 ? footerIdx : colIndices[colIndices.Count - 1];
+            }
             else if (cur.Column < 0)
             {
-                // Leaving bottom Reset button -> Up goes to last row of active column, Down wraps to first row
-                navIndex = dy < 0 ? colIndices[colIndices.Count - 1] : colIndices[0];
+                // Leaving bottom Footer (Reset Defaults) -> Up goes to last item of active column, Down wraps to Header or first item
+                if (dy < 0) navIndex = colIndices[colIndices.Count - 1];
+                else navIndex = headerAnchorIdx >= 0 ? headerAnchorIdx : colIndices[0];
             }
             else
             {
@@ -1917,24 +2181,55 @@ namespace BioBuzzSim.UI
                 {
                     navIndex = colIndices[nextPos];
                 }
-                else if (footerIdx >= 0)
+                else if (dy < 0 && activeOverlay == OverlayMode.Settings && activeSettingsTab == SettingsTab.Keybinds &&
+                         cur.Column == 0 && cur.Row > 0)
                 {
-                    lastSettingsColumn = cur.Column;
-                    navIndex = footerIdx;
+                    // Keybinds Left PS5 column starts at row 6 (rows 0..5 are analog sticks, KB-only in col 1):
+                    // Pressing Up from col 0 row 6 steps cleanly into col 1 row 5 instead of skipping rows 0..5!
+                    int bridgeIdx = -1;
+                    for (int i = 0; i < count; i++)
+                    {
+                        if (activeNavItems[i].Column == 1 && activeNavItems[i].Row == cur.Row - 1)
+                        {
+                            bridgeIdx = i;
+                            break;
+                        }
+                    }
+                    navIndex = bridgeIdx >= 0 ? bridgeIdx : (headerAnchorIdx >= 0 ? headerAnchorIdx : colIndices[colIndices.Count - 1]);
+                }
+                else if (dy < 0)
+                {
+                    // Moving up past top of column -> Top Header bar if present, else Footer, else wrap to bottom of column
+                    if (headerAnchorIdx >= 0) navIndex = headerAnchorIdx;
+                    else if (footerIdx >= 0) navIndex = footerIdx;
+                    else navIndex = colIndices[colIndices.Count - 1];
                 }
                 else
                 {
-                    navIndex = colIndices[(nextPos + colIndices.Count) % colIndices.Count];
+                    // Moving down past bottom of column -> Footer if present, else Top Header bar, else wrap to top of column
+                    if (footerIdx >= 0) navIndex = footerIdx;
+                    else if (headerAnchorIdx >= 0) navIndex = headerAnchorIdx;
+                    else navIndex = colIndices[0];
                 }
             }
 
-            if (activeNavItems[navIndex].Column >= 0)
+            if (activeNavItems[navIndex].Row >= 0 && activeNavItems[navIndex].Column >= 0)
             {
-                lastSettingsColumn = activeNavItems[navIndex].Column;
+                if (activeOverlay == OverlayMode.Settings) lastSettingsColumn = activeNavItems[navIndex].Column;
+                else if (activeOverlay == OverlayMode.LanLobby) lastLanColumn = activeNavItems[navIndex].Column;
             }
 
             matchManager?.PlayUiClick();
             ApplyNavFocusVisuals();
+        }
+
+        private void AddSettingsTopBarNav()
+        {
+            AddNav(btnSettingsBack, () => CloseOverlays(), col: 0, row: -1, highlightRow: false);
+            AddNav(tabControls, () => { CancelKeybindListening(); CloseSettingsDropdown(playSound: false); activeSettingsTab = SettingsTab.Controls; RefreshAllUI(); }, col: 1, row: -1, highlightRow: false);
+            AddNav(tabKeybinds, () => { CancelKeybindListening(); CloseSettingsDropdown(playSound: false); activeSettingsTab = SettingsTab.Keybinds; RefreshAllUI(); }, col: 2, row: -1, highlightRow: false);
+            AddNav(tabDisplay, () => { CancelKeybindListening(); CloseSettingsDropdown(playSound: false); activeSettingsTab = SettingsTab.Display; RefreshAllUI(); }, col: 3, row: -1, highlightRow: false);
+            AddNav(tabChangelog, () => { CancelKeybindListening(); CloseSettingsDropdown(playSound: false); activeSettingsTab = SettingsTab.Changelog; if (changelogScroll != null) changelogScroll.scrollOffset = Vector2.zero; RefreshAllUI(); }, col: 4, row: -1, highlightRow: false);
         }
 
         private void RebuildNavigationForCurrentContext(bool forceReset = false)
@@ -1943,15 +2238,24 @@ namespace BioBuzzSim.UI
 
             var phase = matchManager.CurrentPhase;
             bool lanPaused = matchManager.IsLanMode && matchManager.IsLanPauseMenuOpen;
-            int lanStateKey = lanManager != null ? ((int)lanManager.CurrentState | (lanManager.ActiveSlotMask << 3) | (lanManager.LocalSlotIndex << 7)) : 0;
+            int lanStateKey = lanManager != null
+                ? ((int)lanManager.CurrentState |
+                   (lanManager.ActiveSlotMask << 3) |
+                   (lanManager.LocalSlotIndex << 7) |
+                   (lanManager.CanHostStartMatch ? (1 << 9) : 0))
+                : 0;
             int lanRoomCount = lanManager != null ? lanManager.DiscoveredRooms.Count : 0;
-            int contextKey = ((int)activeOverlay << 22) | ((int)openDropdownKind << 20) | ((int)activeSettingsTab << 18) | ((int)phase << 14) | ((lanRoomCount & 0x7) << 11) | ((lanStateKey & 0xFF) << 3) | (lanPaused ? 2 : 0) | (inPlaySubmenu ? 1 : 0);
+            int contextKey = ((int)activeOverlay << 23) | ((int)openDropdownKind << 21) | ((int)activeSettingsTab << 19) | ((int)phase << 15) | ((lanRoomCount & 0x7) << 12) | ((lanStateKey & 0x3FF) << 2) | (lanPaused ? 2 : 0) | (inPlaySubmenu ? 1 : 0);
             bool contextChanged = forceReset || contextKey != lastNavContextKey;
             if (!contextChanged)
             {
                 ApplyNavFocusVisuals();
                 return;
             }
+
+            VisualElement prevFocusedEl = (navIndex >= 0 && navIndex < activeNavItems.Count) ? activeNavItems[navIndex].Element : null;
+            OverlayMode prevOverlayFromKey = lastNavContextKey >= 0 ? (OverlayMode)((lastNavContextKey >> 23) & 0x7) : OverlayMode.None;
+            bool preserveFocusInLanLobby = activeOverlay == OverlayMode.LanLobby && prevOverlayFromKey == OverlayMode.LanLobby && !forceReset;
 
             ClearAllNavFocusVisuals();
             activeNavItems.Clear();
@@ -1963,6 +2267,8 @@ namespace BioBuzzSim.UI
                 lastSettingsColumn = 0;
                 if (activeSettingsTab == SettingsTab.Controls)
                 {
+                    AddSettingsTopBarNav();
+                    defaultIdx = activeNavItems.Count; // Start inside Controls body (Drive Mode)
                     AddNav(btnSetDriveMode, () => ToggleDriveMode(), col: 0, row: 0);
                     AddSliderNav(sliderSlowSpeed, step: 2f, col: 0, row: 1);
                     AddNav(btnSetAutoAim, () => ToggleAutoAim(), col: 1, row: 0);
@@ -1971,6 +2277,7 @@ namespace BioBuzzSim.UI
                 }
                 else if (activeSettingsTab == SettingsTab.Keybinds)
                 {
+                    AddSettingsTopBarNav();
                     BioBuzzKeybinds.ActionId[] leftActs =
                     {
                         BioBuzzKeybinds.ActionId.MoveForward,
@@ -2025,14 +2332,14 @@ namespace BioBuzzSim.UI
                     // Start focused on Right PS5 Intake (first PS5 rebindable action)
                     for (int i = 0; i < activeNavItems.Count; i++)
                     {
-                        if (activeNavItems[i].Column == 2 && activeNavItems[i].Row == 0)
+                        if (activeNavItems[i].Row == 0 && activeNavItems[i].Column == 2)
                         {
                             defaultIdx = i;
                             lastSettingsColumn = 2;
                             break;
                         }
                     }
-                    AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 9, highlightRow: false);
+                    AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 10, highlightRow: false);
                 }
                 else if (activeSettingsTab == SettingsTab.Display)
                 {
@@ -2077,20 +2384,31 @@ namespace BioBuzzSim.UI
                     }
                     else
                     {
+                        AddSettingsTopBarNav();
+                        int idxDispMode = activeNavItems.Count;
                         AddNav(btnSetDisplayMode, () => OpenSettingsDropdown(SettingsDropdownKind.DisplayMode, playSound: true), col: 0, row: 0);
+                        int idxRes = activeNavItems.Count;
                         AddNav(btnSetResolution, () => OpenSettingsDropdown(SettingsDropdownKind.Resolution, playSound: true), col: 0, row: 1);
+                        int idxLang = activeNavItems.Count;
                         AddNav(btnSetLanguage, () => OpenSettingsDropdown(SettingsDropdownKind.Language, playSound: true), col: 0, row: 2);
-                        AddNav(btnSetDefaultCam, () => CyclePreferredCamera(1), col: 1, row: 0, onHorizontal: dx => CyclePreferredCamera(dx));
+                        AddNav(btnSetDefaultCam, () => CyclePreferredCamera(1), col: 1, row: 0);
                         AddSliderNav(sliderFov, step: 1f, col: 1, row: 1);
                         AddNav(btnSetShowFps, () => ToggleShowFps(), col: 1, row: 2);
                         AddSliderNav(sliderVolume, step: 5f, col: 1, row: 3);
                         AddNav(btnSettingsReset, () => TriggerSettingsReset(), col: -1, row: 4, highlightRow: false);
+
+                        // Restore focus directly back to the dropdown trigger button after closing a dropdown!
+                        if (lastClosedDropdownAnchor == SettingsDropdownKind.Resolution) defaultIdx = idxRes;
+                        else if (lastClosedDropdownAnchor == SettingsDropdownKind.Language) defaultIdx = idxLang;
+                        else defaultIdx = idxDispMode;
+                        lastClosedDropdownAnchor = SettingsDropdownKind.None;
                     }
                 }
                 else
                 {
-                    // Changelog tab: focus Back button while Up/Down scrolls the release notes cleanly
-                    AddNav(btnSettingsBack, () => CloseOverlays(), col: 0, row: 0, highlightRow: false);
+                    // Changelog tab: Top Bar navigable with Left/Right + Cross while Up/Down scrolls the release notes cleanly
+                    AddSettingsTopBarNav();
+                    defaultIdx = 0; // Focus Back button cleanly
                 }
             }
             else if (activeOverlay == OverlayMode.Scores)
@@ -2120,6 +2438,9 @@ namespace BioBuzzSim.UI
             else if (activeOverlay == OverlayMode.LanLobby)
             {
                 bool inRoom = lanManager != null && lanManager.IsInRoom;
+                AddNav(btnLanBack, () => CloseOverlays(), col: 0, row: -1, highlightRow: false);
+                defaultIdx = activeNavItems.Count; // Start inside lobby body rather than Back button
+
                 if (inRoom)
                 {
                     AddNav(btnLanSlots[0], () => { if (lanManager != null && lanManager.TrySelectSlot(0)) { matchManager?.PlayUiClick(); RefreshLanLobbyOverlay(); } }, col: 0, row: 0, highlightRow: false);
@@ -2142,7 +2463,6 @@ namespace BioBuzzSim.UI
                     {
                         AddNav(btnLanDisconnect, () => { matchManager?.PlayUiBack(); lanManager.Disconnect(false); lanManager.StartRoomBrowser(); RefreshLanLobbyOverlay(); }, col: 1, row: 3, highlightRow: false);
                     }
-                    AddNav(btnLanBack, () => CloseOverlays(), col: 0, row: 5, highlightRow: false);
                 }
                 else
                 {
@@ -2174,7 +2494,18 @@ namespace BioBuzzSim.UI
                     {
                         AddNav(btnLanJoinIp, () => { if (lanManager != null) { matchManager?.PlayUiClick(); lanManager.StartClient(inputLanIp != null ? inputLanIp.value : "127.0.0.1"); RefreshLanLobbyOverlay(); } }, col: 1, row: rightRow++, highlightRow: false);
                     }
-                    AddNav(btnLanBack, () => CloseOverlays(), col: 0, row: 3, highlightRow: false);
+                }
+
+                if (preserveFocusInLanLobby && prevFocusedEl != null)
+                {
+                    for (int i = 0; i < activeNavItems.Count; i++)
+                    {
+                        if (activeNavItems[i].Element == prevFocusedEl)
+                        {
+                            defaultIdx = i;
+                            break;
+                        }
+                    }
                 }
             }
             else if (phase == BioBuzzMatchManager.MatchPhase.MainMenu)
@@ -2198,17 +2529,17 @@ namespace BioBuzzSim.UI
             }
             else if (phase == BioBuzzMatchManager.MatchPhase.MatchSetup)
             {
-                AddNav(btnSetupBack, () => { inPlaySubmenu = true; matchManager?.ShowMainMenu(); }, col: 0, row: 0, highlightRow: false);
-                AddNav(btnSetupKeybinds, () => OpenSettings(1), col: 0, row: 1, highlightRow: false);
-                AddNav(btnRobotGen1, () => SelectRobotVariant(VespaRobotVariant.VespaGen1), col: 0, row: 2, onHorizontal: dx => SelectRobotVariant((VespaRobotVariant)(((int)VespaRobotVariant.VespaGen1 + dx + 3) % 3)), highlightRow: false);
-                AddNav(btnRobotGen2, () => SelectRobotVariant(VespaRobotVariant.VespaGen2Tornado), col: 0, row: 3, onHorizontal: dx => SelectRobotVariant((VespaRobotVariant)(((int)VespaRobotVariant.VespaGen2Tornado + dx + 3) % 3)), highlightRow: false);
-                AddNav(btnRobotRi3D, () => SelectRobotVariant(VespaRobotVariant.VespaRi3D), col: 0, row: 4, onHorizontal: dx => SelectRobotVariant((VespaRobotVariant)(((int)VespaRobotVariant.VespaRi3D + dx + 3) % 3)), highlightRow: false);
+                AddNav(btnSetupBack, () => { inPlaySubmenu = true; matchManager?.ShowMainMenu(); }, col: 0, row: 0, onHorizontal: dx => { if (dx > 0) FocusNavElement(btnSetupModeCycle); }, highlightRow: false);
+                AddNav(btnSetupKeybinds, () => OpenSettings(1), col: 0, row: 1, onHorizontal: dx => { if (dx > 0) FocusNavElement(btnSetupModeCycle); }, highlightRow: false);
+                AddNav(btnRobotGen1, () => SelectRobotVariant(VespaRobotVariant.VespaGen1), col: 0, row: 2, onHorizontal: dx => StepMatchSetupRobotTile(dx), highlightRow: false);
+                AddNav(btnRobotGen2, () => SelectRobotVariant(VespaRobotVariant.VespaGen2Tornado), col: 0, row: 3, onHorizontal: dx => StepMatchSetupRobotTile(dx), highlightRow: false);
+                AddNav(btnRobotRi3D, () => SelectRobotVariant(VespaRobotVariant.VespaRi3D), col: 0, row: 4, onHorizontal: dx => StepMatchSetupRobotTile(dx), highlightRow: false);
                 AddNav(btnSetupModeCycle, () => ToggleGameMode(), col: 0, row: 5, onHorizontal: _ => ToggleGameMode());
                 AddNav(btnSetupCamCycle, () => CyclePreferredCamera(1), col: 0, row: 6, onHorizontal: dx => CyclePreferredCamera(dx));
                 AddNav(btnSetupDriveCycle, () => ToggleDriveMode(), col: 0, row: 7, onHorizontal: _ => ToggleDriveMode());
                 AddNav(btnSetupAimToggle, () => ToggleAutoAim(), col: 0, row: 8, onHorizontal: _ => ToggleAutoAim());
                 AddSliderNav(sliderSetupFov, step: 1f, col: 0, row: 9);
-                AddNav(btnSetupStart, () => matchManager?.StartSelectedMatch(), col: 0, row: 10, highlightRow: false);
+                AddNav(btnSetupStart, () => matchManager?.StartSelectedMatch(), col: 0, row: 10, onHorizontal: dx => { if (dx < 0) FocusNavElement(GetSelectedRobotTileElement()); }, highlightRow: false);
                 defaultIdx = Mathf.Max(0, activeNavItems.Count - 1); // Start focused directly on Start Match!
             }
             else if (phase == BioBuzzMatchManager.MatchPhase.Paused || lanPaused)
@@ -2335,7 +2666,8 @@ namespace BioBuzzSim.UI
                 else
                 {
                     item.Element.EnableInClassList("gp-focus", selected);
-                    if (selected && openDropdownKind != SettingsDropdownKind.None && dropdownScroll != null)
+                    if (selected && openDropdownKind != SettingsDropdownKind.None &&
+                        dropdownScroll != null && dropdownScroll.panel != null && item.Element.panel != null)
                     {
                         dropdownScroll.ScrollTo(item.Element);
                     }
@@ -2376,9 +2708,13 @@ namespace BioBuzzSim.UI
 
         private void HandlePhaseChanged(BioBuzzMatchManager.MatchPhase phase)
         {
-            activeOverlay = OverlayMode.None;
+            if (activeOverlay != OverlayMode.LanguageSplash)
+            {
+                activeOverlay = OverlayMode.None;
+            }
             if (phase == BioBuzzMatchManager.MatchPhase.Playing || phase == BioBuzzMatchManager.MatchPhase.Countdown)
             {
+                activeOverlay = OverlayMode.None;
                 lastDisplayedRedScore = -1;
                 lastDisplayedBlueScore = -1;
                 Root?.focusController?.focusedElement?.Blur();
@@ -3075,6 +3411,7 @@ namespace BioBuzzSim.UI
             }
 
             RefreshLanLobbyLiveStatus();
+            RebuildNavigationForCurrentContext();
         }
 
         private void RefreshLanLobbyLiveStatus()
@@ -3319,13 +3656,12 @@ namespace BioBuzzSim.UI
             if (Time.frameCount <= listeningStartFrame) return true;
 
             Keyboard kb = Keyboard.current;
-            Gamepad gp = Gamepad.current ?? (Gamepad.all.Count > 0 ? Gamepad.all[0] : null);
 
             if (listeningDevice == RebindDevice.Gamepad)
             {
                 // Options or Esc cancels PS5 listening (so Circle & Square remain freely bindable!)
                 if ((kb != null && kb.escapeKey.wasPressedThisFrame) ||
-                    (gp != null && gp.startButton.wasPressedThisFrame))
+                    AnyGamepadStartPressedThisFrame())
                 {
                     CancelKeybindListening();
                     return true;
@@ -3352,14 +3688,14 @@ namespace BioBuzzSim.UI
 
             // Keyboard listening mode
             if ((kb != null && kb.escapeKey.wasPressedThisFrame) ||
-                (gp != null && gp.buttonEast.wasPressedThisFrame))
+                AnyGamepadEastPressedThisFrame())
             {
                 CancelKeybindListening();
                 return true;
             }
 
             if ((kb != null && (kb.backspaceKey.wasPressedThisFrame || kb.deleteKey.wasPressedThisFrame)) ||
-                (gp != null && gp.buttonWest.wasPressedThisFrame))
+                AnyGamepadWestPressedThisFrame())
             {
                 BioBuzzKeybinds.SetKey(listeningAction.Value, Key.None);
                 matchManager?.PlayUiClick();
