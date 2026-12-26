@@ -135,9 +135,12 @@ namespace BioBuzzSim.Robot
         private readonly List<Rigidbody> fieldBalls = new List<Rigidbody>();
         private readonly Dictionary<Rigidbody, float> reintakeLockoutUntil = new Dictionary<Rigidbody, float>();
 
-        // Gen-2 TORNADO physical Nectar jam state (wedged right at front intake roller!)
+        // Gen-2 TORNADO / Ri3D physical Nectar jam state (wedged right at front intake roller!)
         private Rigidbody jammedIntakeNectar;
         private Vector3 jammedNectarLocalPos;
+        private float jammedNectarSlipProgress;
+        private Vector3 prevMouthWorldVel;
+        private bool hasPrevMouthWorldVel;
         private float nextJamAlertTime;
 
         private Rigidbody chassisRb;
@@ -901,6 +904,7 @@ namespace BioBuzzSim.Robot
         private void FixedUpdate()
         {
             if (ControlSource == RobotControlSource.NetworkReplica) return;
+            UpdateJammedNectarShakeOffPhysics();
             if (IsIntakeActive && !IsOuttakeActive)
             {
                 RunContactOnlyRollerIntake();
@@ -1990,9 +1994,124 @@ namespace BioBuzzSim.Robot
                 Mathf.Clamp(entryLocalPos.x, -0.095f, 0.095f),
                 0.048f,
                 roller.z + 0.015f);
+            jammedNectarSlipProgress = 0f;
+            hasPrevMouthWorldVel = false;
             ballRb.transform.position = transform.TransformPoint(jammedNectarLocalPos);
             nextJamAlertTime = Time.time + 0.40f;
             if (LocalAudioEnabled) EnsureAudioManager()?.PlayUiBack();
+        }
+
+        /// <summary>
+        /// Real physical release for a 91 mm Nectar wedged at the front intake roller:
+        /// - While Intake (L2) is held, the spinning silicone star fingers keep pinching the Nectar inward.
+        /// - When Intake is released, backing up, hard braking, lateral shaking, or whip-turning overcomes
+        ///   static pinch friction and lets the Nectar slip / fling loose onto the floor naturally!
+        /// </summary>
+        private void UpdateJammedNectarShakeOffPhysics()
+        {
+            if (jammedIntakeNectar == null)
+            {
+                hasPrevMouthWorldVel = false;
+                jammedNectarSlipProgress = 0f;
+                return;
+            }
+
+            float dt = Time.fixedDeltaTime;
+            if (dt <= 1e-4f) return;
+
+            Vector3 mouthWorld = transform.TransformPoint(jammedNectarLocalPos);
+            Vector3 mouthVelWorld = chassisRb != null ? chassisRb.GetPointVelocity(mouthWorld) : Vector3.zero;
+            Vector3 mouthVelLocal = transform.InverseTransformDirection(mouthVelWorld);
+            Vector3 mouthAccelLocal = Vector3.zero;
+            Vector3 prevVelWorldSnapshot = prevMouthWorldVel;
+            if (hasPrevMouthWorldVel)
+            {
+                mouthAccelLocal = transform.InverseTransformDirection((mouthVelWorld - prevMouthWorldVel) / dt);
+            }
+            prevMouthWorldVel = mouthVelWorld;
+            hasPrevMouthWorldVel = true;
+
+            // Active inward roller grip keeps the Nectar pinched while L2 is held
+            if (IsIntakeActive || IsOuttakeActive)
+            {
+                jammedNectarSlipProgress = Mathf.MoveTowards(jammedNectarSlipProgress, 0f, 3.5f * dt);
+                return;
+            }
+
+            float yawRateAbs = chassisRb != null ? Mathf.Abs(chassisRb.angularVelocity.y) : 0f;
+            float slipRate = 0f;
+
+            // 1. Reversing pulls the chassis backward away from the ball sitting at the front mouth
+            if (mouthVelLocal.z < -0.22f)
+            {
+                slipRate += Mathf.Clamp01((-mouthVelLocal.z - 0.22f) / 0.85f) * 8.5f;
+            }
+
+            // 2. Hard braking / backward jerk throws the Nectar forward out of the open front mouth
+            if (mouthAccelLocal.z < -2.2f)
+            {
+                slipRate += Mathf.Clamp01((-mouthAccelLocal.z - 2.2f) / 5.5f) * 10.0f;
+            }
+
+            // 3. Whip-turning (spinning) or lateral strafe-shake flings the Nectar free via centrifugal/lateral inertia
+            if (yawRateAbs > 1.75f)
+            {
+                slipRate += Mathf.Clamp01((yawRateAbs - 1.75f) / 2.8f) * 8.5f;
+            }
+            float lateralAccel = Mathf.Abs(mouthAccelLocal.x);
+            if (lateralAccel > 3.2f)
+            {
+                slipRate += Mathf.Clamp01((lateralAccel - 3.2f) / 6.0f) * 7.5f;
+            }
+            float lateralSpeed = Mathf.Abs(mouthVelLocal.x);
+            if (lateralSpeed > 0.75f)
+            {
+                slipRate += Mathf.Clamp01((lateralSpeed - 0.75f) / 0.90f) * 4.5f;
+            }
+
+            if (slipRate > 0f)
+            {
+                jammedNectarSlipProgress += slipRate * dt;
+                if (jammedNectarSlipProgress >= 1f)
+                {
+                    ReleaseJammedNectarByInertia(prevVelWorldSnapshot, mouthVelWorld, mouthVelLocal);
+                }
+            }
+            else
+            {
+                // Light static settle when parked completely still
+                jammedNectarSlipProgress = Mathf.MoveTowards(jammedNectarSlipProgress, 0f, 0.8f * dt);
+            }
+        }
+
+        private void ReleaseJammedNectarByInertia(Vector3 prevVelWorld, Vector3 curVelWorld, Vector3 curVelLocal)
+        {
+            if (jammedIntakeNectar == null) return;
+            Rigidbody ball = jammedIntakeNectar;
+            jammedIntakeNectar = null;
+            jammedNectarSlipProgress = 0f;
+            hasPrevMouthWorldVel = false;
+
+            Vector3 roller = GetRollerAxleLocalPos();
+            Vector3 exitPos = transform.TransformPoint(new Vector3(jammedNectarLocalPos.x, 0.050f, roller.z + 0.068f));
+            ball.isKinematic = false;
+            ball.transform.position = exitPos;
+            ball.position = exitPos;
+
+            Collider col = ball.GetComponent<Collider>();
+            if (col != null) col.enabled = true;
+
+            // Preserve natural pre-deceleration momentum + gentle outward pop away from the front roller
+            Vector3 inherited = Vector3.Lerp(curVelWorld, prevVelWorld, 0.65f);
+            inherited.y = 0f;
+            float popForward = curVelLocal.z < -0.22f ? 0.35f : 0.65f;
+            ball.linearVelocity = inherited + transform.forward * popForward + Vector3.up * 0.14f;
+            ball.angularVelocity = transform.right * 12f;
+
+            reintakeLockoutUntil[ball] = Time.time + 0.60f;
+            nextIntakeTime = Time.time + 0.18f;
+            if (LocalAudioEnabled) EnsureAudioManager()?.PlayPollenSpit(gentleAutoReject: true);
+            OnMechanismEvent?.Invoke(RobotSlotIndex, MechEventSpit, 1);
         }
 
         private void EjectJammedNectar(float ejectSpeed)
@@ -2000,6 +2119,8 @@ namespace BioBuzzSim.Robot
             if (jammedIntakeNectar == null) return;
             Rigidbody ball = jammedIntakeNectar;
             jammedIntakeNectar = null;
+            jammedNectarSlipProgress = 0f;
+            hasPrevMouthWorldVel = false;
 
             Vector3 roller = GetRollerAxleLocalPos();
             Vector3 exitPos = transform.TransformPoint(new Vector3(jammedNectarLocalPos.x, 0.052f, roller.z + 0.072f));
@@ -2143,12 +2264,13 @@ namespace BioBuzzSim.Robot
                 state.Ball.transform.rotation = transform.rotation;
             }
 
-            // 1b. Gen-2 TORNADO jammed Nectar stays visibly wedged & vibrating right under the front silicone roller!
+            // 1b. Gen-2 TORNADO / Ri3D jammed Nectar stays visibly wedged & vibrating under the front silicone roller,
+            //     and visibly loosens outward as the driver reverses or whip-shakes without holding Intake!
             if (jammedIntakeNectar != null)
             {
                 Vector3 jitter = IsIntakeActive
                     ? new Vector3(Mathf.Sin(Time.time * 48f) * 0.0025f, Mathf.Abs(Mathf.Sin(Time.time * 36f)) * 0.003f, 0f)
-                    : Vector3.zero;
+                    : new Vector3(0f, 0f, jammedNectarSlipProgress * 0.032f);
                 jammedIntakeNectar.transform.position = transform.TransformPoint(jammedNectarLocalPos + jitter);
                 if (IsIntakeActive)
                 {
@@ -2532,6 +2654,8 @@ namespace BioBuzzSim.Robot
                 if (jCol != null) jCol.enabled = true;
                 jammedIntakeNectar = null;
             }
+            jammedNectarSlipProgress = 0f;
+            hasPrevMouthWorldVel = false;
             upperChannelNectars.Clear();
             reintakeLockoutUntil.Clear();
             intakeToggleOn = false;
