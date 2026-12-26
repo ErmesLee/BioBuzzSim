@@ -286,9 +286,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1741dd277d19a14cb0aca44f48cacca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BioBuzzSim.Robot.VespaDrivetrainController
-  maxForwardSpeed: 2.28
-  maxStrafeSpeed: 1.98
-  maxTurnSpeedDeg: 400
+  maxForwardSpeed: 2.16
+  maxStrafeSpeed: 1.75
+  maxTurnSpeedDeg: 332
   linearAccelRate: 9.5
   linearDecelRate: 11
   angularAccelRate: 48
@@ -297,6 +297,7 @@ MonoBehaviour:
   stickDeadzone: 0.08
   fieldCentric: 1
   driverHeadingOffsetDeg: 90
+  enableAutoFaceChassis: 1
 --- !u!114 &8741500359240851702
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -331,6 +332,7 @@ MonoBehaviour:
   overloadIntakeCooldown: 0.34
   outtakeCooldown: 0.22
   enableFullHopperProtection: 1
+  fullAutoReverseOnRelease: 0
   ballSensorDebounceSeconds: 0.04
   fullConfirmDurationSeconds: 0.5
   fullIntakeReversePower: -0.3
@@ -353,16 +355,21 @@ MonoBehaviour:
   scoopWallRetractAngleDeg: 55
   scoopMoveSpeedDeg: 420
   autoAimEnabled: 1
+  isFixedForwardShooter: 0
   hasAdjustableHood: 1
+  useDistanceRpmLut: 1
+  fireFeedDelaySeconds: 0.15
+  useSignedMultiTurnTurret: 1
+  signedTurretLimitDeg: 260
   fixedHoodElevationDeg: 78
   hoodMinElevationDeg: 48
   hoodMaxElevationDeg: 78
   hoodSlewDegPerSec: 260
   shooterDefaultRpm: 4200
   shooterMinRpm: 1000
-  shooterMaxRpm: 6000
+  shooterMaxRpm: 5000
   shooterRpmStep: 50
-  shooterRpmTolerance: 200
+  shooterRpmTolerance: 125
   exitSpeedAt4200Rpm: 6.6
   flywheelSpinupRateRpmPerSec: 4200
   shotRpmDrop: 140

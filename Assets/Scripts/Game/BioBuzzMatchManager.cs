@@ -838,6 +838,7 @@ namespace BioBuzzSim.Game
 
         public void ResetFieldInPlace()
         {
+            if (NetworkRole == LanSessionRole.ClientBlue) return;
             PlayUiClick();
             if (CurrentMode == GameMode.TimedChallenge && CurrentPhase == MatchPhase.Playing)
             {
@@ -1004,15 +1005,17 @@ namespace BioBuzzSim.Game
             ShowFps = true;
             audioManager?.SetMasterVolume(0.80f);
             if (cameraRig != null) cameraRig.DriverStationFov = 58f;
-            if (robotDrive != null)
+            var activeDrive = LocalRobotDrive ?? robotDrive;
+            if (activeDrive != null)
             {
-                robotDrive.SetFieldCentric(true);
-                robotDrive.SlowModeMultiplier = 0.38f;
-                robotDrive.StickDeadzone = 0.08f;
+                activeDrive.SetFieldCentric(true);
+                activeDrive.SlowModeMultiplier = 0.38f;
+                activeDrive.StickDeadzone = 0.08f;
             }
-            if (robotShooter != null)
+            var activeShooter = LocalRobotShooter ?? robotShooter;
+            if (activeShooter != null)
             {
-                robotShooter.SetAutoAim(true);
+                activeShooter.SetAutoAim(true);
             }
 
             BuildAvailableResolutions(out int natW, out int natH);

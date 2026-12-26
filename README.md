@@ -4,16 +4,19 @@
   <b>简体中文</b> &nbsp;|&nbsp; <a href="README_EN.md">English</a>
 </p>
 
-[![Version](https://img.shields.io/badge/version-v1.0-16a34a?style=flat-square)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-v1.0-16a34a?style=flat-square)](https://github.com/ErmesLee/BioBuzzSim/releases/latest)
+[![Branch](https://img.shields.io/badge/main-v1.1%20WIP-f59e0b?style=flat-square)](CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
-[![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-局域网最高-2v2-红蓝对抗6-国语言与赛场音效)
+[![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-局域网最高-2v2-红蓝对抗6-国语言与全手柄界面)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2064--bit-2563eb?style=flat-square)](#从源码运行)
 
-**FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** 3D 赛场驾驶模拟器，专为 **PS5 DualSense** 手柄驾驶熟练度训练、真实物理机制仿真与局域网红蓝对抗打造，内置开源参赛机型 **Team 19705 WXYZ · VESPA (Gen-1)**。
+**FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** 3D 赛场驾驶模拟器，专为 **PS5 DualSense** 手柄驾驶熟练度训练、真实物理机制仿真与局域网最高 **2v2** 红蓝对抗打造，内置 **Team 19705 WXYZ** 三代实战车型：**VESPA Gen-1**、**VESPA Gen-2「TORNADO」** 与 **Ri3D「汗洛」**。
 
 > [!NOTE]
-> **`v1.0` 正式版现已发布！** Windows 64-bit 独立免安装压缩包请直接前往 [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest) 下载 `BioBuzzSim_v1.0_Win64.zip`，解压后双击 `BioBuzzSim.exe` 即可开练（如 Windows SmartScreen 提示未知发布者，点击「更多信息 → 仍要运行」即可）。
+> **预编译发行版 vs `main` 开发分支**：
+> - 最新预编译免安装版为 **`v1.0` 正式版**（含圣诞限定彩蛋与 VESPA Gen-1），请前往 [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest) 下载 `BioBuzzSim_v1.0_Win64.zip`，解压后双击 `BioBuzzSim.exe` 即可开练（如 Windows SmartScreen 提示未知发布者，点击「更多信息 → 仍要运行」）。
+> - 当前 `main` 分支包含正在累积的 **`v1.1` 升级内容**（新增 VESPA Gen-2「TORNADO」与 Ri3D「汗洛」整车、实车 V3.00 发射与 Auto-Face 代码复刻、多分辨率 / 显示模式、全车麦轮与飞轮联动、开屏 6 国语言选择与全界面手柄导航），从源码运行即可抢先体验。
 
 ---
 
@@ -28,44 +31,52 @@
 ## 核心特性
 
 ### 1. 1:1 官方赛场建模与纯物理力臂翻转
-- **官方尺寸精准还原**：依据 FTC 2026–2027 BIOBUZZ 官方场地组装图纸与竞赛手册 9.6 节搭建 `12 × 12 ft` 赛场、32 孔镂空 **Pollen**（`25 g`）与 **Nectar**（`41 g`）实模、正版 `tag36h11` AprilTag、`49.46 × 38.95 in` 外扩四脚中央 A-Frame（转轴高 `43.95 in`）以及 `20.0 × 14.0 × 11.625 in` 宽五边形红蓝 Hive Cell（双仓背对背 `18.8 in`，齐平五边形透明背板）。
+- **官方尺寸精准还原**：依据 FTC 2026–2027 BIOBUZZ 官方场地组装图纸与竞赛手册 9.6 节搭建 `12 × 12 ft` 赛场、32 孔镂空 **Pollen**（`25 g`）与 **Nectar**（`41 g`）实模、正版 `tag36h11` AprilTag、`49.46 × 38.95 in` 外扩四脚中央 A-Frame（转轴高 `43.95 in`，隐藏压在地垫下的 Under Tile Strips）以及 `20.0 × 14.0 × 11.625 in` 宽五边形红蓝 Hive Cell（双仓背对背 `18.8 in`，齐平五边形透明背板）。
 - **无魔法开关的纯 PhysX 力臂翻转**：移除按球数/质量硬判的假翻转逻辑，由真实重力接触力矩、过心双稳态曲线与液压线性阻尼共同解算——仓底单排 `7` 颗 Pollen、`3N + 2P` 及「7 颗铺底 + 1 颗贴内背墙鞍位」因力臂较短稳固不翻，`8` 颗前铺底与 `3N + 3P` 物理倾翻并计 **+20 分**。
 
-### 2. Team 19705 WXYZ · VESPA (Gen-1) 真车仿真
-- **实车传动标定与 L1 四轮功分**：按实车两级皮带传动（`16T:80T` + `20T:52T` = `13:1`，`461.5 RPM`）标定满载极速（前进 `2.06 m/s`、横移 `1.80 m/s`、旋转 `370°/s`），复刻四轮 L1 功率归一化与无头/有头切换。
-- **接触式滚轮吸球与大球自动分拣**：零隔空吸球，球体必须物理接触旋转硅胶星轮后被切向卷入后球道；`91 mm` Nectar 大球接触滚轮后沿上部大球通道自动前吐，不进入 Pollen 发射仓。
-- **双传感器满球保护（1:1 复刻真车代码）**：完整模拟 `disF` / `disB` 各自 `40 ms` 防抖与 `0.50 s` 满球确认——满 4 颗后按住 `L2` 自动停转阻断续吸、松开 `L2` 低速反转（`-0.30`）轻推散球并自动吐出窗口期卡在前喉的第 5 颗球，同时底栏弹仓点亮真车同款绿灯锁定。
-- **闭环四连杆花铲与防卡滞保护**：舵机摇臂、连杆与花铲通过 YZ 平面两圆交点实时解算（`0.000 mm` 销轴误差），内置下放防抱 Hive 架与花筒内收铲防卡绿管扫掠保护。
-- **360° 自动瞄准与风阻解析补偿**：炮台自动瞄准 34° 倾斜五边形开口喉部，并针对镂空 Pollen 线性空气阻力（`linearDamping = 0.25`）接入闭式解析速度补偿，支持近/斜/远各射道精准入仓。
+### 2. Team 19705 WXYZ 三款实车物理仿真（`main` 分支）
 
-### 3. 局域网最高 2v2 红蓝对抗、6 国语言与赛场音效
-- **免服务器局域网最高 2v2 红蓝 PK（类 MC 自动搜房）**：内置 50 Hz 主机权威差量压缩 UDP 联机引擎（IPv4 Multicast + 多网卡子网广播 + 主动搜房自动列出同网房间，保留手动 IP / `127.0.0.1` 直连兜底），支持 1 房主 + 最多 3 客机，进房后可自由点选 **红 1 / 红 2 / 蓝 1 / 蓝 2** 任意空位，红蓝两边都有人才能开赛（`1v1` / `2v1` / `1v2` / `2v2`）；每台车独立出生点与 4 颗预装球，本地玩家车顶悬浮指示标，蓝方车保留原版红铝车身、仅换装两侧蓝底白字 `19705` 队号牌；支持 **2:00 红蓝对抗 PK** 与 **局域网自由联机**。
-- **官方规则 G407 双向判罚与红牌判负**：每台车独立计时监控超过 4 颗球超持，超时未吐出将判 **Major Foul（直接给对方 +20 分）**、每 3 秒追罚与黄/红牌；在 2:00 红蓝 PK 中，**两黄变红触发红牌将立即 DQ 判负，对方直接获胜**！
-- **单人练习模式**：保留 **自由练习（Free Practice）** 与官方 **2:00 手动计时挑战（Timed Challenge）**（1:00 解锁 Nectar、0:30 Endgame 提示、本地 Top 5 排行榜与终局加分统计）。
-- **6 国语言即时切换（i18n）**：内置 **简体中文 / English / 繁體中文 / Español / 日本語 / 한국어** 全界面实时热切换（首次启动自动匹配系统语言，可在「设置 → 画面音效 → 界面语言」下拉栏中直接点选，内置韩文 `Malgun Gothic` 动态回退字体保证零缺字）。
-- **Team 19705 红黑主题 MoSim 风格界面与全手柄导航**：全屏实景主菜单、FIRST 转播底栏、MoSim 风格联机大厅、单人暂停真正冻结物理时间轴（`Time.timeScale = 0`）；支持 PS5 手柄全界面导航与 PS5 / 键盘全动作自定义改键（键盘默认全空）。
-- **官方赛场原声 + 44.1 kHz 机器音效**：内置官方 FTC 赛场原声（3-2-1 语音倒计时、TeleOp 三声电铃、30 秒 Endgame 长汽笛与 0:00 终场蜂鸣器），叠加 23 组程序合成机器音效（麦轮电机变速、滚轮功率变调、升调吸球、双飞轮发射、花铲舵机、Hive 翻转和弦与 56 颗球碰撞），支持设置页调节主音量。
+支持在赛前设置与局域网大厅自由切换三款 Team 19705 实车（独立碳板 / 桦木板 / 3D 打印 PLA / 金属与双 Hub 材质区分，全车麦轮、中间轴、Pinpoint 定位全向轮、飞轮、球道滚轮与阻挡门实时物理联动）：
+
+| 车型 | 标定底盘速度（前进 / 横移 / 转向） | 发射机构与自瞄特性 | 进料与大球 Nectar 物理 | 花铲结构 |
+| :--- | :--- | :--- | :--- | :--- |
+| **VESPA Gen-1** | `2.28 m/s` / `1.98 m/s` / `415°/s` | 固定 `73°` 挡板 + 双 `77 mm` 飞轮（`4200 RPM`，`←/→ ±50`）；`300°` goBILDA 炮台（前 `±30°` 共 `60°` 死区禁射） | 接触式滚轮吸球 + 上部大球通道自动前吐；`disF`/`disB` 满 4 球停转、松 `L2` 低速反转（`-0.30`）退卡球 | 闭环 YZ 四连杆花铲（`0.000 mm` 误差） |
+| **VESPA Gen-2「TORNADO」** | `2.16 m/s` / `1.75 m/s` / `332°/s`（Pedro 实测标定，按住 `□` 开启 **Auto-Face**） | 三飞轮龙卷风（`3×104.6 mm`）+ 实车 **V3.00** 8 锚点距离联动 RPM（`4210 → 4540+ RPM`）+ Axon 可调 `48°–78°` 挡板 + `0.15 s` Block/PTO 开门延时；`±260°` 无死角连续炮台 | 窄球路高速进料（单电机 PTO 满 4 球 `0.50 s` 自动停转）；**大球 Nectar 会物理卡死在进料口**，需按 `L1` 反转吐出脱困 | 闭环 YZ 四连杆花铲 |
+| **Ri3D「汗洛」** | `2.34 m/s` / `2.02 m/s` / `430°/s`（72h 激光切割桦木板轻量化机身） | 还原 72 小时 Ri3D 扎带固定 `60°` 独立双飞轮前射（无炮台旋转，用麦轮车头对准 Hive 发射，`←/→ ±50 RPM` 调射程） | 自制浇筑 38A 硅胶宽滚轮 + `74 mm` 木板球路；**大球 Nectar 会卡在进料口**，按 `L1` 吐出 | `304 mm` 舵机绞盘拉绳可回收斜坡 |
+
+- **真实底盘与牛顿移动发射**：采用欧氏平移归一化 + 对角麦轮效率与顺滑转弯配比，消除无头斜向与边走边转掉速；发射弹道实时叠加底盘平移与炮台偏心线速度，并保留镂空 Pollen 线性空气阻力（`linearDamping = 0.25`）。
+- **接触式滚轮与防卡滞保护**：零隔空吸球，球体必须物理接触旋转硅胶滚轮后被切向卷入；内置下放防抱 Hive A-Frame 支架与花筒内收铲防卡绿管扫掠保护。
+
+### 3. 局域网最高 2v2 红蓝对抗、6 国语言与全手柄界面
+- **免服务器局域网最高 2v2 红蓝 PK（类 MC 自动搜房）**：内置 **50 Hz** 主机权威差量压缩 UDP 联机引擎（IPv4 Multicast + 多网卡子网广播 + 主动搜房自动列出同网房间，保留手动 IP / `127.0.0.1` 直连兜底），支持 1 房主 + 最多 3 客机自由点选 **红 1 / 红 2 / 蓝 1 / 蓝 2** 任意空位，每人可独立选择三款车型，红蓝双方均至少有 1 人即可开赛（`1v1` / `2v1` / `1v2` / `2v2`）；蓝方车保留 Team 19705 原版车身涂装，仅将两侧插槽队号牌换装为联盟蓝底白字 `19705`。
+- **官方规则 G407 双向判罚与红牌判负**：按车独立监控超过 4 颗球超持，超时未吐出将判 **Major Foul（给对方 +20 分）**、每 3 秒追罚与黄/红牌；在 **2:00 红蓝 PK** 中，**两黄变红触发红牌将立即 DQ 判负，对方直接获胜**！
+- **单人练习模式**：内置 **自由练习（Free Practice）** 与官方 **2:00 手动计时挑战（Timed Challenge）**（1:00 解锁 Nectar、0:30 Endgame 提示、本地 Top 5 排行榜与终局 Cell / Garden / Park 结算）。
+- **开屏 6 国语言选择与实时热切换（i18n）**：支持 **简体中文 / English / 繁體中文 / Español / 日本語 / 한국어**，首次启动弹出 6 语欢迎页自动高亮系统语言，并可在「设置 → 画面音效 → 界面语言」下拉栏随时切换（内置韩文 `Malgun Gothic` 动态回退字体保证零缺字）。
+- **多分辨率与三种显示模式**：支持 **全屏模式（切窗隐藏）**、**全屏窗口模式（切窗不隐藏）**、**窗口模式** 与全套自适应分辨率下拉选择，自动持久化保存。
+- **Team 19705 红黑主题 MoSim 风格 UI 与全界面 PS5 导航**：覆盖主菜单、开屏选语、赛前选车、4 个设置分页与全部下拉菜单、局域网大厅、暂停与结算全部 11 套界面；单人暂停真正冻结物理时间轴（`Time.timeScale = 0`）；支持 PS5 / 键盘全动作自定义改键（键盘默认全空）。
+- **官方赛场原声 + 44.1 kHz 机器音效**：内置官方 FTC 赛场原声（3-2-1 语音倒计时、TeleOp 三声电铃、30 秒 Endgame 长汽笛与 0:00 终场蜂鸣器），叠加 23 组程序合成机器与 56 颗球碰撞音效，支持主音量调节。
 
 ---
 
 ## 默认 PS5 DualSense 键位
 
-默认键位 1:1 对齐 Team 19705 `VespaGoBildaTeleOp` 布局，所有功能键与键盘键位均可在游戏内 **设置 → 按键设置** 中自定义修改（键盘默认全空）：
+默认键位 1:1 对齐 Team 19705 实车 TeleOp 布局，所有功能键与键盘键位均可在游戏内 **设置 → 按键设置** 中自定义修改（键盘默认全空）：
 
 | 按键 | 功能 | 说明 |
 | --- | --- | --- |
-| **左摇杆** | 麦轮全向平移 | 默认红方无头模式（Field-Centric） |
+| **左摇杆** | 麦轮全向平移 | 默认无头模式（Field-Centric） |
 | **右摇杆 (X)** | 车身原地旋转 | — |
-| **`L2`** (> 0.10) | 吸球滚轮 Intake | 满 4 颗确认锁定后按住自动停转 |
-| **`R2`** (> 0.10) | 供球并发射 Pollen | 同步前推球道并由 360° 炮台连续发射 |
-| **`L1`** | 反转吐球 Outtake | 最高优先级强制吐球 |
-| **`R1`** | 慢速微调 Slow Mode | 精细对位花筒与停车区 |
+| **`L2`** (> 0.10) | 吸球滚轮 Intake | 满 4 颗传感器确认锁定后自动停转防超持 |
+| **`R2`** (> 0.10) | 供球并发射 Pollen | 推动球道并连射（Gen-1 前 60° 死区禁射；Gen-2 含 `0.15 s` Block/PTO 开门延时） |
+| **`L1`** | 反转吐球 Outtake | 最高优先级强制吐球（Gen-2 / Ri3D 卡大球 Nectar 时按此脱困） |
+| **`R1`** | 慢速微调 Slow Mode | 精细对位花筒与 Loading Zone 停车区 |
 | **`十字键 ↓` / `↑`** | 花铲下放 / 收起 | 铲出 4 座 Flower 内堆叠的 Pollen |
-| **`十字键 ←` / `→`** | 手动旋转炮台 | 仅在关闭自动瞄准时生效 |
-| **`×` (Cross)** | 开关自动瞄准 | 默认开启 |
+| **`十字键 ←` / `→`** | 飞轮转速 `-50` / `+50 RPM` | 实车同款微调飞轮目标转速（支持长按连调；Gen-2 叠加在 V3.00 距离曲线上） |
+| **`×` (Cross)** | 开关自动瞄准 | 默认开启（Gen-1 控制偏航；Gen-2 同步控制 `±260°` 偏航、RPM 曲线与可变挡板） |
+| **`□` (Square)** | Auto-Face 自动对齐（VESPA 2 专属） | 按住自动将车头或车尾（取近端）对齐左摇杆移动方向 |
 | **`Create`** | 切换无头 / 有头 | Field-Centric ↔ Robot-Centric |
-| **`L3`** | 恢复默认红方零点 + 重开自瞄 | 同时按下 `L3 + R3` 防误触 |
-| **`Options`** | 暂停菜单 / UI | 仅菜单界面启用手柄导航（`×` 确认、`○` 返回、`L1/R1` 切页） |
+| **`L3`** | 恢复默认红/蓝零点 + 重开自瞄 | 同时按下 `L3 + R3` 防误触 |
+| **`Options`** | 暂停菜单 / UI | 仅在菜单界面启用手柄导航（`×` 确认、`○` 返回、`L1/R1` 切页） |
 
 ---
 
@@ -94,18 +105,20 @@
 BioBuzzSim/
 ├── Assets/
 │   ├── Audio/FTC/             # 官方 FTC 赛场原声音效（3-2-1 倒计时、TeleOp 三声铃、Endgame 汽笛、终场蜂鸣）
-│   ├── Meshes/                # 程序化 32 孔 Pollen/Nectar、五边形 GoalRib、齐平背板与蓝方 19705 号牌网格
-│   ├── Models/                # Team 19705 VESPA Gen-1 拆件模型 (VESPA_19705.glb)
+│   ├── Meshes/                # 程序化 32 孔 Pollen/Nectar、五边形 GoalRib、齐平背板与红/蓝 19705 号牌网格
+│   ├── Models/                # Team 19705 三款实车模型 (VESPA_19705.glb / VESPA2_TORNADO.glb / VESPA_RI3D.glb)
+│   ├── Physics/               # 零摩擦麦轮底盘、聚碳酸酯围栏、Pollen/Nectar 物理材质
+│   ├── Prefabs/               # 三款可运行参赛车预制体 (Gen-1 / Gen-2 TORNADO / Ri3D 汗洛)
 │   ├── Scenes/
 │   │   └── BioBuzzArena.unity # 主赛场场景
 │   ├── Scripts/
 │   │   ├── Audio/             # 44.1 kHz 程序化音效与声道池管理 (BioBuzzAudioManager)
 │   │   ├── Editor/            # 网格与贴图生成工具 (BioBuzzMeshFactory / TextureFactory)
 │   │   ├── Field/             # Hive 物理翻转、赛场重置、多机位相机 Rig
-│   │   ├── Game/              # 赛程计分、双向 G407 判罚、键位存储与 6 国语言词典 (BioBuzzLocalization)
-│   │   ├── Network/           # 60 Hz 局域网 UDP 主从同步与房间发现引擎 (BioBuzzLanManager)
-│   │   └── Robot/             # VESPA 麦轮底盘、滚轮吸球、四连杆花铲、自瞄弹道炮台与远程输入抽象
-│   └── UI/                    # MoSim 风格 UI Toolkit 界面、多语言控制器与中/韩动态字体 (YaHei / Malgun)
+│   │   ├── Game/              # 赛程计分、双向 G407 判罚、多分辨率、键位存储与 6 国语言词典 (BioBuzzLocalization)
+│   │   ├── Network/           # 50 Hz 局域网 2v2 UDP 差量主从同步与房间发现引擎 (BioBuzzLanManager)
+│   │   └── Robot/             # 麦轮底盘 (含 Auto-Face)、滚轮吸球、四连杆花铲、V3.00 自瞄炮台与远程输入抽象
+│   └── UI/                    # Team 19705 红黑 MoSim 风格 UI Toolkit 界面、全手柄控制器与中/韩动态字体
 ├── docs/images/               # README 实机预览截图
 ├── README_EN.md               # 英文版项目说明
 ├── CHANGELOG.md               # 中文版本更新日志 (v0.1 ~ v1.0)
@@ -119,7 +132,7 @@ BioBuzzSim/
 
 - **作者**：**LGXXXXXX**（FTC **Team 19705 WXYZ** 队长）
 - **AI 协作开发**：**Gemini 4 Neon**
-- **机器人模型与控制参考**：**Team 19705 WXYZ**（开源 *VESPA Gen-1* 机械结构与控制逻辑参考）
+- **机器人模型与控制参考**：**Team 19705 WXYZ**（*VESPA Gen-1*、*VESPA Gen-2 TORNADO* 与 *Ri3D「汗洛」* 机械结构与实车程序参考）
 - **界面风格参考**：**MoSimulator (MoSim)** 与 *FIRST* Live Broadcast 转播界面
 - **免责声明**：本项目为社区非官方 FTC 练习模拟器，与 *FIRST®* 或 *FIRST®* Tech Challenge 官方无隶属或背书关系；赛季规则与赛场尺寸参考公开的 FTC 2026–2027 BIOBUZZ 赛季文档。
 - **赛场音频版权声明**：`Assets/Audio/FTC/` 目录下的官方赛场提示音（3-2-1 倒计时语音、TeleOp 三声铃、Endgame 汽笛及终场蜂鸣器，取材自官方合作赛区仓库 `FIRSTChesapeake/FTC-Match-Timer`）版权归 *FIRST®* 所有，仅用于 FTC 社区非商业训练练习，**不包含在下方本项目的授权协议范围内**。

@@ -29,6 +29,7 @@ namespace BioBuzzSim.Robot
         public bool ScoopDownHeld;
         public bool ScoopUpHeld;
         public bool HasSeparateScoopUp;
+        public bool AutoFaceHeld;
 
         public byte ToggleDriveSeq;
         public byte ToggleAutoAimSeq;
@@ -56,6 +57,7 @@ namespace BioBuzzSim.Robot
                 state.OuttakeHeld = false;
                 state.ScoopDownHeld = false;
                 state.ScoopUpHeld = false;
+                state.AutoFaceHeld = false;
                 return;
             }
 
@@ -63,6 +65,7 @@ namespace BioBuzzSim.Robot
             float turn = 0f;
             float manualTurret = 0f;
             bool r3Held = false;
+            bool autoFaceHeld = false;
 
             var pads = Gamepad.all;
             for (int i = 0; i < pads.Count; i++)
@@ -87,6 +90,7 @@ namespace BioBuzzSim.Robot
                 }
 
                 if (gp.rightStickButton.isPressed) r3Held = true;
+                if (gp.buttonWest.isPressed) autoFaceHeld = true;
             }
 
             if (BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.RpmUp)) manualTurret += 1f;
@@ -116,6 +120,7 @@ namespace BioBuzzSim.Robot
             state.HasSeparateScoopUp =
                 BioBuzzKeybinds.GetGamepadBind(BioBuzzKeybinds.ActionId.ScoopUp) != BioBuzzKeybinds.GamepadBind.None ||
                 BioBuzzKeybinds.GetKey(BioBuzzKeybinds.ActionId.ScoopUp) != Key.None;
+            state.AutoFaceHeld = autoFaceHeld;
 
             if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleDriveMode))
                 unchecked { state.ToggleDriveSeq++; }

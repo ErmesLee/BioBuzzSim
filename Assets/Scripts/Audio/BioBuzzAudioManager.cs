@@ -226,8 +226,8 @@ namespace BioBuzzSim.Audio
             float targetIntensity = 0f;
             if (robotDrive != null && !robotDrive.InputLocked)
             {
-                float speedNorm = Mathf.Clamp01(robotDrive.HorizontalVelocity.magnitude / 2.06f);
-                float yawNorm = Mathf.Clamp01(Mathf.Abs(robotDrive.YawRateRad) / 4.97f);
+                float speedNorm = Mathf.Clamp01(robotDrive.HorizontalVelocity.magnitude / 2.34f);
+                float yawNorm = Mathf.Clamp01(Mathf.Abs(robotDrive.YawRateRad) / 7.24f);
                 targetIntensity = Mathf.Clamp01(Mathf.Max(speedNorm, yawNorm * 0.78f));
                 if (targetIntensity < 0.04f) targetIntensity = 0f;
             }

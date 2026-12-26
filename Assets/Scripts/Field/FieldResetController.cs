@@ -35,7 +35,7 @@ namespace BioBuzzSim.Field
                 var mgr = FindAnyObjectByType<BioBuzzSim.Game.BioBuzzMatchManager>();
                 if (mgr != null)
                 {
-                    if (mgr.CurrentPhase == BioBuzzSim.Game.BioBuzzMatchManager.MatchPhase.Playing)
+                    if (!mgr.IsLanMode && mgr.CurrentPhase == BioBuzzSim.Game.BioBuzzMatchManager.MatchPhase.Playing)
                     {
                         mgr.ResetFieldInPlace();
                     }

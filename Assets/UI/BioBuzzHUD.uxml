@@ -712,7 +712,7 @@
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-setting-row">
                             <ui:Label name="Loc_credits_cad_lbl" text="参赛机型模型" class="mosim-row-label" />
-                            <ui:Label text="Team 19705 WXYZ · VESPA Gen-1 (Open Source)" class="mosim-dark-pill" />
+                            <ui:Label text="Team 19705 WXYZ · VESPA Gen-1 / VESPA 2 TORNADO / Ri3D 汗洛" class="mosim-dark-pill" />
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-setting-row">
                             <ui:Label name="Loc_credits_rules_lbl" text="赛季规则参考" class="mosim-row-label" />

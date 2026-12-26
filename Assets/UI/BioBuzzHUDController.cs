@@ -894,9 +894,10 @@ namespace BioBuzzSim.UI
             {
                 sliderSlowSpeed.RegisterValueChangedCallback(evt =>
                 {
-                    if (matchManager?.RobotDrive != null)
+                    var drv = matchManager?.LocalRobotDrive;
+                    if (drv != null)
                     {
-                        matchManager.RobotDrive.SlowModeMultiplier = evt.newValue / 100f;
+                        drv.SlowModeMultiplier = evt.newValue / 100f;
                     }
                     if (valSlowSpeed != null) valSlowSpeed.text = $"{Mathf.RoundToInt(evt.newValue)}%";
                 });
@@ -907,9 +908,10 @@ namespace BioBuzzSim.UI
                 sliderDeadzone.RegisterValueChangedCallback(evt =>
                 {
                     float dz = evt.newValue / 100f;
-                    if (matchManager?.RobotDrive != null)
+                    var drv = matchManager?.LocalRobotDrive;
+                    if (drv != null)
                     {
-                        matchManager.RobotDrive.StickDeadzone = dz;
+                        drv.StickDeadzone = dz;
                     }
                     if (valDeadzone != null) valDeadzone.text = dz.ToString("0.00");
                 });
@@ -1156,18 +1158,20 @@ namespace BioBuzzSim.UI
 
         private void ToggleDriveMode()
         {
-            if (matchManager?.RobotDrive == null) return;
+            var drv = matchManager?.LocalRobotDrive;
+            if (drv == null) return;
             matchManager.PlayUiClick();
-            matchManager.RobotDrive.SetFieldCentric(!matchManager.RobotDrive.IsFieldCentric);
+            drv.SetFieldCentric(!drv.IsFieldCentric);
             RefreshMatchSetup();
             RefreshSettingsOverlay();
         }
 
         private void ToggleAutoAim()
         {
-            if (matchManager?.RobotShooter == null) return;
+            var sht = matchManager?.LocalRobotShooter;
+            if (sht == null) return;
             matchManager.PlayUiClick();
-            matchManager.RobotShooter.SetAutoAim(!matchManager.RobotShooter.IsAutoAimEnabled);
+            sht.SetAutoAim(!sht.IsAutoAimEnabled);
             RefreshMatchSetup();
             RefreshSettingsOverlay();
         }
@@ -2914,14 +2918,14 @@ namespace BioBuzzSim.UI
                 btnSetupCamCycle.text = GetCameraDisplayName(matchManager.PreferredCameraPreset);
             }
 
-            if (btnSetupDriveCycle != null && matchManager.RobotDrive != null)
+            if (btnSetupDriveCycle != null && matchManager.LocalRobotDrive != null)
             {
-                btnSetupDriveCycle.text = BioBuzzLocalization.T(matchManager.RobotDrive.IsFieldCentric ? "drive_field" : "drive_robot");
+                btnSetupDriveCycle.text = BioBuzzLocalization.T(matchManager.LocalRobotDrive.IsFieldCentric ? "drive_field" : "drive_robot");
             }
 
-            if (btnSetupAimToggle != null && matchManager.RobotShooter != null)
+            if (btnSetupAimToggle != null && matchManager.LocalRobotShooter != null)
             {
-                btnSetupAimToggle.EnableInClassList("mosim-toggle-track--on", matchManager.RobotShooter.IsAutoAimEnabled);
+                btnSetupAimToggle.EnableInClassList("mosim-toggle-track--on", matchManager.LocalRobotShooter.IsAutoAimEnabled);
             }
 
             if (matchManager.CameraRig != null)
@@ -3563,24 +3567,26 @@ namespace BioBuzzSim.UI
             SetVisible(paneChangelog, activeSettingsTab == SettingsTab.Changelog);
             SetVisible(btnSettingsReset, activeSettingsTab != SettingsTab.Changelog);
 
-            if (matchManager.RobotDrive != null)
+            var localDrv = matchManager.LocalRobotDrive;
+            if (localDrv != null)
             {
                 if (btnSetDriveMode != null)
                 {
-                    btnSetDriveMode.text = BioBuzzLocalization.T(matchManager.RobotDrive.IsFieldCentric ? "drive_field" : "drive_robot");
+                    btnSetDriveMode.text = BioBuzzLocalization.T(localDrv.IsFieldCentric ? "drive_field" : "drive_robot");
                 }
-                float slowPct = matchManager.RobotDrive.SlowModeMultiplier * 100f;
+                float slowPct = localDrv.SlowModeMultiplier * 100f;
                 sliderSlowSpeed?.SetValueWithoutNotify(slowPct);
                 if (valSlowSpeed != null) valSlowSpeed.text = $"{Mathf.RoundToInt(slowPct)}%";
 
-                float dzPct = matchManager.RobotDrive.StickDeadzone * 100f;
+                float dzPct = localDrv.StickDeadzone * 100f;
                 sliderDeadzone?.SetValueWithoutNotify(dzPct);
-                if (valDeadzone != null) valDeadzone.text = matchManager.RobotDrive.StickDeadzone.ToString("0.00");
+                if (valDeadzone != null) valDeadzone.text = localDrv.StickDeadzone.ToString("0.00");
             }
 
-            if (matchManager.RobotShooter != null && btnSetAutoAim != null)
+            var localSht = matchManager.LocalRobotShooter;
+            if (localSht != null && btnSetAutoAim != null)
             {
-                btnSetAutoAim.EnableInClassList("mosim-toggle-track--on", matchManager.RobotShooter.IsAutoAimEnabled);
+                btnSetAutoAim.EnableInClassList("mosim-toggle-track--on", localSht.IsAutoAimEnabled);
             }
 
             if (btnSetDefaultCam != null)

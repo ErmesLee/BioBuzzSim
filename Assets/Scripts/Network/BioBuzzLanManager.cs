@@ -881,6 +881,7 @@ namespace BioBuzzSim.Network
                     hostSlots[existingSlot].LastPacketTime = Time.unscaledTime;
                     hostSlots[existingSlot].Variant = clientVariant;
                     matchManager?.EnsureSlotRobotVariant(existingSlot, clientVariant, resetBallsAfterSwap: false);
+                    SubscribeHostEvents();
                     SendWelcome(hostSlots[existingSlot].Peer, existingSlot);
                     BroadcastLobbyRosterToAllClients();
                     return;
@@ -994,6 +995,7 @@ namespace BioBuzzSim.Network
                 inp.ScoopDownHeld = (flags & (1 << 4)) != 0;
                 inp.ScoopUpHeld = (flags & (1 << 5)) != 0;
                 inp.HasSeparateScoopUp = (flags & (1 << 6)) != 0;
+                inp.AutoFaceHeld = (flags & (1 << 7)) != 0;
 
                 inp.ToggleDriveSeq = reader.ReadByte();
                 inp.ToggleAutoAimSeq = reader.ReadByte();
@@ -1361,7 +1363,9 @@ namespace BioBuzzSim.Network
                                    (localClientInput.ResetDefaultHeadingSeq << 2) ^
                                    (localClientInput.ZeroHeadingSeq << 3) ^
                                    (localClientInput.ScoopToggleSeq << 4) ^
-                                   (localClientInput.OuttakeTapSeq << 5));
+                                   (localClientInput.OuttakeTapSeq << 5) ^
+                                   (localClientInput.RpmDownSeq << 6) ^
+                                   (localClientInput.RpmUpSeq << 7));
             bool immediateChange = flagHash != lastSentInputFlagHash || edgeHash != lastSentInputEdgeHash;
 
             if (immediateChange || now >= nextSendTime)
@@ -1563,11 +1567,11 @@ namespace BioBuzzSim.Network
 
                     if (isNewer && matchManager != null)
                     {
-                        UnpackRobotFlags(flags, out bool full, out bool aim, out bool fc, out bool scoopDep, out bool slow, out bool deadZone, out bool nectarJammed);
+                        UnpackRobotFlags(flags, out bool full, out bool aim, out bool fc, out bool scoopDep, out bool slow, out bool deadZone, out bool nectarJammed, out bool chassisAimed);
                         VespaRobotVariant netVar = rawVar < BioBuzzMatchManager.RobotVariantCount ? (VespaRobotVariant)rawVar : VespaRobotVariant.VespaGen1;
                         matchManager.EnsureSlotRobotVariant(s, netVar);
                         matchManager.GetSlotDrive(s)?.ApplyNetworkPose(pos, yaw, vel, yawRate, fc, slow, snap);
-                        matchManager.GetSlotShooter(s)?.ApplyNetworkVisualState(turret, scoopDeg, intakePwr, held, full, aim, scoopDep, deadZone, targetRpm, nectarJammed, hoodElev, snap);
+                        matchManager.GetSlotShooter(s)?.ApplyNetworkVisualState(turret, scoopDeg, intakePwr, held, full, aim, scoopDep, deadZone, targetRpm, nectarJammed, hoodElev, chassisAimed, snap);
                     }
                 }
 
@@ -1733,6 +1737,7 @@ namespace BioBuzzSim.Network
             if (inp.ScoopDownHeld) flags |= 1 << 4;
             if (inp.ScoopUpHeld) flags |= 1 << 5;
             if (inp.HasSeparateScoopUp) flags |= 1 << 6;
+            if (inp.AutoFaceHeld) flags |= 1 << 7;
             return flags;
         }
 
@@ -2108,10 +2113,11 @@ namespace BioBuzzSim.Network
             if (drive != null && drive.IsSlowMode) f |= 1 << 4;
             if (shooter != null && shooter.IsTargetInTurretDeadZone) f |= 1 << 5;
             if (shooter != null && shooter.IsNectarJammedInIntake) f |= 1 << 6;
+            if (shooter != null && shooter.IsChassisAimedAtTarget) f |= 1 << 7;
             return f;
         }
 
-        private static void UnpackRobotFlags(byte f, out bool full, out bool aim, out bool fieldCentric, out bool scoopDep, out bool slow, out bool deadZone, out bool nectarJammed)
+        private static void UnpackRobotFlags(byte f, out bool full, out bool aim, out bool fieldCentric, out bool scoopDep, out bool slow, out bool deadZone, out bool nectarJammed, out bool chassisAimed)
         {
             full = (f & (1 << 0)) != 0;
             aim = (f & (1 << 1)) != 0;
@@ -2120,6 +2126,7 @@ namespace BioBuzzSim.Network
             slow = (f & (1 << 4)) != 0;
             deadZone = (f & (1 << 5)) != 0;
             nectarJammed = (f & (1 << 6)) != 0;
+            chassisAimed = (f & (1 << 7)) != 0;
         }
 
         private void WriteRobotTransform(VespaDrivetrainController drive, VespaTurretAndShooter shooter)

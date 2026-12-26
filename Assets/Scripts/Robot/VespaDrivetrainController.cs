@@ -29,6 +29,13 @@ namespace BioBuzzSim.Robot
         [Header("Drive Mode")]
         [SerializeField] private bool fieldCentric = true;
         [SerializeField] private float driverHeadingOffsetDeg = 90f; // Red Driver Station faces +X (90 deg yaw)
+        [SerializeField] private bool enableAutoFaceChassis = false; // VESPA Gen-2 Hold Square (Xbox X) Auto-Face
+
+        // Exact VespaIIDriveConstants.java Auto-Face calibration
+        private const float AutoFaceStickDeadband = 0.18f;
+        private const float AutoFaceKp = 0.90f;
+        private const float AutoFaceMaxRotate = 0.65f;
+        private const float AutoFaceHeadingDeadbandDeg = 2.0f;
 
         private Rigidbody rb;
         private BioBuzzAudioManager audioManager;
@@ -38,6 +45,9 @@ namespace BioBuzzSim.Robot
         private Vector3 initialPosition;
         private Quaternion initialRotation;
         private float initialDriverHeadingOffsetDeg;
+        private bool autoFaceHasTarget;
+        private float autoFaceTargetYawDeg;
+        private bool prevAutoFaceHeld;
 
         private RobotRemoteInputState remoteInput;
         private byte lastRemoteToggleDriveSeq;
@@ -152,6 +162,8 @@ namespace BioBuzzSim.Robot
         public RobotControlSource ControlSource { get; set; } = RobotControlSource.LocalHardware;
         public bool IsLocalAudioOwner { get; set; } = true;
         public bool IsFieldCentric => fieldCentric;
+        public bool EnableAutoFaceChassis => enableAutoFaceChassis;
+        public bool IsAutoFaceActive => autoFaceHasTarget;
         public bool IsSlowMode { get; private set; }
         public Vector3 HorizontalVelocity => currentHorizontalVel;
         public float YawRateRad => currentYawRateRad;
@@ -485,29 +497,70 @@ namespace BioBuzzSim.Robot
             Vector2 moveInput;
             float turnInput;
             bool slowHeld;
+            bool autoFaceHeld;
             if (ControlSource == RobotControlSource.RemoteInjected)
             {
                 moveInput = remoteInput.Move;
                 turnInput = remoteInput.Turn;
                 slowHeld = remoteInput.SlowHeld;
+                autoFaceHeld = remoteInput.AutoFaceHeld;
             }
             else
             {
-                ReadDriveInputs(out moveInput, out turnInput, out slowHeld);
+                ReadDriveInputs(out moveInput, out turnInput, out slowHeld, out autoFaceHeld);
             }
             IsSlowMode = slowHeld;
 
             float speedScale = slowHeld ? slowModeMultiplier : 1f;
 
-            // Exact replica of VespaDriveSubsystem.driveFieldCentric / driveRobotCentric:
-            //   forward = -left_stick_y, strafe = left_stick_x, rotate = right_stick_x
-            //   rotX = strafe * cos(-h) - forward * sin(-h)
-            //   rotY = strafe * sin(-h) + forward * cos(-h)
-            //   denominator = max(|rotY| + |rotX| + |rotate|, 1.0)
-            //   lf = (rotY + rotX + rotate) / denominator, etc.
+            // Exact replica of VespaDriveSubsystem / VespaIIDriveSubsystem:
             float forward = Mathf.Clamp(moveInput.y, -1f, 1f);
             float strafe = Mathf.Clamp(moveInput.x, -1f, 1f);
             float rotate = Mathf.Clamp(turnInput, -1f, 1f);
+
+            // Real VESPA Gen-2 Hold Square (Xbox X) Auto-Face from VespaIIDriveSubsystem.java:
+            // Chooses nose or rear (whichever needs less rotation) and aligns smoothly with left-stick motion!
+            if (enableAutoFaceChassis && autoFaceHeld)
+            {
+                float robotYawDeg = transform.eulerAngles.y;
+                if (!prevAutoFaceHeld)
+                {
+                    autoFaceTargetYawDeg = robotYawDeg;
+                    autoFaceHasTarget = true;
+                }
+
+                float stickMag = Mathf.Sqrt(forward * forward + strafe * strafe);
+                if (stickMag > AutoFaceStickDeadband)
+                {
+                    Quaternion driverFrameAf = Quaternion.Euler(0f, driverHeadingOffsetDeg, 0f);
+                    Vector3 fieldCmdAf = driverFrameAf * new Vector3(strafe, 0f, forward);
+                    float motionYawDeg = Mathf.Atan2(fieldCmdAf.x, fieldCmdAf.z) * Mathf.Rad2Deg;
+                    float noseErr = Mathf.DeltaAngle(robotYawDeg, motionYawDeg);
+                    float rearErr = Mathf.DeltaAngle(robotYawDeg, motionYawDeg + 180f);
+                    autoFaceTargetYawDeg = Mathf.Abs(rearErr) < Mathf.Abs(noseErr)
+                        ? motionYawDeg + 180f
+                        : motionYawDeg;
+                    autoFaceHasTarget = true;
+                }
+
+                if (autoFaceHasTarget)
+                {
+                    float errDeg = Mathf.DeltaAngle(robotYawDeg, autoFaceTargetYawDeg);
+                    if (Mathf.Abs(errDeg) <= AutoFaceHeadingDeadbandDeg)
+                    {
+                        rotate = 0f;
+                    }
+                    else
+                    {
+                        rotate = Mathf.Clamp((errDeg * Mathf.Deg2Rad) * AutoFaceKp, -AutoFaceMaxRotate, AutoFaceMaxRotate);
+                    }
+                }
+            }
+            else
+            {
+                autoFaceHasTarget = false;
+            }
+            prevAutoFaceHeld = autoFaceHeld;
 
             float rotY;
             float rotX;
@@ -669,11 +722,12 @@ namespace BioBuzzSim.Robot
             return false;
         }
 
-        private void ReadDriveInputs(out Vector2 move, out float turn, out bool slow)
+        private void ReadDriveInputs(out Vector2 move, out float turn, out bool slow, out bool autoFace)
         {
             move = Vector2.zero;
             turn = 0f;
             slow = false;
+            autoFace = false;
 
             // Scan all connected gamepads so USB/Bluetooth DualSense or XInput always responds
             var pads = Gamepad.all;
@@ -681,6 +735,8 @@ namespace BioBuzzSim.Robot
             {
                 Gamepad gp = pads[i];
                 if (gp == null) continue;
+
+                if (gp.buttonWest.isPressed) autoFace = true;
 
                 Vector2 ls = gp.leftStick.ReadValue();
                 if (ls.magnitude > stickDeadzone)
