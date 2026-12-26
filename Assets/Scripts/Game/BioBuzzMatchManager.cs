@@ -334,10 +334,6 @@ namespace BioBuzzSim.Game
             LoadPreferences();
             ResolveSceneReferences();
             EnsureAudioManagerReady();
-            if (GetComponent<BioBuzzChristmasEasterEgg>() == null)
-            {
-                gameObject.AddComponent<BioBuzzChristmasEasterEgg>();
-            }
         }
 
         private void Start()
