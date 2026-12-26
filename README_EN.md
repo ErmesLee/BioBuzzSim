@@ -11,12 +11,12 @@
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2064--bit-2563eb?style=flat-square)](#getting-started)
 
-A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST Tech Challenge (FTC) BIOBUZZ™** season, built in **Unity 6.7 LTS (URP)** for realistic **PS5 DualSense** TeleOp practice, Newtonian arena physics, and serverless **LAN up-to-2v2 Red vs Blue PK**, featuring three playable **Team 19705 WXYZ** robots: **VESPA Gen-1**, **VESPA Gen-2 "TORNADO"**, and **Ri3D "HanLuo"**.
+A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST Tech Challenge (FTC) BIOBUZZ™** season, built in **Unity 6.7 LTS (URP)** for realistic **PS5 DualSense** TeleOp practice, Newtonian arena physics, and serverless **LAN up-to-2v2 Red vs Blue PK**, featuring three playable **Team 19705 WXYZ** robots: **VESPA Gen-1**, **VESPA Gen-2 "TORNADO"**, and **Ri3D**.
 
 > [!NOTE]
 > **Prebuilt Release vs `main` Branch**:
 > - The latest prebuilt standalone Windows 64-bit release is **`v1.0`** (with VESPA Gen-1 and the v1.0-exclusive Christmas Easter eggs). Download `BioBuzzSim_v1.0_Win64.zip` from [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest), unzip, and run `BioBuzzSim.exe` (if Windows SmartScreen prompts for an unsigned app, click **More info → Run anyway**).
-> - The `main` branch contains the upcoming **`v1.1` work-in-progress upgrades** (playable **VESPA Gen-2 "TORNADO"** & **Ri3D "HanLuo"**, authentic V3.00 shooter/Auto-Face code port, multi-resolution & display modes, articulated spinning Mecanum wheels & flywheels, first-launch 6-language splash, and full 11-screen gamepad UI navigation) — build from source below to try them now.
+> - The `main` branch contains the upcoming **`v1.1` work-in-progress upgrades** (playable **VESPA Gen-2 "TORNADO"** & **Ri3D**, authentic V3.00 shooter/Auto-Face code port, multi-resolution & display modes, articulated spinning Mecanum wheels & flywheels, first-launch 6-language splash, and full 11-screen gamepad UI navigation) — build from source below to try them now.
 
 ---
 
@@ -42,7 +42,7 @@ Switch freely among three authentic Team 19705 WXYZ robots in Match Setup and th
 | :--- | :--- | :--- | :--- | :--- |
 | **VESPA Gen-1** | `2.28 m/s` / `1.98 m/s` / `415°/s` | Fixed `73°` hood + dual `77 mm` flywheels (`4200 RPM`, D-Pad `←/→ ±50`); `300°` goBILDA turret (front `±30°` / `60°` dead zone blocks fire) | Contact roller intake + overhead Nectar auto-bypass; dual-sensor `disF`/`disB` stops at 4 & auto-reverses (`-0.30`) on `L2` release | Closed-loop YZ 4-bar scoop (`0.000 mm` pin error) |
 | **VESPA Gen-2 "TORNADO"** | `2.16 m/s` / `1.75 m/s` / `332°/s` (Pedro-measured; hold `□` for **Auto-Face**) | Triple `104.6 mm` Tornado flywheels + real **V3.00** 8-anchor distance-LUT RPM (`4210 → 4540+ RPM`) + Axon `48°–78°` adjustable hood + `0.15 s` Block/PTO gate delay; `±260°` zero-dead-zone turret | Narrow high-speed path (single-motor PTO stops intake after `0.50 s` full); **91 mm Nectar jams in the front roller** until cleared with `L1` | Closed-loop YZ 4-bar scoop |
-| **Ri3D "HanLuo"** | `2.34 m/s` / `2.02 m/s` / `430°/s` (72h laser-cut birch plywood build) | Authentic 72h zip-tied fixed `60°` forward dual-flywheel shooter (aim with Mecanum chassis toward the Hive; D-Pad `←/→ ±50 RPM`) | Custom-cast 38A silicone wide roller + `74 mm` wood path; **91 mm Nectar jams at intake** until cleared with `L1` | `304 mm` servo-string retractable ramp |
+| **Ri3D** | `2.34 m/s` / `2.02 m/s` / `430°/s` (72h laser-cut birch plywood build) | Authentic 72h zip-tied fixed `60°` forward dual-flywheel shooter (aim with Mecanum chassis toward the Hive; D-Pad `←/→ ±50 RPM`) | Custom-cast 38A silicone wide roller + `74 mm` wood path; **91 mm Nectar jams at intake** until cleared with `L1` | `304 mm` servo-string retractable ramp |
 
 - **Recalibrated Mecanum Kinematics & Newtonian Moving Shots**: Euclidean translation + diagonal roller efficiency with smooth turn-budget sharing eliminates Field-Centric diagonal speed dips; launched Pollen inherit real chassis translation and turret offset velocity with linear aerodynamic drag (`linearDamping = 0.25`).
 - **Contact-Only Rollers & Anti-Jam Scoop Guards**: Zero air-gap vacuum suction — balls must physically touch spinning rollers to enter; includes downward Hive A-Frame anti-hook and upward Flower green-pipe sweep protection.
@@ -108,7 +108,7 @@ BioBuzzSim/
 │   ├── Meshes/                # Procedural 32-hole Pollen/Nectar, pentagonal GoalRib, flush back skin & Red/Blue 19705 plates
 │   ├── Models/                # Team 19705 segmented CAD models (VESPA_19705.glb / VESPA2_TORNADO.glb / VESPA_RI3D.glb)
 │   ├── Physics/               # Zero-friction Mecanum skid, polycarbonate wall & Pollen/Nectar physics materials
-│   ├── Prefabs/               # Playable robot prefabs (Gen-1 / Gen-2 TORNADO / Ri3D HanLuo)
+│   ├── Prefabs/               # Playable robot prefabs (Gen-1 / Gen-2 TORNADO / Ri3D)
 │   ├── Scenes/
 │   │   └── BioBuzzArena.unity # Main competition arena scene
 │   ├── Scripts/
@@ -132,7 +132,7 @@ BioBuzzSim/
 
 - **Author**: **LGXXXXXX** (Captain of FTC **Team 19705 WXYZ**)
 - **AI Co-Development**: **Gemini 4 Neon**
-- **Robot CAD & TeleOp Reference**: **Team 19705 WXYZ** (*VESPA Gen-1*, *VESPA Gen-2 TORNADO*, and *Ri3D "HanLuo"* CAD & competition code)
+- **Robot CAD & TeleOp Reference**: **Team 19705 WXYZ** (*VESPA Gen-1*, *VESPA Gen-2 TORNADO*, and *Ri3D* CAD & competition code)
 - **UI Inspiration**: **MoSimulator (MoSim)** & *FIRST* Live Broadcast graphics
 - **Disclaimer**: This is an unofficial community-made FTC practice simulator and is not affiliated with or endorsed by *FIRST®* or *FIRST®* Tech Challenge. Field dimensions and rules reference publicly available FTC 2026–2027 BIOBUZZ season materials.
 - **Arena Audio Notice**: Official arena sound cues under `Assets/Audio/FTC/` (3-2-1 voice countdown, TeleOp 3-bell, Endgame whistle, and match-end buzzer, sourced from `FIRSTChesapeake/FTC-Match-Timer`) remain copyright *FIRST®*, are included strictly for non-commercial FTC community practice, and are **excluded from the license below**.

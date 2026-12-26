@@ -2082,7 +2082,7 @@ namespace BioBuzzSim.Robot
         private Vector3 GetScoopBladeLocalOffset()
         {
             if (robotVariant == VespaRobotVariant.VespaGen2Tornado) return new Vector3(0f, 0.125f, 0.008f);
-            if (robotVariant == VespaRobotVariant.VespaRi3D) return new Vector3(0f, 0.118f, 0.020f);
+            if (robotVariant == VespaRobotVariant.VespaRi3D) return new Vector3(0f, 0.118f, -0.017f);
             return new Vector3(0f, 0.1135f, 0.056f);
         }
 

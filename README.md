@@ -11,12 +11,12 @@
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2064--bit-2563eb?style=flat-square)](#从源码运行)
 
-**FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** 3D 赛场驾驶模拟器，专为 **PS5 DualSense** 手柄驾驶熟练度训练、真实物理机制仿真与局域网最高 **2v2** 红蓝对抗打造，内置 **Team 19705 WXYZ** 三代实战车型：**VESPA Gen-1**、**VESPA Gen-2「TORNADO」** 与 **Ri3D「汗洛」**。
+**FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** 3D 赛场驾驶模拟器，专为 **PS5 DualSense** 手柄驾驶熟练度训练、真实物理机制仿真与局域网最高 **2v2** 红蓝对抗打造，内置 **Team 19705 WXYZ** 三代实战车型：**VESPA Gen-1**、**VESPA Gen-2「TORNADO」** 与 **Ri3D**。
 
 > [!NOTE]
 > **预编译发行版 vs `main` 开发分支**：
 > - 最新预编译免安装版为 **`v1.0` 正式版**（含圣诞限定彩蛋与 VESPA Gen-1），请前往 [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest) 下载 `BioBuzzSim_v1.0_Win64.zip`，解压后双击 `BioBuzzSim.exe` 即可开练（如 Windows SmartScreen 提示未知发布者，点击「更多信息 → 仍要运行」）。
-> - 当前 `main` 分支包含正在累积的 **`v1.1` 升级内容**（新增 VESPA Gen-2「TORNADO」与 Ri3D「汗洛」整车、实车 V3.00 发射与 Auto-Face 代码复刻、多分辨率 / 显示模式、全车麦轮与飞轮联动、开屏 6 国语言选择与全界面手柄导航），从源码运行即可抢先体验。
+> - 当前 `main` 分支包含正在累积的 **`v1.1` 升级内容**（新增 VESPA Gen-2「TORNADO」与 Ri3D 整车、实车 V3.00 发射与 Auto-Face 代码复刻、多分辨率 / 显示模式、全车麦轮与飞轮联动、开屏 6 国语言选择与全界面手柄导航），从源码运行即可抢先体验。
 
 ---
 
@@ -42,7 +42,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **VESPA Gen-1** | `2.28 m/s` / `1.98 m/s` / `415°/s` | 固定 `73°` 挡板 + 双 `77 mm` 飞轮（`4200 RPM`，`←/→ ±50`）；`300°` goBILDA 炮台（前 `±30°` 共 `60°` 死区禁射） | 接触式滚轮吸球 + 上部大球通道自动前吐；`disF`/`disB` 满 4 球停转、松 `L2` 低速反转（`-0.30`）退卡球 | 闭环 YZ 四连杆花铲（`0.000 mm` 误差） |
 | **VESPA Gen-2「TORNADO」** | `2.16 m/s` / `1.75 m/s` / `332°/s`（Pedro 实测标定，按住 `□` 开启 **Auto-Face**） | 三飞轮龙卷风（`3×104.6 mm`）+ 实车 **V3.00** 8 锚点距离联动 RPM（`4210 → 4540+ RPM`）+ Axon 可调 `48°–78°` 挡板 + `0.15 s` Block/PTO 开门延时；`±260°` 无死角连续炮台 | 窄球路高速进料（单电机 PTO 满 4 球 `0.50 s` 自动停转）；**大球 Nectar 会物理卡死在进料口**，需按 `L1` 反转吐出脱困 | 闭环 YZ 四连杆花铲 |
-| **Ri3D「汗洛」** | `2.34 m/s` / `2.02 m/s` / `430°/s`（72h 激光切割桦木板轻量化机身） | 还原 72 小时 Ri3D 扎带固定 `60°` 独立双飞轮前射（无炮台旋转，用麦轮车头对准 Hive 发射，`←/→ ±50 RPM` 调射程） | 自制浇筑 38A 硅胶宽滚轮 + `74 mm` 木板球路；**大球 Nectar 会卡在进料口**，按 `L1` 吐出 | `304 mm` 舵机绞盘拉绳可回收斜坡 |
+| **Ri3D** | `2.34 m/s` / `2.02 m/s` / `430°/s`（72h 激光切割桦木板轻量化机身） | 还原 72 小时 Ri3D 扎带固定 `60°` 独立双飞轮前射（无炮台旋转，用麦轮车头对准 Hive 发射，`←/→ ±50 RPM` 调射程） | 自制浇筑 38A 硅胶宽滚轮 + `74 mm` 木板球路；**大球 Nectar 会卡在进料口**，按 `L1` 吐出 | `304 mm` 舵机绞盘拉绳可回收斜坡 |
 
 - **真实底盘与牛顿移动发射**：采用欧氏平移归一化 + 对角麦轮效率与顺滑转弯配比，消除无头斜向与边走边转掉速；发射弹道实时叠加底盘平移与炮台偏心线速度，并保留镂空 Pollen 线性空气阻力（`linearDamping = 0.25`）。
 - **接触式滚轮与防卡滞保护**：零隔空吸球，球体必须物理接触旋转硅胶滚轮后被切向卷入；内置下放防抱 Hive A-Frame 支架与花筒内收铲防卡绿管扫掠保护。
@@ -108,7 +108,7 @@ BioBuzzSim/
 │   ├── Meshes/                # 程序化 32 孔 Pollen/Nectar、五边形 GoalRib、齐平背板与红/蓝 19705 号牌网格
 │   ├── Models/                # Team 19705 三款实车模型 (VESPA_19705.glb / VESPA2_TORNADO.glb / VESPA_RI3D.glb)
 │   ├── Physics/               # 零摩擦麦轮底盘、聚碳酸酯围栏、Pollen/Nectar 物理材质
-│   ├── Prefabs/               # 三款可运行参赛车预制体 (Gen-1 / Gen-2 TORNADO / Ri3D 汗洛)
+│   ├── Prefabs/               # 三款可运行参赛车预制体 (Gen-1 / Gen-2 TORNADO / Ri3D)
 │   ├── Scenes/
 │   │   └── BioBuzzArena.unity # 主赛场场景
 │   ├── Scripts/
@@ -132,7 +132,7 @@ BioBuzzSim/
 
 - **作者**：**LGXXXXXX**（FTC **Team 19705 WXYZ** 队长）
 - **AI 协作开发**：**Gemini 4 Neon**
-- **机器人模型与控制参考**：**Team 19705 WXYZ**（*VESPA Gen-1*、*VESPA Gen-2 TORNADO* 与 *Ri3D「汗洛」* 机械结构与实车程序参考）
+- **机器人模型与控制参考**：**Team 19705 WXYZ**（*VESPA Gen-1*、*VESPA Gen-2 TORNADO* 与 *Ri3D* 机械结构与实车程序参考）
 - **界面风格参考**：**MoSimulator (MoSim)** 与 *FIRST* Live Broadcast 转播界面
 - **免责声明**：本项目为社区非官方 FTC 练习模拟器，与 *FIRST®* 或 *FIRST®* Tech Challenge 官方无隶属或背书关系；赛季规则与赛场尺寸参考公开的 FTC 2026–2027 BIOBUZZ 赛季文档。
 - **赛场音频版权声明**：`Assets/Audio/FTC/` 目录下的官方赛场提示音（3-2-1 倒计时语音、TeleOp 三声铃、Endgame 汽笛及终场蜂鸣器，取材自官方合作赛区仓库 `FIRSTChesapeake/FTC-Match-Timer`）版权归 *FIRST®* 所有，仅用于 FTC 社区非商业训练练习，**不包含在下方本项目的授权协议范围内**。
