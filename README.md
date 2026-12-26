@@ -4,7 +4,7 @@
   <b>简体中文</b> &nbsp;|&nbsp; <a href="README_EN.md">English</a>
 </p>
 
-[![Release](https://img.shields.io/badge/release-v1.1-16a34a?style=flat-square)](https://github.com/ErmesLee/BioBuzzSim/releases/latest)
+[![Release](https://img.shields.io/badge/release-v1.1.1-16a34a?style=flat-square)](https://github.com/ErmesLee/BioBuzzSim/releases/latest)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
 [![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-局域网最高-2v2-红蓝对抗6-国语言与全手柄界面)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
@@ -13,7 +13,7 @@
 **FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** 3D 赛场驾驶模拟器，专为 **PS5 DualSense** 手柄驾驶熟练度训练、真实物理机制仿真与局域网最高 **2v2** 红蓝对抗打造，内置 **Team 19705 WXYZ** 三代实战车型：**VESPA Gen-1**、**VESPA Gen-2「TORNADO」** 与 **Ri3D**。
 
 > [!TIP]
-> **Windows 免安装直接开练**：最新 **`v1.1` 正式版** 已支持三款 19705 实车、实车 V3.00 弹道、非常规 G407 判罚与多分辨率显示，可前往 [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest) 下载 `BioBuzzSim_v1.1_Win64.zip`，解压后双击 `BioBuzzSim.exe` 即可开练（如 Windows SmartScreen 提示未知发布者，点击「更多信息 → 仍要运行」）。
+> **Windows 免安装直接开练**：最新 **`v1.1.1` 正式版** 已支持三款 19705 实车、VESPA 1/2 分车型实车默认键位、实车 V3.00 弹道、非常规 G407 判罚与多分辨率显示，可前往 [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest) 下载 `BioBuzzSim_v1.1.1_Win64.zip`，解压后双击 `BioBuzzSim.exe` 即可开练（如 Windows SmartScreen 提示未知发布者，点击「更多信息 → 仍要运行」）。
 
 ---
 
@@ -55,25 +55,25 @@
 
 ---
 
-## 默认 PS5 DualSense 键位
+## 默认 PS5 DualSense 键位（分车型 1:1 对齐实车程序）
 
-默认键位 1:1 对齐 Team 19705 实车 TeleOp 布局，所有功能键与键盘键位均可在游戏内 **设置 → 按键设置** 中自定义修改（键盘默认全空）：
+默认 PS5 键位按车型独立存储，分别 1:1 对齐 **VESPA Gen-1**（`VespaGoBildaTeleOp.java`）与 **VESPA Gen-2「TORNADO」**（`VespaIIMatchTeleOp.java` V3.00）实车比赛程序；所有功能键与键盘键位均可在游戏内 **设置 → 按键设置** 中按车型自由修改（键盘默认全空）：
 
-| 按键 | 功能 | 说明 |
-| --- | --- | --- |
-| **左摇杆** | 麦轮全向平移 | 默认无头模式（Field-Centric） |
-| **右摇杆 (X)** | 车身原地旋转 | — |
-| **`L2`** (> 0.10) | 吸球滚轮 Intake | 满 4 颗传感器确认锁定后自动停转防超持 |
-| **`R2`** (> 0.10) | 供球并发射 Pollen | 推动球道并连射（Gen-1 前 60° 死区禁射；Gen-2 含 `0.15 s` Block/PTO 开门延时） |
-| **`L1`** | 反转吐球 Outtake | 最高优先级强制吐球（Gen-2 / Ri3D 卡大球 Nectar 时按此脱困） |
-| **`R1`** | 慢速微调 Slow Mode | 精细对位花筒与 Loading Zone 停车区 |
-| **`十字键 ↓` / `↑`** | 花铲下放 / 收起 | 铲出 4 座 Flower 内堆叠的 Pollen |
-| **`十字键 ←` / `→`** | 飞轮转速 `-50` / `+50 RPM` | 实车同款微调飞轮目标转速（支持长按连调；Gen-2 叠加在 V3.00 距离曲线上） |
-| **`×` (Cross)** | 开关自动瞄准 | 默认开启（Gen-1 控制偏航；Gen-2 同步控制 `±260°` 偏航、RPM 曲线与可变挡板） |
-| **`□` (Square)** | Auto-Face 自动对齐（VESPA 2 专属） | 按住自动将车头或车尾（取近端）对齐左摇杆移动方向 |
-| **`Create`** | 切换无头 / 有头 | Field-Centric ↔ Robot-Centric |
-| **`L3`** | 恢复默认红/蓝零点 + 重开自瞄 | 同时按下 `L3 + R3` 防误触 |
-| **`Options`** | 暂停菜单 / UI | 仅在菜单界面启用手柄导航（`×` 确认、`○` 返回、`L1/R1` 切页） |
+| 功能 | **VESPA Gen-1** | **VESPA Gen-2「TORNADO」** | **Ri3D** | 说明 |
+| :--- | :---: | :---: | :---: | :--- |
+| 麦轮全向平移 | 左摇杆 | 左摇杆 | 左摇杆 | 默认无头模式（Field-Centric） |
+| 车身原地旋转 | 右摇杆 (X) | 右摇杆 (X) | 右摇杆 (X) | — |
+| 吸球滚轮 Intake | **`L2`** | **`L2`** | **`L2`** | 满 4 颗传感器确认锁定后自动停转防超持 |
+| 供球并发射 Pollen | **`R2`** | **`R2`** | **`R2`** | Gen-1 前 60° 死区禁射；Gen-2 含 `0.15 s` Block/PTO 开门延时 |
+| 反转吐球 Outtake | **`L1`** | **`L1`**（发射中不打断） | **`L1`** | Gen-1/Ri3D 最高优先级；Gen-2 对齐 `L1 && !R2` |
+| 花铲下放 / 收起 | **`十字键 ↓ / ↑`** | **`十字键 ↓ / ↑`** | **`十字键 ↓ / ↑`** | 铲出 4 座 Flower 内堆叠的 Pollen |
+| 自动朝向 Auto-Face | 未绑定 | **`□` (Square)** | 未绑定 | 按住自动将车头或车尾（取近端）对齐左摇杆移动方向 |
+| 恢复默认零点 + 自瞄 | **`L3`**（`L3+R3` 防误触） | **`R1`**（松 `R2` 且静止防误触） | **`L3`** | 1:1 对齐实车 Pinpoint 定位重置键位 |
+| 飞轮转速 `-50 / +50 RPM` | **`十字键 ← / →`** | 未绑定（V3.00 自动查表） | **`十字键 ← / →`** | Gen-2 比赛版按距离自动算转速与挡板角（可手动重绑微调） |
+| 开关自动瞄准 | **`×` (Cross)** | 未绑定（V3.00 全程常开） | 未绑定（固定前射） | — |
+| 切换无头 / 有头 | **`Create`** | 未绑定（V3.00 无头常开） | **`Create`** | Field-Centric ↔ Robot-Centric |
+| 慢速微调 Slow Mode | 未绑定（可选自绑） | 未绑定（可选自绑） | 未绑定（可选自绑） | 实车程序无慢速键，需要可在按键设置自行绑定 |
+| 暂停菜单 / UI | **`Options`** | **`Options`** | **`Options`** | 仅在菜单界面启用手柄导航（`×` 确认、`○` 返回、`L1/R1` 切页） |
 
 ---
 
@@ -118,8 +118,8 @@ BioBuzzSim/
 │   └── UI/                    # Team 19705 红黑 MoSim 风格 UI Toolkit 界面、全手柄控制器与中/韩动态字体
 ├── docs/images/               # README 实机预览截图
 ├── README_EN.md               # 英文版项目说明
-├── CHANGELOG.md               # 中文版本更新日志 (v0.1 ~ v1.1)
-├── CHANGELOG_EN.md            # 英文版本更新日志 (v0.1 ~ v1.1)
+├── CHANGELOG.md               # 中文版本更新日志 (v0.1 ~ v1.1.1)
+├── CHANGELOG_EN.md            # 英文版本更新日志 (v0.1 ~ v1.1.1)
 └── LICENSE                    # CC BY-NC-SA 4.0 非商业开放源码协议
 ```
 

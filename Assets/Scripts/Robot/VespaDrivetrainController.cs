@@ -686,22 +686,38 @@ namespace BioBuzzSim.Robot
                 return;
             }
 
-            // Toggle Field / Robot Centric (rebindable PS5 + Keyboard; PS5 default: Create)
+            // Toggle Field / Robot Centric (Gen-1/Ri3D default: Create; Gen-2 V3.00 default: None)
             if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleDriveMode))
             {
                 fieldCentric = !fieldCentric;
                 if (IsLocalAudioOwner) audioManager?.PlayToggle(fieldCentric);
             }
 
-            // 1:1 with Team 19705 VespaGoBildaTeleOp.java L320-345:
-            // L3 alone (ignored if R3 is also held) restores default field-centric alignment
-            // and re-enables turret Auto-Aim without setting a rotated chassis heading as forward.
-            if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ResetDefaultHeading) && !IsRightStickButtonHeld())
+            // 1:1 with real Team 19705 Pinpoint pose/heading reset guards:
+            //   - Gen-1 (VespaGoBildaTeleOp.java L320): L3 alone (ignored while R3 is held)
+            //   - Gen-2 (VespaIIMatchTeleOpBase.java L123): R1 while !R2 and sticks idle (< 0.08)
+            if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ResetDefaultHeading))
             {
-                driverHeadingOffsetDeg = initialDriverHeadingOffsetDeg;
                 if (robotShooter == null) robotShooter = GetComponent<VespaTurretAndShooter>();
-                robotShooter?.SetAutoAim(true);
-                if (IsLocalAudioOwner) audioManager?.PlayToggle(true);
+                bool isGen2 = robotShooter != null && robotShooter.RobotVariant == VespaRobotVariant.VespaGen2Tornado;
+                bool resetGuardPass;
+                if (isGen2)
+                {
+                    ReadDriveInputs(out Vector2 mNow, out float tNow, out _, out _);
+                    bool fireNow = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.Fire, 0.10f);
+                    resetGuardPass = !fireNow && mNow.magnitude < 0.08f && Mathf.Abs(tNow) < 0.08f;
+                }
+                else
+                {
+                    resetGuardPass = !IsRightStickButtonHeld();
+                }
+
+                if (resetGuardPass)
+                {
+                    driverHeadingOffsetDeg = initialDriverHeadingOffsetDeg;
+                    robotShooter?.SetAutoAim(true);
+                    if (IsLocalAudioOwner) audioManager?.PlayToggle(true);
+                }
             }
 
             // Optional custom bind (default None): calibrate current chassis facing as field-centric forward
@@ -735,8 +751,6 @@ namespace BioBuzzSim.Robot
             {
                 Gamepad gp = pads[i];
                 if (gp == null) continue;
-
-                if (gp.buttonWest.isPressed) autoFace = true;
 
                 Vector2 ls = gp.leftStick.ReadValue();
                 if (ls.magnitude > stickDeadzone)
@@ -781,10 +795,16 @@ namespace BioBuzzSim.Robot
                 turn = kt;
             }
 
-            // Slow mode (rebindable PS5 + Keyboard; PS5 default: R1)
+            // Slow mode (rebindable PS5 + Keyboard; default None on real Team 19705 TeleOps)
             if (BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.SlowMode))
             {
                 slow = true;
+            }
+
+            // VESPA Gen-2 Auto-Face (rebindable PS5 + Keyboard; Gen-2 default: PS5 Square)
+            if (BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.AutoFace))
+            {
+                autoFace = true;
             }
         }
 

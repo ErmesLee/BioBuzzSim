@@ -1129,8 +1129,12 @@ namespace BioBuzzSim.Robot
                 OnMechanismEvent?.Invoke(RobotSlotIndex, MechEventScoop, (byte)(scoopDeployed ? 1 : 0));
             }
 
-            // Outtake / Spit reverse rollers (rebindable PS5 + Keyboard; PS5 default: L1, highest priority)
-            if (outtakeHeld || outtakeTapped)
+            // Outtake / Spit reverse rollers (PS5 default: L1):
+            //   - Gen-1 / Ri3D (VespaGoBildaTeleOp.java): L1 has highest priority, overrides Fire
+            //   - Gen-2 (VespaIIMatchTeleOpBase.java L118): eject = L1 && !R2 (does not interrupt active Fire)
+            bool allowOuttake = (outtakeHeld || outtakeTapped) &&
+                !(robotVariant == VespaRobotVariant.VespaGen2Tornado && fireHeld);
+            if (allowOuttake)
             {
                 fireFeedStarted = false;
                 currentIntakePower = -0.80f;

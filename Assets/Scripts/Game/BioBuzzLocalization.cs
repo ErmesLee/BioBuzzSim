@@ -170,9 +170,17 @@ namespace BioBuzzSim.Game
         {
             new ChangelogEntryData
             {
-                Version = "v1.1",
+                Version = "v1.1.1",
                 BadgeKey = "cl_badge_latest",
                 IsLatest = true,
+                DateAuthor = "2026-12-26 · LGXXXXXX",
+                BulletKeys = new[] { "cl_v111_1", "cl_v111_2" }
+            },
+            new ChangelogEntryData
+            {
+                Version = "v1.1",
+                BadgeKey = "cl_badge_hist",
+                IsLatest = false,
                 DateAuthor = "2026-12-26 · LGXXXXXX",
                 BulletKeys = new[] { "cl_v11_1", "cl_v11_2", "cl_v11_3", "cl_v11_4" }
             },
@@ -450,6 +458,7 @@ namespace BioBuzzSim.Game
             ["act_right"] = new[] { "麦轮向右", "Strafe Right", "麥輪向右", "Desplazar der.", "右移動", "우측 이동" },
             ["act_turnl"] = new[] { "车身左转", "Turn Left", "車身左轉", "Girar izq.", "左旋回", "좌회전" },
             ["act_turnr"] = new[] { "车身右转", "Turn Right", "車身右轉", "Girar der.", "右旋回", "우회전" },
+            ["act_autofacing"] = new[] { "自动朝向 Auto-Face", "Auto-Face Drive", "自動朝向 Auto-Face", "Auto-Face dirección", "Auto-Face 自動整列", "Auto-Face 자동 정렬" },
             ["act_reset_def"] = new[] { "恢复默认零点+自瞄", "Reset Heading + Aim", "恢復預設零點+自瞄", "Restablecer rumbo+aim", "方位リセット+自瞄", "기본 방위+조준 복원" },
             ["act_zero_head"] = new[] { "当前车头设为零点", "Zero Current Heading", "當前車頭設為零點", "Fijar rumbo actual", "現在向きを0点に", "현재 방향 영점 설정" },
             ["act_reset_field"] = new[] { "重置场地", "Reset Field", "重置場地", "Reiniciar campo", "フィールド初期化", "필드 초기화" },
@@ -498,7 +507,7 @@ namespace BioBuzzSim.Game
             ["credits_author_role"] = new[] { "AUTHOR  ·  作者  ·  FTC TEAM 19705 WXYZ 队长", "AUTHOR  ·  CAPTAIN OF FTC TEAM 19705 WXYZ", "AUTHOR  ·  作者  ·  FTC TEAM 19705 WXYZ 隊長", "AUTOR  ·  CAPITÁN DE FTC TEAM 19705 WXYZ", "作者  ·  FTC TEAM 19705 WXYZ キャプテン", "제작자  ·  FTC TEAM 19705 WXYZ 주장 (CAPTAIN)" },
             ["credits_subtitle"] = new[] { "FTC BIOBUZZ 2026–2027 赛场驾驶模拟器  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D Driver Simulator  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 賽場駕駛模擬器  ·  Team 19705 WXYZ", "Simulador 3D FTC BIOBUZZ 2026–2027  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D ドライビングシミュレーター  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D 드라이버 시뮬레이터  ·  Team 19705 WXYZ" },
             ["credits_ver_lbl"] = new[] { "当前版本", "Version", "當前版本", "Versión", "バージョン", "현재 버전" },
-            ["credits_ver_val"] = new[] { "v1.1 (Windows 64-bit · 三车型 · 局域网 1v1~2v2 PK · 6 国语言)", "v1.1 (Windows 64-bit · 3 Robots · LAN 1v1~2v2 PK · 6 Languages)", "v1.1 (Windows 64-bit · 三車型 · 區網 1v1~2v2 PK · 6 國語言)", "v1.1 (Windows 64-bit · 3 Robots · LAN 1v1~2v2 PK · 6 idiomas)", "v1.1 (Windows 64-bit · 3機体 · LAN 1v1~2v2 PK · 6言語対応)", "v1.1 (Windows 64-bit · 3기체 · LAN 1v1~2v2 PK · 6개 언어)" },
+            ["credits_ver_val"] = new[] { "v1.1.1 (Windows 64-bit · 三车型 · 局域网 1v1~2v2 PK · 6 国语言)", "v1.1.1 (Windows 64-bit · 3 Robots · LAN 1v1~2v2 PK · 6 Languages)", "v1.1.1 (Windows 64-bit · 三車型 · 區網 1v1~2v2 PK · 6 國語言)", "v1.1.1 (Windows 64-bit · 3 Robots · LAN 1v1~2v2 PK · 6 idiomas)", "v1.1.1 (Windows 64-bit · 3機体 · LAN 1v1~2v2 PK · 6言語対応)", "v1.1.1 (Windows 64-bit · 3기체 · LAN 1v1~2v2 PK · 6개 언어)" },
             ["credits_ai_lbl"] = new[] { "AI 协作开发", "AI Co-Development", "AI 協作開發", "Codesarrollo IA", "AI 共同開発", "AI 공동 개발" },
             ["credits_cad_lbl"] = new[] { "参赛机型模型", "Robot CAD", "參賽機型模型", "CAD del robot", "ロボット CAD", "로봇 CAD" },
             ["credits_rules_lbl"] = new[] { "赛季规则参考", "Season Rules", "賽季規則參考", "Reglas de temporada", "シーズンルール参考", "시즌 규정 참고" },
@@ -590,6 +599,9 @@ namespace BioBuzzSim.Game
             ["cl_badge_latest"] = new[] { "当前版本 LATEST", "LATEST", "當前版本 LATEST", "ACTUAL", "最新版", "최신 버전" },
             ["cl_badge_hist"] = new[] { "历史版本", "ARCHIVE", "歷史版本", "ANTERIOR", "過去版", "이전 버전" },
             ["cl_badge_first"] = new[] { "首个测试版", "INITIAL BETA", "首個測試版", "PRIMERA BETA", "初回ベータ", "초기 베타" },
+
+            ["cl_v111_1"] = new[] { "• VESPA 1 / 2 分车型默认 PS5 键位 1:1 对齐实车程序：改为按车型独立存储 PS5 键位配置——VESPA Gen-1 对齐 VespaGoBildaTeleOp（L2 吸球、R2 发射、L1 吐球、十字上下花铲、十字左右 ±50 RPM、× 开关自瞄、Create 切换无头/有头、L3 重置定位）；VESPA 2 TORNADO 对齐 V3.00 比赛版（L2 吸球、R2 发射、L1 吐球且发射中不打断、□ 按住 Auto-Face、R1 静止防误触重置定位，默认不绑定手动 RPM/自瞄/有头切换与慢速键）。", "• Per-Robot Real-Code PS5 Default Keybinds (VESPA 1 vs VESPA 2): PS5 bindings are now stored per robot — VESPA Gen-1 mirrors VespaGoBildaTeleOp (L2/R2/L1, D-Pad Scoop & ±50 RPM, × Auto-Aim, Create Drive Mode, L3 Reset), while VESPA 2 TORNADO mirrors V3.00 match TeleOp (L2/R2, L1 Outtake guarded during R2 fire, Hold □ Auto-Face, R1 idle-guarded Pose Reset; no default manual RPM/Aim/Drive-Mode/Slow binds).", "• VESPA 1 / 2 分車型預設 PS5 鍵位 1:1 對齊實車程式：改為按車型獨立儲存 PS5 鍵位——VESPA Gen-1 對齊 VespaGoBildaTeleOp（L3 重置、× 自瞄、←/→ ±50 RPM、Create 切模式）；VESPA 2 TORNADO 對齊 V3.00 比賽版（□ 按住 Auto-Face、R1 靜止防誤觸重置、L1 發射中不打斷）。", "• Controles PS5 por robot (VESPA 1 vs VESPA 2): perfiles independientes fieles al código real — Gen-1 mantiene L3/×/←→/Create y Gen-2 V3.00 usa □ Auto-Face, R1 reinicio en reposo y L1 sin interrumpir R2.", "• VESPA 1 / 2 機種別デフォルトPS5キー配置を実車プログラムに1:1準拠：機種ごとに独立保存し、Gen-1はL3・×・←→・Create、Gen-2 V3.00は□ Auto-Face・R1停止時リセット・R2発射中のL1誤作動防止を再現。", "• VESPA 1 / 2 기체별 기본 PS5 키 설정 실차 1:1 정렬: 기체별 독립 저장 적용 — Gen-1은 L3·×·←→·Create, Gen-2 V3.00은 □ Auto-Face·R1 정지 시 리셋·R2 발사 중 L1 차단 구현." },
+            ["cl_v111_2"] = new[] { "• 按键设置界面升级：新增「自动朝向 Auto-Face」可自定义键位行（支持 PS5 与键盘改键），按键设置标题实时标示当前所选车型，且切入 VESPA 2 自动恢复无头 + 自瞄常开。", "• Keybinds UI Upgrade: Added customizable Auto-Face row (PS5 & Keyboard), live active-robot profile header in Settings → Keybinds, and automatic Field-Centric + Auto-Aim restoration when switching into VESPA 2.", "• 按鍵設定介面升級：新增「自動朝向 Auto-Face」自訂列，標題即時顯示目前車型，切入 VESPA 2 自動恢復無頭＋自瞄常開。", "• Interfaz de controles mejorada: añadida fila reasignable Auto-Face, título con el robot activo y restauración automática de modo campo + auto-apuntado en VESPA 2.", "• キー設定UI強化：Auto-Faceのカスタム割当行を追加し選択中ロボット名を表示、VESPA 2切替時に無頭・自動照準ONを自動復帰。", "• 키 설정 UI 개선: Auto-Face 사용자 지정 행 추가, 선택 기체 프로필 표시 및 VESPA 2 전환 시 필드 기준+자동 조준 자동 복원." },
 
             ["cl_v11_1"] = new[] { "• Team 19705 三款实车齐发 & 材质细节精校：新增 VESPA Gen-2「TORNADO」（三飞轮、Axon 可调挡板、±260° 连续炮台、V3.00 距离联动 RPM + 0.15 s 开门延时与按住 □ Auto-Face）与 Ri3D（72h 桦木板、固定 60° 双飞轮与拉绳花铲）；精细区分碳板/桦木/PLA/REV Hub 材质，全车麦轮与飞轮物理联动，三车统一原版 19705 运动队号字体，圣诞彩蛋留作 v1.0 限定。", "• Three Playable Team 19705 Robots & Material Polish: Added VESPA Gen-2 \"TORNADO\" (triple flywheels, Axon adjustable hood, ±260° turret, V3.00 distance-LUT RPM, 0.15 s gate delay & Hold-Square Auto-Face) and Ri3D (72h birch plywood, fixed 60° dual flywheels & string ramp); separated carbon/birch/PLA/REV Hub materials, articulated wheels & flywheels, unified authentic Varsity 19705 team plates, and retired seasonal Christmas decor as v1.0-exclusive.", "• Team 19705 三款實車齊發 & 材質細節精校：新增 VESPA Gen-2「TORNADO」（三飛輪、可調擋板、±260° 連續砲台、V3.00 曲線與 Auto-Face）與 Ri3D（72h 樺木板、固定 60° 雙飛輪）；精細區分碳板/樺木/PLA/Hub 材質，全車麥輪飛輪聯動並統一原版 19705 字體。", "• Tres robots Team 19705 y materiales detallados: añadidos VESPA Gen-2 \"TORNADO\" (triple volante, deflector ajustable, torreta ±260°, curva V3.00 y Auto-Face) y Ri3D (madera 72h, 60° fijo); ruedas y volantes articulados y placas 19705 unificadas.", "• Team 19705実機3種勢揃い＆質感刷新：VESPA Gen-2「TORNADO」（3連フライホイール・可変フード・±260°タレット・V3.00曲線・Auto-Face）とRi3D（72h樺合板・固定60°）を追加。カーボン/合板/PLA/Hub質感を分離し全車メカナム・フライホイール連動と19705公式書体を統一。", "• Team 19705 실전 기체 3종 완성 및 재질 개선: VESPA Gen-2 'TORNADO'(트리플 플라이휠·가변 후드·±260° 터릿·V3.00 곡선·Auto-Face) 및 Ri3D(72h 자작나무·고정 60°) 추가, 전 기체 메카넘/플라이휠 연동 및 정품 19705 폰트 통일." },
             ["cl_v11_2"] = new[] { "• 三车弹道重算、大球惯性甩脱 & 麦轮移速校准：对齐 PhysX 空气阻尼重算三车弹道（Gen-2 压低顶点 ~60 cm 实测零误差入箱，Ri3D 精准覆盖红方 1.20–1.75 m 连续命中甜区）；卡在吸球口的大球 Nectar 松开 L2 后支持倒车/急刹/甩头惯性甩脱；重算斜向与边走边转麦轮移速。", "• 3-Robot Ballistic Recalibration, Nectar Shake-Off & Mecanum Fix: Matched PhysX linear drag across all 3 robots (slashing Gen-2 apex by ~60 cm with 0.000 m hit accuracy; tuning Ri3D to a continuous 1.20–1.75 m sweet spot); jammed Nectar can now be shaken/backed off naturally when releasing L2; fixed diagonal/turning Mecanum speed.", "• 三車彈道重算、大球慣性甩脫 & 麥輪移速校準：對齊 PhysX 阻尼重算三車彈道（Gen-2 壓低頂點 ~60 cm，Ri3D 覆蓋 1.20–1.75 m 連續甜區）；卡口大球鬆開 L2 後可倒車/甩車甩脫。", "• Balística recalibrada, liberación de Nectar y cinemática Mecanum: arcos PhysX calibrados para los 3 robots (Gen-2 ~60 cm más bajo, Ri3D ventana continua 1.20–1.75 m); Nectar atascado se suelta al soltar L2 y sacudir/retroceder.", "• 3機体弾道再計算・Nectar振り落とし・メカナム速度補正：PhysX空気抵抗を厳密反映（Gen-2頂点約60cm低減、Ri3D 1.20–1.75m連続命中）；詰まったNectarはL2離脱後のバックや振り回しで自然排出可能に。", "• 3기체 탄도 재계산·Nectar 털어내기·메카넘 속도 보정: PhysX 공기저항 정밀 반영(Gen-2 탄도 고점 약 60cm 하향, Ri3D 1.20–1.75m 연속 명중), 낀 Nectar는 L2 해제 후 후진/흔들기로 자연 탈출." },

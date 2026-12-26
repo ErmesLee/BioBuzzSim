@@ -207,6 +207,7 @@ namespace BioBuzzSim.UI
         }
 
         private Label keybindListenHint;
+        private Label secKeybindsLabel;
         private Label settingsGamepadHint;
         private readonly Dictionary<BioBuzzKeybinds.ActionId, Button> rebindButtons = new Dictionary<BioBuzzKeybinds.ActionId, Button>();
         private readonly Dictionary<BioBuzzKeybinds.ActionId, Button> gpRebindButtons = new Dictionary<BioBuzzKeybinds.ActionId, Button>();
@@ -292,7 +293,7 @@ namespace BioBuzzSim.UI
         private Button btnLanJoinIp;
         private Button btnLanDisconnect;
         private readonly List<(Button btn, string hostIp, int port)> lanRoomButtons = new List<(Button, string, int)>();
-        private string defaultVersionRightText = "v1.1 · LGXXXXXX";
+        private string defaultVersionRightText = "v1.1.1 · LGXXXXXX";
 
         private bool inPlaySubmenu;
         private OverlayMode activeOverlay = OverlayMode.None;
@@ -648,6 +649,7 @@ namespace BioBuzzSim.UI
             openDropdownKind = SettingsDropdownKind.None;
             btnSettingsReset = root.Q<Button>("BtnSettingsReset");
             keybindListenHint = root.Q<Label>("KeybindListenHint");
+            secKeybindsLabel = root.Q<Label>("Loc_sec_keybinds");
             settingsGamepadHint = root.Q<Label>("SettingsGamepadHint");
 
             rebindButtons.Clear();
@@ -2283,6 +2285,7 @@ namespace BioBuzzSim.UI
                         BioBuzzKeybinds.ActionId.MoveRight,
                         BioBuzzKeybinds.ActionId.TurnLeft,
                         BioBuzzKeybinds.ActionId.TurnRight,
+                        BioBuzzKeybinds.ActionId.AutoFace,
                         BioBuzzKeybinds.ActionId.ResetDefaultHeading,
                         BioBuzzKeybinds.ActionId.ZeroHeading,
                         BioBuzzKeybinds.ActionId.ResetField
@@ -2680,7 +2683,7 @@ namespace BioBuzzSim.UI
             if (activeSettingsTab == SettingsTab.Keybinds)
             {
                 matchManager?.PlayUiClick();
-                BioBuzzKeybinds.ClearAll();
+                BioBuzzKeybinds.ClearAllForVariant(BioBuzzKeybinds.ActiveRobotVariant);
             }
             else
             {
@@ -3700,6 +3703,19 @@ namespace BioBuzzSim.UI
 
         private void RefreshKeybindButtons()
         {
+            if (matchManager != null)
+            {
+                BioBuzzKeybinds.ActiveRobotVariant = matchManager.SelectedRobotVariant;
+            }
+
+            if (secKeybindsLabel != null)
+            {
+                string robotTag = BioBuzzKeybinds.ActiveRobotVariant == VespaRobotVariant.VespaGen2Tornado
+                    ? "VESPA 2 TORNADO"
+                    : (BioBuzzKeybinds.ActiveRobotVariant == VespaRobotVariant.VespaRi3D ? "Ri3D" : "VESPA Gen-1");
+                secKeybindsLabel.text = $"{BioBuzzLocalization.T("sec_keybinds")} · {robotTag}";
+            }
+
             foreach (var kv in rebindButtons)
             {
                 BioBuzzKeybinds.ActionId act = kv.Key;

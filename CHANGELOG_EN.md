@@ -8,7 +8,18 @@ Featured Robots: Team 19705 WXYZ · **VESPA Gen-1** / **VESPA Gen-2 "TORNADO"** 
 
 ---
 
-## v1.1 (2026-12-26 · Current)
+## v1.1.1 (2026-12-26 · Current)
+
+### Per-Robot Real-Code Default PS5 Keybinds (VESPA Gen-1 vs VESPA Gen-2)
+- **Independent Per-Robot PS5 Keybind Profiles**: Switching robots automatically loads that robot's authentic Team 19705 TeleOp PS5 layout (keyboard remains empty by default; every action remains rebindable):
+  - **VESPA Gen-1** (`VespaGoBildaTeleOp.java`): `L2` Intake, `R2` Fire, `L1` Outtake (highest priority), `D-Pad ↓/↑` Scoop, `D-Pad ←/→` Flywheel `±50 RPM`, `×` Toggle Auto-Aim, `Create` Toggle Field/Robot-Centric, `L3` Reset Heading + Auto-Aim (guarded against `L3+R3`); `Slow Mode` defaults to unbound.
+  - **VESPA Gen-2 "TORNADO"** (`VespaIIMatchTeleOp.java` V3.00): `L2` Intake, `R2` Fire, `L1` Outtake (`L1 && !R2`, does not interrupt active firing), `D-Pad ↓/↑` Scoop, Hold `□` **Auto-Face** drive alignment, `R1` Reset Heading + Auto-Aim (with V3.00 `!R2` & idle-stick `< 0.08` safety guard); `×`, `D-Pad ←/→`, `Create`, and `Slow Mode` default to unbound since V3.00 runs continuous distance-LUT auto-aim and Field-Centric drive (switching into Gen-2 restores both ON cleanly; the physical robot's match-halting `○` E-Stop is intentionally omitted to avoid accidental sim lockouts).
+  - **Ri3D** (72h fixed forward shooter): `L2/R2/L1`, `D-Pad ↓/↑` Scoop, `D-Pad ←/→` `±50 RPM`, `Create` Drive Mode, `L3` Reset Heading; Auto-Aim, Auto-Face, and Slow Mode default to unbound.
+- **Keybinds UI Upgrade**: Added a dedicated rebindable **Auto-Face Drive** row (balanced 10×10 grid with full DualSense UI navigation), live active-robot badge in the Keybinds header, and per-robot Reset Defaults.
+
+---
+
+## v1.1 (2026-12-26)
 
 ### Three Playable Team 19705 Robots · V3.00 TeleOp & Ballistic Recalibration · Unconventional G407 · Multi-Resolution
 - **Three Playable Team 19705 WXYZ Robots & Material Craftsmanship**:

@@ -65,7 +65,6 @@ namespace BioBuzzSim.Robot
             float turn = 0f;
             float manualTurret = 0f;
             bool r3Held = false;
-            bool autoFaceHeld = false;
 
             var pads = Gamepad.all;
             for (int i = 0; i < pads.Count; i++)
@@ -90,7 +89,6 @@ namespace BioBuzzSim.Robot
                 }
 
                 if (gp.rightStickButton.isPressed) r3Held = true;
-                if (gp.buttonWest.isPressed) autoFaceHeld = true;
             }
 
             if (BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.RpmUp)) manualTurret += 1f;
@@ -120,13 +118,17 @@ namespace BioBuzzSim.Robot
             state.HasSeparateScoopUp =
                 BioBuzzKeybinds.GetGamepadBind(BioBuzzKeybinds.ActionId.ScoopUp) != BioBuzzKeybinds.GamepadBind.None ||
                 BioBuzzKeybinds.GetKey(BioBuzzKeybinds.ActionId.ScoopUp) != Key.None;
-            state.AutoFaceHeld = autoFaceHeld;
+            state.AutoFaceHeld = BioBuzzKeybinds.IsActionPressed(BioBuzzKeybinds.ActionId.AutoFace);
+
+            bool allowResetDefaultHeading = BioBuzzKeybinds.ActiveRobotVariant == VespaRobotVariant.VespaGen2Tornado
+                ? (!state.FireHeld && state.Move.magnitude < 0.08f && Mathf.Abs(state.Turn) < 0.08f)
+                : !r3Held;
 
             if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleDriveMode))
                 unchecked { state.ToggleDriveSeq++; }
             if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ToggleAutoAim))
                 unchecked { state.ToggleAutoAimSeq++; }
-            if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ResetDefaultHeading) && !r3Held)
+            if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ResetDefaultHeading) && allowResetDefaultHeading)
                 unchecked { state.ResetDefaultHeadingSeq++; }
             if (BioBuzzKeybinds.WasActionPressedThisFrame(BioBuzzKeybinds.ActionId.ZeroHeading))
                 unchecked { state.ZeroHeadingSeq++; }

@@ -3,14 +3,22 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using BioBuzzSim.Robot;
 
 namespace BioBuzzSim.Game
 {
     /// <summary>
-    /// Stores customizable Keyboard and PS5 DualSense / Gamepad bindings in PlayerPrefs.
+    /// Stores customizable Keyboard and per-robot PS5 DualSense / Gamepad bindings in PlayerPrefs.
     /// - Keyboard bindings default strictly to Key.None (all empty).
-    /// - PS5 DualSense bindings default directly to Team 19705's VespaGoBildaTeleOp.java layout,
-    ///   and every digital/trigger action can be rebound interactively in Settings -> Keybinds.
+    /// - PS5 DualSense bindings are stored per robot variant and default directly to each robot's
+    ///   real Team 19705 TeleOp Java program:
+    ///     * VESPA Gen-1 (VespaGoBildaTeleOp.java): L2 Intake, R2 Fire, L1 Outtake, D-Pad Down/Up Scoop,
+    ///       Create Drive Mode, Cross Auto-Aim, L3 Reset Heading+Aim, D-Pad Left/Right -50/+50 RPM.
+    ///     * VESPA Gen-2 TORNADO (VespaIIMatchTeleOp.java V3.00): L2 Intake, R2 Fire, L1 Outtake (!R2),
+    ///       D-Pad Down/Up Scoop, Square Auto-Face, R1 Reset Heading+Aim (idle & !R2 guard);
+    ///       Auto-Aim, Field-Centric, and Distance-LUT RPM are always active in match V3.00.
+    ///     * Ri3D (72h Wood Bot): L2 Intake, R2 Fire, L1 Outtake, D-Pad Down/Up Scoop,
+    ///       Create Drive Mode, L3 Reset Heading, D-Pad Left/Right -50/+50 RPM (fixed forward shooter).
     /// </summary>
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
     public static partial class BioBuzzKeybinds
@@ -35,7 +43,8 @@ namespace BioBuzzSim.Game
             ZeroHeading = 15,
             ResetDefaultHeading = 16,
             RpmDown = 17,
-            RpmUp = 18
+            RpmUp = 18,
+            AutoFace = 19
         }
 
         public enum GamepadBind
@@ -58,33 +67,91 @@ namespace BioBuzzSim.Game
             Create = 15     // selectButton (Options/startButton stays reserved for Pause UI)
         }
 
+        private const int VariantCount = 3;
         private const string KbPrefsPrefix = "BioBuzzSim_KB_v1_";
-        private const string GpPrefsPrefix = "BioBuzzSim_GP_v2_";
+        private const string GpPrefsPrefix = "BioBuzzSim_GP_v3_";
 
         private static readonly Dictionary<ActionId, Key> kbBindings = new Dictionary<ActionId, Key>();
-        private static readonly Dictionary<ActionId, GamepadBind> gpBindings = new Dictionary<ActionId, GamepadBind>();
+        private static readonly Dictionary<ActionId, GamepadBind> gpBindingsGen1 = new Dictionary<ActionId, GamepadBind>();
+        private static readonly Dictionary<ActionId, GamepadBind> gpBindingsGen2 = new Dictionary<ActionId, GamepadBind>();
+        private static readonly Dictionary<ActionId, GamepadBind> gpBindingsRi3D = new Dictionary<ActionId, GamepadBind>();
         private static bool initialized;
 
+        public static VespaRobotVariant ActiveRobotVariant { get; set; } = VespaRobotVariant.VespaGen1;
         public static bool IsListeningForRebind { get; set; }
 
         public static GamepadBind GetDefaultGamepadBind(ActionId action)
         {
-            switch (action)
+            return GetDefaultGamepadBind(ActiveRobotVariant, action);
+        }
+
+        public static GamepadBind GetDefaultGamepadBind(VespaRobotVariant variant, ActionId action)
+        {
+            switch (variant)
             {
-                case ActionId.Intake: return GamepadBind.L2;
-                case ActionId.Fire: return GamepadBind.R2;
-                case ActionId.ScoopDown: return GamepadBind.DpadDown;
-                case ActionId.ScoopUp: return GamepadBind.DpadUp;
-                case ActionId.Outtake: return GamepadBind.L1;
-                case ActionId.SlowMode: return GamepadBind.R1;
-                case ActionId.ToggleDriveMode: return GamepadBind.Create;
-                case ActionId.ToggleAutoAim: return GamepadBind.Cross;
-                case ActionId.ResetDefaultHeading: return GamepadBind.L3;
-                case ActionId.RpmDown: return GamepadBind.DpadLeft;
-                case ActionId.RpmUp: return GamepadBind.DpadRight;
-                case ActionId.ZeroHeading: return GamepadBind.None;
-                case ActionId.ResetField: return GamepadBind.None;
-                default: return GamepadBind.None;
+                case VespaRobotVariant.VespaGen2Tornado:
+                    // Exact VespaIIMatchTeleOp.java / VespaIIMatchTeleOpBase.java V3.00 match layout
+                    switch (action)
+                    {
+                        case ActionId.Intake: return GamepadBind.L2;
+                        case ActionId.Fire: return GamepadBind.R2;
+                        case ActionId.ScoopDown: return GamepadBind.DpadDown;
+                        case ActionId.ScoopUp: return GamepadBind.DpadUp;
+                        case ActionId.Outtake: return GamepadBind.L1;
+                        case ActionId.AutoFace: return GamepadBind.Square;
+                        case ActionId.ResetDefaultHeading: return GamepadBind.R1;
+                        case ActionId.SlowMode: return GamepadBind.None;
+                        case ActionId.ToggleDriveMode: return GamepadBind.None;
+                        case ActionId.ToggleAutoAim: return GamepadBind.None;
+                        case ActionId.RpmDown: return GamepadBind.None;
+                        case ActionId.RpmUp: return GamepadBind.None;
+                        case ActionId.ZeroHeading: return GamepadBind.None;
+                        case ActionId.ResetField: return GamepadBind.None;
+                        default: return GamepadBind.None;
+                    }
+
+                case VespaRobotVariant.VespaRi3D:
+                    // 72h Ri3D fixed forward shooter (no turret auto-aim, no Auto-Face)
+                    switch (action)
+                    {
+                        case ActionId.Intake: return GamepadBind.L2;
+                        case ActionId.Fire: return GamepadBind.R2;
+                        case ActionId.ScoopDown: return GamepadBind.DpadDown;
+                        case ActionId.ScoopUp: return GamepadBind.DpadUp;
+                        case ActionId.Outtake: return GamepadBind.L1;
+                        case ActionId.ToggleDriveMode: return GamepadBind.Create;
+                        case ActionId.ResetDefaultHeading: return GamepadBind.L3;
+                        case ActionId.RpmDown: return GamepadBind.DpadLeft;
+                        case ActionId.RpmUp: return GamepadBind.DpadRight;
+                        case ActionId.ToggleAutoAim: return GamepadBind.None;
+                        case ActionId.AutoFace: return GamepadBind.None;
+                        case ActionId.SlowMode: return GamepadBind.None;
+                        case ActionId.ZeroHeading: return GamepadBind.None;
+                        case ActionId.ResetField: return GamepadBind.None;
+                        default: return GamepadBind.None;
+                    }
+
+                case VespaRobotVariant.VespaGen1:
+                default:
+                    // Exact VespaGoBildaTeleOp.java match layout
+                    switch (action)
+                    {
+                        case ActionId.Intake: return GamepadBind.L2;
+                        case ActionId.Fire: return GamepadBind.R2;
+                        case ActionId.ScoopDown: return GamepadBind.DpadDown;
+                        case ActionId.ScoopUp: return GamepadBind.DpadUp;
+                        case ActionId.Outtake: return GamepadBind.L1;
+                        case ActionId.ToggleDriveMode: return GamepadBind.Create;
+                        case ActionId.ToggleAutoAim: return GamepadBind.Cross;
+                        case ActionId.ResetDefaultHeading: return GamepadBind.L3;
+                        case ActionId.RpmDown: return GamepadBind.DpadLeft;
+                        case ActionId.RpmUp: return GamepadBind.DpadRight;
+                        case ActionId.AutoFace: return GamepadBind.None;
+                        case ActionId.SlowMode: return GamepadBind.None;
+                        case ActionId.ZeroHeading: return GamepadBind.None;
+                        case ActionId.ResetField: return GamepadBind.None;
+                        default: return GamepadBind.None;
+                    }
             }
         }
 
@@ -104,6 +171,26 @@ namespace BioBuzzSim.Game
             }
         }
 
+        private static Dictionary<ActionId, GamepadBind> GetVariantMap(VespaRobotVariant variant)
+        {
+            switch (variant)
+            {
+                case VespaRobotVariant.VespaGen2Tornado: return gpBindingsGen2;
+                case VespaRobotVariant.VespaRi3D: return gpBindingsRi3D;
+                default: return gpBindingsGen1;
+            }
+        }
+
+        private static string GetVariantPrefsTag(VespaRobotVariant variant)
+        {
+            switch (variant)
+            {
+                case VespaRobotVariant.VespaGen2Tornado: return "Gen2_";
+                case VespaRobotVariant.VespaRi3D: return "Ri3D_";
+                default: return "Gen1_";
+            }
+        }
+
         private static void EnsureLoaded()
         {
             if (initialized) return;
@@ -113,9 +200,15 @@ namespace BioBuzzSim.Game
                 int savedKb = PlayerPrefs.GetInt(KbPrefsPrefix + action, (int)Key.None);
                 kbBindings[action] = Enum.IsDefined(typeof(Key), savedKb) ? (Key)savedKb : Key.None;
 
-                int defGp = (int)GetDefaultGamepadBind(action);
-                int savedGp = PlayerPrefs.GetInt(GpPrefsPrefix + action, defGp);
-                gpBindings[action] = Enum.IsDefined(typeof(GamepadBind), savedGp) ? (GamepadBind)savedGp : (GamepadBind)defGp;
+                for (int v = 0; v < VariantCount; v++)
+                {
+                    VespaRobotVariant variant = (VespaRobotVariant)v;
+                    int defGp = (int)GetDefaultGamepadBind(variant, action);
+                    int savedGp = PlayerPrefs.GetInt(GpPrefsPrefix + GetVariantPrefsTag(variant) + action, defGp);
+                    GetVariantMap(variant)[action] = Enum.IsDefined(typeof(GamepadBind), savedGp)
+                        ? (GamepadBind)savedGp
+                        : (GamepadBind)defGp;
+                }
             }
         }
 
@@ -161,59 +254,97 @@ namespace BioBuzzSim.Game
         }
 
         // =====================================================================
-        // PS5 / GAMEPAD BINDINGS (Default: Team 19705 VespaGoBildaTeleOp.java)
+        // PS5 / GAMEPAD BINDINGS (Per-robot real Team 19705 TeleOp defaults)
         // =====================================================================
 
         public static GamepadBind GetGamepadBind(ActionId action)
         {
+            return GetGamepadBind(ActiveRobotVariant, action);
+        }
+
+        public static GamepadBind GetGamepadBind(VespaRobotVariant variant, ActionId action)
+        {
             EnsureLoaded();
-            return gpBindings.TryGetValue(action, out GamepadBind b) ? b : GetDefaultGamepadBind(action);
+            var map = GetVariantMap(variant);
+            return map.TryGetValue(action, out GamepadBind b) ? b : GetDefaultGamepadBind(variant, action);
         }
 
         public static void SetGamepadBind(ActionId action, GamepadBind bind)
         {
+            SetGamepadBind(ActiveRobotVariant, action, bind);
+        }
+
+        public static void SetGamepadBind(VespaRobotVariant variant, ActionId action, GamepadBind bind)
+        {
             EnsureLoaded();
             if (!IsGamepadRebindableAction(action)) return;
+
+            var map = GetVariantMap(variant);
+            string prefix = GpPrefsPrefix + GetVariantPrefsTag(variant);
 
             if (bind != GamepadBind.None)
             {
                 foreach (ActionId other in Enum.GetValues(typeof(ActionId)))
                 {
                     if (other != action && IsGamepadRebindableAction(other) &&
-                        gpBindings.TryGetValue(other, out GamepadBind existing) && existing == bind)
+                        map.TryGetValue(other, out GamepadBind existing) && existing == bind)
                     {
-                        gpBindings[other] = GamepadBind.None;
-                        PlayerPrefs.SetInt(GpPrefsPrefix + other, (int)GamepadBind.None);
+                        map[other] = GamepadBind.None;
+                        PlayerPrefs.SetInt(prefix + other, (int)GamepadBind.None);
                     }
                 }
             }
 
-            gpBindings[action] = bind;
-            PlayerPrefs.SetInt(GpPrefsPrefix + action, (int)bind);
+            map[action] = bind;
+            PlayerPrefs.SetInt(prefix + action, (int)bind);
             PlayerPrefs.Save();
         }
 
         public static void ResetGamepadToDefaults()
         {
+            ResetGamepadToDefaults(ActiveRobotVariant);
+        }
+
+        public static void ResetGamepadToDefaults(VespaRobotVariant variant)
+        {
             EnsureLoaded();
+            var map = GetVariantMap(variant);
+            string prefix = GpPrefsPrefix + GetVariantPrefsTag(variant);
+
             foreach (ActionId action in Enum.GetValues(typeof(ActionId)))
             {
-                GamepadBind def = GetDefaultGamepadBind(action);
-                gpBindings[action] = def;
-                PlayerPrefs.SetInt(GpPrefsPrefix + action, (int)def);
+                GamepadBind def = GetDefaultGamepadBind(variant, action);
+                map[action] = def;
+                PlayerPrefs.SetInt(prefix + action, (int)def);
             }
             PlayerPrefs.Save();
         }
 
-        /// <summary>Resets PS5 bindings to Team 19705 defaults and clears all Keyboard bindings to empty.</summary>
+        public static void ResetAllGamepadVariantsToDefaults()
+        {
+            EnsureLoaded();
+            for (int v = 0; v < VariantCount; v++)
+            {
+                ResetGamepadToDefaults((VespaRobotVariant)v);
+            }
+        }
+
+        /// <summary>Resets active robot's PS5 bindings to real-code defaults and clears all Keyboard bindings.</summary>
+        public static void ClearAllForVariant(VespaRobotVariant variant)
+        {
+            ClearAllKeyboard();
+            ResetGamepadToDefaults(variant);
+        }
+
+        /// <summary>Resets all robots' PS5 bindings to Team 19705 defaults and clears all Keyboard bindings to empty.</summary>
         public static void ClearAll()
         {
             ClearAllKeyboard();
-            ResetGamepadToDefaults();
+            ResetAllGamepadVariantsToDefaults();
         }
 
         // =====================================================================
-        // RUNTIME POLLING (Keyboard + Gamepad)
+        // RUNTIME POLLING (Keyboard + Active Robot Gamepad Profile)
         // =====================================================================
 
         public static bool IsPressed(ActionId action)
@@ -241,7 +372,7 @@ namespace BioBuzzSim.Game
         public static bool IsGamepadPressed(ActionId action, float triggerThreshold = 0.10f)
         {
             if (IsListeningForRebind) return false;
-            GamepadBind bind = GetGamepadBind(action);
+            GamepadBind bind = GetGamepadBind(ActiveRobotVariant, action);
             if (bind == GamepadBind.None) return false;
 
             var pads = Gamepad.all;
@@ -255,7 +386,7 @@ namespace BioBuzzSim.Game
         public static bool WasGamepadPressedThisFrame(ActionId action)
         {
             if (IsListeningForRebind) return false;
-            GamepadBind bind = GetGamepadBind(action);
+            GamepadBind bind = GetGamepadBind(ActiveRobotVariant, action);
             if (bind == GamepadBind.None) return false;
 
             var pads = Gamepad.all;

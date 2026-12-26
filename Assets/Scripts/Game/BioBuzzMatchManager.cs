@@ -1352,6 +1352,7 @@ namespace BioBuzzSim.Game
         {
             if (playSound) PlayUiClick();
             SelectedRobotVariant = variant;
+            BioBuzzKeybinds.ActiveRobotVariant = variant;
             PlayerPrefs.SetInt(RobotVariantPrefsKey, (int)variant);
             PlayerPrefs.Save();
 
@@ -1440,13 +1441,17 @@ namespace BioBuzzSim.Game
                 blueRobotShooter = nextShooter;
             }
 
-            nextDrive.SetFieldCentric(prevFc);
+            // Gen-2 V3.00 match program locks Field-Centric & Auto-Aim ON (no gamepad toggles bound by default),
+            // so switching into Gen-2 restores both ON cleanly instead of inheriting disabled Gen-1 states.
+            bool nextFc = variant == VespaRobotVariant.VespaGen2Tornado ? true : prevFc;
+            bool nextAim = variant == VespaRobotVariant.VespaGen2Tornado ? true : prevAim;
+            nextDrive.SetFieldCentric(nextFc);
             nextDrive.SlowModeMultiplier = prevSlow;
             nextDrive.StickDeadzone = prevDz;
             nextDrive.InputLocked = prevLocked;
             if (nextShooter != null)
             {
-                nextShooter.SetAutoAim(prevAim);
+                nextShooter.SetAutoAim(nextAim);
                 nextShooter.InputLocked = prevLocked;
                 nextShooter.PreloadStartIndex = (slot % 2) * 4;
                 nextShooter.RobotSlotIndex = slot;
@@ -1698,6 +1703,7 @@ namespace BioBuzzSim.Game
             SelectedRobotVariant = (savedVariant >= 0 && savedVariant < RobotVariantCount)
                 ? (VespaRobotVariant)savedVariant
                 : VespaRobotVariant.VespaGen1;
+            BioBuzzKeybinds.ActiveRobotVariant = SelectedRobotVariant;
 
             BuildAvailableResolutions(out int nativeW, out int nativeH);
             int savedDispMode = PlayerPrefs.GetInt(DisplayModePrefsKey, (int)DisplayWindowMode.ExclusiveFullScreen);

@@ -4,7 +4,7 @@
   <a href="README.md">简体中文</a> &nbsp;|&nbsp; <b>English</b>
 </p>
 
-[![Release](https://img.shields.io/badge/release-v1.1-16a34a?style=flat-square)](https://github.com/ErmesLee/BioBuzzSim/releases/latest)
+[![Release](https://img.shields.io/badge/release-v1.1.1-16a34a?style=flat-square)](https://github.com/ErmesLee/BioBuzzSim/releases/latest)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
 [![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-serverless-lan-up-to-2v2-pk-6-languages--full-gamepad-ui)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
@@ -13,7 +13,7 @@
 A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST Tech Challenge (FTC) BIOBUZZ™** season, built in **Unity 6.7 LTS (URP)** for realistic **PS5 DualSense** TeleOp practice, Newtonian arena physics, and serverless **LAN up-to-2v2 Red vs Blue PK**, featuring three playable **Team 19705 WXYZ** robots: **VESPA Gen-1**, **VESPA Gen-2 "TORNADO"**, and **Ri3D**.
 
 > [!TIP]
-> **Standalone Windows Build**: Download the latest **`v1.1`** release (`BioBuzzSim_v1.1_Win64.zip`) from [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest) with all 3 playable Team 19705 robots, V3.00 ballistics, unconventional G407 officiating, and multi-resolution support — unzip and double-click `BioBuzzSim.exe` (if Windows SmartScreen prompts for an unsigned app, click **More info → Run anyway**).
+> **Standalone Windows Build**: Download the latest **`v1.1.1`** release (`BioBuzzSim_v1.1.1_Win64.zip`) from [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest) with all 3 playable Team 19705 robots, per-robot real-code VESPA 1/2 keybinds, V3.00 ballistics, unconventional G407 officiating, and multi-resolution support — unzip and double-click `BioBuzzSim.exe` (if Windows SmartScreen prompts for an unsigned app, click **More info → Run anyway**).
 
 ---
 
@@ -55,25 +55,25 @@ Switch freely among three authentic Team 19705 WXYZ robots in Match Setup and th
 
 ---
 
-## Default PS5 DualSense Controls
+## Default PS5 DualSense Controls (Per-Robot Real-Code Layouts)
 
-Default bindings match Team 19705's real competition TeleOp layout 1:1. Every PS5 and keyboard action can be customized in **Settings → Keybinds** (keyboard bindings start empty by default):
+PS5 DualSense bindings are stored independently per robot to mirror **VESPA Gen-1** (`VespaGoBildaTeleOp.java`) and **VESPA Gen-2 "TORNADO"** (`VespaIIMatchTeleOp.java` V3.00) 1:1. Every PS5 and keyboard action can be customized in **Settings → Keybinds** (keyboard bindings start empty by default):
 
-| Input | Action | Notes |
-| --- | --- | --- |
-| **Left Stick** | Mecanum Drive / Strafe | Defaults to Field-Centric (Headless) |
-| **Right Stick (X)** | Chassis Rotation | — |
-| **`L2`** (> 0.10) | Roller Intake | Auto-stops once 4 Pollen are sensor-locked |
-| **`R2`** (> 0.10) | Feed & Fire Pollen | Drives path & fires (Gen-1 front `60°` dead zone blocks fire; Gen-2 includes `0.15 s` Block/PTO gate delay) |
-| **`L1`** | Reverse Outtake | Highest-priority forced eject (clears jammed Nectar on Gen-2 / Ri3D) |
-| **`R1`** | Precision Slow Mode | Fine alignment for Flowers and Loading Zone Park |
-| **`D-Pad ↓` / `↑`** | Scoop Down / Up | Extracts stacked Pollen from all 4 Flowers |
-| **`D-Pad ←` / `→`** | Flywheel `-50` / `+50 RPM` | Adjusts target flywheel RPM (hold to repeat; applies live trim on Gen-2 V3.00 distance LUT) |
-| **`×` (Cross)** | Toggle Auto-Aim | Enabled by default (Gen-1 yaw; Gen-2 `±260°` yaw + V3.00 RPM curve + adjustable hood) |
-| **`□` (Square)** | Auto-Face Drive (VESPA 2) | Hold to auto-align chassis nose or rear (whichever is closer) with Left Stick direction |
-| **`Create`** | Toggle Drive Mode | Field-Centric ↔ Robot-Centric |
-| **`L3`** | Reset Default Heading + Re-enable Auto-Aim | Guarded against accidental `L3 + R3` |
-| **`Options`** | Pause / UI Menu | Gamepad UI nav activates in menus only (`×` Confirm, `○` Back, `L1/R1` Tabs) |
+| Action | **VESPA Gen-1** | **VESPA Gen-2 "TORNADO"** | **Ri3D** | Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| Mecanum Drive / Strafe | Left Stick | Left Stick | Left Stick | Defaults to Field-Centric (Headless) |
+| Chassis Rotation | Right Stick (X) | Right Stick (X) | Right Stick (X) | — |
+| Roller Intake | **`L2`** | **`L2`** | **`L2`** | Auto-stops once 4 Pollen are sensor-locked |
+| Feed & Fire Pollen | **`R2`** | **`R2`** | **`R2`** | Gen-1 front `60°` dead zone blocks fire; Gen-2 includes `0.15 s` Block/PTO gate delay |
+| Reverse Outtake | **`L1`** | **`L1`** (guarded during `R2`) | **`L1`** | Gen-1/Ri3D highest priority; Gen-2 matches `L1 && !R2` |
+| Scoop Down / Up | **`D-Pad ↓ / ↑`** | **`D-Pad ↓ / ↑`** | **`D-Pad ↓ / ↑`** | Extracts stacked Pollen from all 4 Flowers |
+| Auto-Face Drive | Unbound | **`□` (Square)** | Unbound | Hold to auto-align chassis nose or rear (whichever is closer) with Left Stick direction |
+| Reset Heading + Auto-Aim | **`L3`** (`L3+R3` guard) | **`R1`** (`!R2` & idle-stick guard) | **`L3`** | Matches each robot's real Pinpoint pose-reset button |
+| Flywheel `-50 / +50 RPM` | **`D-Pad ← / →`** | Unbound (V3.00 auto LUT) | **`D-Pad ← / →`** | Gen-2 V3.00 auto-computes RPM & hood from distance (optional custom trim bind) |
+| Toggle Auto-Aim | **`×` (Cross)** | Unbound (V3.00 always ON) | Unbound (fixed forward) | — |
+| Toggle Drive Mode | **`Create`** | Unbound (V3.00 Field-Centric) | **`Create`** | Field-Centric ↔ Robot-Centric |
+| Precision Slow Mode | Unbound (optional) | Unbound (optional) | Unbound (optional) | Not in real Team 19705 TeleOps; optionally rebindable in Keybinds |
+| Pause / UI Menu | **`Options`** | **`Options`** | **`Options`** | Gamepad UI nav activates in menus only (`×` Confirm, `○` Back, `L1/R1` Tabs) |
 
 ---
 
