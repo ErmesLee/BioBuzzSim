@@ -210,8 +210,10 @@ namespace BioBuzzSim.Game
         public event Action<VespaRobotVariant> OnSelectedRobotVariantChanged;
 
         private const int MajorFoulPointValue = 20;
-        private const float OverloadGraceSeconds5 = 1.50f;
-        private const float OverloadGraceSeconds6 = 0.80f;
+        // Official FTC 2026-2027 BIOBUZZ Competition Manual Glossary: MOMENTARY < ~3 seconds.
+        // Non-strategic momentary violations (< 3 s) receive a Verbal Warning only; exceeding 3 s escalates to Major Foul (+20) / Cards.
+        private const float OverloadGraceSeconds5 = 3.00f;
+        private const float OverloadGraceSeconds6 = 3.00f;
         private const float ContinuousFoulIntervalSeconds = 3.00f;
         private OverloadTrackerState redG407;
         private OverloadTrackerState blueG407;
