@@ -4,8 +4,7 @@
   <a href="README.md">简体中文</a> &nbsp;|&nbsp; <b>English</b>
 </p>
 
-[![Release](https://img.shields.io/badge/release-v1.0-16a34a?style=flat-square)](https://github.com/ErmesLee/BioBuzzSim/releases/latest)
-[![Branch](https://img.shields.io/badge/main-v1.1%20WIP-f59e0b?style=flat-square)](CHANGELOG_EN.md)
+[![Release](https://img.shields.io/badge/release-v1.1-16a34a?style=flat-square)](https://github.com/ErmesLee/BioBuzzSim/releases/latest)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
 [![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-serverless-lan-up-to-2v2-pk-6-languages--full-gamepad-ui)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
@@ -13,10 +12,8 @@
 
 A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST Tech Challenge (FTC) BIOBUZZ™** season, built in **Unity 6.7 LTS (URP)** for realistic **PS5 DualSense** TeleOp practice, Newtonian arena physics, and serverless **LAN up-to-2v2 Red vs Blue PK**, featuring three playable **Team 19705 WXYZ** robots: **VESPA Gen-1**, **VESPA Gen-2 "TORNADO"**, and **Ri3D**.
 
-> [!NOTE]
-> **Prebuilt Release vs `main` Branch**:
-> - The latest prebuilt standalone Windows 64-bit release is **`v1.0`** (with VESPA Gen-1 and the v1.0-exclusive Christmas Easter eggs). Download `BioBuzzSim_v1.0_Win64.zip` from [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest), unzip, and run `BioBuzzSim.exe` (if Windows SmartScreen prompts for an unsigned app, click **More info → Run anyway**).
-> - The `main` branch contains the upcoming **`v1.1` work-in-progress upgrades** (playable **VESPA Gen-2 "TORNADO"** & **Ri3D**, authentic V3.00 shooter/Auto-Face code port, multi-resolution & display modes, articulated spinning Mecanum wheels & flywheels, first-launch 6-language splash, and full 11-screen gamepad UI navigation) — build from source below to try them now.
+> [!TIP]
+> **Standalone Windows Build**: Download the latest **`v1.1`** release (`BioBuzzSim_v1.1_Win64.zip`) from [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest) with all 3 playable Team 19705 robots, V3.00 ballistics, unconventional G407 officiating, and multi-resolution support — unzip and double-click `BioBuzzSim.exe` (if Windows SmartScreen prompts for an unsigned app, click **More info → Run anyway**).
 
 ---
 
@@ -34,22 +31,22 @@ A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST 
 - **True-to-Spec Official Geometry**: Modeled directly from the FTC 2026–2027 BIOBUZZ Field Assembly Guide and Competition Manual Section 9.6 — full `12 × 12 ft` arena, 32-hole hollow **Pollen** (`25 g`) and **Nectar** (`41 g`) game pieces, official `tag36h11` AprilTags, splayed `49.46 × 38.95 in` Center A-Frame (`43.95 in` pivot height, with recessed Under Tile Strips cleanly concealed beneath the foam tiles), and `20.0 × 14.0 × 11.625 in` pentagonal Red/Blue Hive Cells (`18.8 in` back-to-back gap with flush pentagonal acrylic back panels).
 - **Pure PhysX Torque Tipping (No Magic Counters)**: Tipping is governed solely by real gravitational contact torque, a bistable over-center torque curve, and linear hydraulic damping. Seven floor-seated Pollen, `3N + 2P`, and the classic "7 floor + 1 back-wall saddle" configuration stay upright due to shorter moment arms, while `8` floor-seated Pollen and `3N + 3P` tip cleanly for **+20 pts**.
 
-### 2. Three Playable Team 19705 WXYZ Robots (`main` Branch)
+### 2. Three Playable Team 19705 WXYZ Robots
 
-Switch freely among three authentic Team 19705 WXYZ robots in Match Setup and the LAN Lobby — each with physically distinct CNC carbon fiber / laser-cut birch plywood / 3D-printed PLA / REV Hub materials and live articulated Mecanum wheels, countershafts, Pinpoint omni wheels, flywheels, path rollers, and block gates:
+Switch freely among three authentic Team 19705 WXYZ robots in Match Setup and the LAN Lobby — each with physically distinct CNC carbon fiber / laser-cut birch plywood / 3D-printed PLA / REV Hub materials, unified authentic Varsity `19705` team plates, and live articulated Mecanum wheels, countershafts, Pinpoint omni wheels, flywheels, path rollers, and block gates:
 
 | Robot | Calibrated Speed (Fwd / Strafe / Yaw) | Shooter & Auto-Aim Behavior | Intake & Nectar Physics | Flower Scoop |
 | :--- | :--- | :--- | :--- | :--- |
 | **VESPA Gen-1** | `2.28 m/s` / `1.98 m/s` / `415°/s` | Fixed `73°` hood + dual `77 mm` flywheels (`4200 RPM`, D-Pad `←/→ ±50`); `300°` goBILDA turret (front `±30°` / `60°` dead zone blocks fire) | Contact roller intake + overhead Nectar auto-bypass; dual-sensor `disF`/`disB` stops at 4 & auto-reverses (`-0.30`) on `L2` release | Closed-loop YZ 4-bar scoop (`0.000 mm` pin error) |
-| **VESPA Gen-2 "TORNADO"** | `2.16 m/s` / `1.75 m/s` / `332°/s` (Pedro-measured; hold `□` for **Auto-Face**) | Triple `104.6 mm` Tornado flywheels + real **V3.00** 8-anchor distance-LUT RPM (`4210 → 4540+ RPM`) + Axon `48°–78°` adjustable hood + `0.15 s` Block/PTO gate delay; `±260°` zero-dead-zone turret | Narrow high-speed path (single-motor PTO stops intake after `0.50 s` full); **91 mm Nectar jams in the front roller** until cleared with `L1` | Closed-loop YZ 4-bar scoop |
-| **Ri3D** | `2.34 m/s` / `2.02 m/s` / `430°/s` (72h laser-cut birch plywood build) | Authentic 72h zip-tied fixed `60°` forward dual-flywheel shooter (aim with Mecanum chassis toward the Hive; D-Pad `←/→ ±50 RPM`) | Custom-cast 38A silicone wide roller + `74 mm` wood path; **91 mm Nectar jams at intake** until cleared with `L1` | `304 mm` servo-string retractable ramp |
+| **VESPA Gen-2 "TORNADO"** | `2.16 m/s` / `1.75 m/s` / `332°/s` (Pedro-measured; hold `□` for **Auto-Face**) | Triple `104.6 mm` Tornado flywheels + real **V3.00** 8-anchor distance-LUT RPM (`4210 → 4540+ RPM`) + Axon `48°–78°` adjustable hood + `0.15 s` Block/PTO gate delay; `±260°` zero-dead-zone turret | Narrow high-speed path (single-motor PTO stops intake after `0.50 s` full); **91 mm Nectar jams in the front roller** — eject with `L1` or release `L2` and reverse/shake it off | Closed-loop YZ 4-bar scoop |
+| **Ri3D** | `2.34 m/s` / `2.02 m/s` / `430°/s` (72h laser-cut birch plywood build) | Authentic 72h zip-tied fixed `60°` forward dual-flywheel shooter (aim with Mecanum chassis; `4200 RPM` covers a continuous `1.20–1.75 m` scoring window, D-Pad `←/→ ±50 RPM`) | Custom-cast 38A silicone wide roller + `74 mm` wood path; **91 mm Nectar jams at intake** — clear with `L1` or release `L2` and reverse/shake off | `304 mm` servo-string retractable ramp |
 
 - **Recalibrated Mecanum Kinematics & Newtonian Moving Shots**: Euclidean translation + diagonal roller efficiency with smooth turn-budget sharing eliminates Field-Centric diagonal speed dips; launched Pollen inherit real chassis translation and turret offset velocity with linear aerodynamic drag (`linearDamping = 0.25`).
 - **Contact-Only Rollers & Anti-Jam Scoop Guards**: Zero air-gap vacuum suction — balls must physically touch spinning rollers to enter; includes downward Hive A-Frame anti-hook and upward Flower green-pipe sweep protection.
 
 ### 3. Serverless LAN up-to-2v2 PK, 6 Languages & Full Gamepad UI
 - **Serverless LAN up-to-2v2 Red vs Blue PK (Minecraft-Style Room Discovery)**: Zero-dependency **50 Hz** host-authoritative delta-compressed UDP engine (1 host + up to 3 clients, ~335-byte snapshots syncing 4 robots, 2 Hives, and all 56 balls). Players freely pick any open **Red 1 / Red 2 / Blue 1 / Blue 2** slot and choose their own robot variant; matches start once both alliances have at least one driver (`1v1` / `2v1` / `1v2` / `2v2`). Uses IPv4 Multicast + per-NIC subnet broadcast + active query for one-click LAN room discovery (plus manual IP / `127.0.0.1` local loopback fallback). Blue-alliance robots keep Team 19705's authentic chassis finish while swapping only the slide-in side plates to FTC Blue `19705`.
-- **Bilateral FTC Rule G407 & Instant Red Card DQ**: Per-robot referees monitor >4-ball hoarding, issuing **Major Fouls (+20 pts to the opponent)**, 3-second continuous penalties, and Yellow/Red Cards. In **2:00 Red vs Blue PK**, a second Yellow Card triggers an **immediate Red Card DQ loss**!
+- **Official Unconventional FTC Rule G407 & Instant Red Card DQ**: Per-robot referees track total controlled elements beyond 4 — including **balls riding on the roof/inside the chassis, jammed intake Nectar, and balls trapped inside a closed corner triangle (`<= 4.5 cm` gap on both walls)** — using the official **`MOMENTARY ≈ 3.0 s`** verbal-warning grace window before issuing **Major Fouls (+20 pts to the opponent)**, 3 s repeat fouls, and Yellow/Red Cards. In **2:00 Red vs Blue PK**, a second Yellow Card triggers an **immediate Red Card DQ loss**!
 - **Solo Practice Modes**: Includes **Free Practice** and official **2:00 TeleOp Timed Challenge** (1:00 Nectar unlock, 0:30 Endgame cue, local Top 5 leaderboard, and end-of-match Cell/Garden/Park breakdown).
 - **First-Launch Splash & 6-Language Live Localization (i18n)**: Instant hot-swap across **Simplified Chinese, English, Traditional Chinese, Spanish, Japanese, and Korean** (`BioBuzzLocalization`, first-launch 6-language splash with OS auto-detection, MoSim-styled dropdown in **Settings → Display → Language**, and bundled `Malgun Gothic` dynamic Hangul fallback font).
 - **Multi-Resolution & Display Modes**: Supports **Fullscreen (Exclusive)**, **Windowed Fullscreen (Borderless)**, and **Windowed** modes with an adaptive multi-resolution selector persisted across sessions.

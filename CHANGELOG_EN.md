@@ -1,14 +1,35 @@
 # BioBuzzSim Release Changelog
 
-Author: **LGXXXXXX** (Captain of FTC Team 19705 WXYZ)  
+Author: **LGXXXXXX**  
 Season: FIRST Tech Challenge (FTC) 2026–2027 **BIOBUZZ™**  
-Featured Robot: Team 19705 WXYZ · **VESPA Gen-1**
+Featured Robots: Team 19705 WXYZ · **VESPA Gen-1** / **VESPA Gen-2 "TORNADO"** / **Ri3D**
 
 *(Chinese version: [CHANGELOG.md](CHANGELOG.md))*
 
 ---
 
-## v1.0 (2026-12-25 · Current)
+## v1.1 (2026-12-26 · Current)
+
+### Three Playable Team 19705 Robots · V3.00 TeleOp & Ballistic Recalibration · Unconventional G407 · Multi-Resolution
+- **Three Playable Team 19705 WXYZ Robots & Material Craftsmanship**:
+  - Added **VESPA Gen-2 "TORNADO"**: triple `104.6 mm` flywheels, Axon `48°–78°` adjustable hood, `±260°` zero-dead-zone turret, and 1:1 **V3.00** competition code port (Pedro-calibrated `2.16 / 1.75 m/s` & `332°/s`, 8-anchor distance-to-RPM LUT with live D-Pad `±50` trim, `0.15 s` Block/PTO gate delay, single-motor full-hopper stop, and Hold-`□` **Auto-Face**); trimmed the loose protruding CAD battery wire, removed duplicate static red plates, and slotted swappable Red/Blue `19705` plates directly into the real `Part 65` holders.
+  - Added **Ri3D** (72-hour laser-cut birch plywood build): removed the 4 unused rear slides to match the real competition build, fixed scoop stow pose & crisp birch/REV Hub geometry, and modeled its zip-tied fixed `60°` dual-flywheel forward shooter and `304 mm` servo-string retractable ramp.
+  - Separated CNC carbon fiber, birch plywood, 3D-printed PLA, aluminum, and dual REV Hub finishes across all 3 robots; unified all side plates to Team 19705's authentic VESPA Gen-1 Varsity CAD typography; animated spinning Mecanum wheels, countershafts, Pinpoint omni wheels, flywheels, path rollers, and block gates; retired seasonal Christmas decor as a `v1.0`-exclusive edition.
+- **3-Robot PhysX Ballistics, Nectar Shake-Off & Mecanum Kinematics**:
+  - Aligned hood & trajectory solvers step-for-step with Unity 6 PhysX linear drag (`linearDamping = 0.25`): slashed Gen-2 peak arc height by ~60 cm (`1.80–1.86 m` apex with `0.000 m` landing error across `0.95–2.22 m`), tuned Ri3D to `5.75 m/s` for a continuous `1.20–1.75 m` Red-side scoring window, and verified all 3 robots live against the 3D Hive colliders.
+  - Added realistic inertial release for jammed intake `Nectar` on Gen-2 / Ri3D: holding `L2` keeps it pinched, while releasing `L2` and reversing, braking sharply, strafe-shaking, or whip-turning lets it slip/fling loose naturally (`L1` Outtake remains instant).
+  - Recalibrated diagonal/turning Mecanum speed and fixed zero-friction skid materials on the new robot prefabs.
+- **Official Unconventional FTC Rule G407 & `3.0 s` Momentary Grace**:
+  - Counted balls resting on the robot roof/upper frame, wedged deep inside the chassis cavity, jammed `Nectar` at the intake, and floor balls sealed inside a closed corner triangle (`<= 4.5 cm` gap on both walls) toward the 4-element G407 limit across Solo and LAN 2v2 (zero extra wire bytes).
+  - Aligned grace windows to the official FTC BIOBUZZ Glossary **`MOMENTARY ≈ 3.0 s`** threshold (verbal warning alarm only under 3 s; Major Foul `+20`, 3 s repeat fouls, and Yellow/Red Cards beyond 3 s).
+  - Removed the upper-center referee popup banner so arena sightlines remain unobstructed while preserving flashing bottom-bar overload counters, card badges, and referee audio.
+- **Multi-Resolution Display, First-Launch Splash, Full Gamepad UI & 9 Bug Fixes**:
+  - Added first-launch 6-language splash screen and **Exclusive Fullscreen / Borderless Fullscreen / Windowed** modes with multi-resolution selector.
+  - Verified full PS5 DualSense navigation across all 11 screens, dropdowns, and inputs; fixed 9 gameplay/LAN bugs including Gen-2/Ri3D full-hopper sensor thresholds, LAN 2v2 non-slot-0 settings, client reset guards, and Ri3D aim HUD sync.
+
+---
+
+## v1.0 (2026-12-25)
 
 ### Official Christmas Launch · Team 19705 Red-Black UI · Seasonal Easter Eggs
 - **Team 19705 WXYZ Crimson & Obsidian UI Theme**: Restyled the Main Menu, Match Setup, Settings, docked Pause/Summary, and 2v2 LAN Lobby into deep obsidian-black panels with Team 19705 crimson controls while preserving authentic FTC Blue alliance visuals across the broadcast scoreboard and LAN Blue slots.
