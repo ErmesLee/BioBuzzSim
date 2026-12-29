@@ -4,20 +4,19 @@
   <a href="ROBOT_SUBMISSION_GUIDE.md">简体中文</a> &nbsp;|&nbsp; <b>English</b>
 </p>
 
-Welcome to the **BioBuzzSim** robot roster — a free, non-commercial, open-source 3D driver-practice simulator for the **FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** season!
+Welcome to the **BioBuzzSim** robot roster—a free, non-commercial, open-source 3D driver-practice simulator for the **FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** season maintained by Team 19705 WXYZ.
 
-### Why Feature Your Robot in BioBuzzSim?
-Unlike browser-based solo coding sandboxes or generic stat-block simulators, **BioBuzzSim** is built in **native Unity 6 (URP / PhysX)** specifically for **live multiplayer driving & real-CAD robot-vs-robot competition**:
-- **Serverless LAN 1v1 – 2v2 Red vs. Blue PK**: Zero external servers or cloud lag—auto-discover rooms on any local Wi-Fi or mobile hotspot (Minecraft-style) with 50 Hz delta sync. Up to 4 drivers pick any Red/Blue slot and **drive real competition robots from different teams head-to-head**, letting your drivers practice alliance coordination, defense, and match tempo without draining batteries or risking hardware.
-- **Authentic Articulated CAD & Zero-Magic Physics**: Real carbon-fiber/wood/PLA materials, live spinning Mecanum wheels, flywheels, turrets, adjustable hoods, and 4-bar scoops; contact-only silicone roller intake, realistic Nectar jams/bypasses, pure PhysX Hive torque tipping, per-robot real-code gamepad bindings, and **official Rule G407 officiating (including unconventional control & instant Red Card DQ in PK)**.
-- **Interactive Outreach Showcase**: Teams worldwide can test-drive your actual robot in the lobby and scrimmage against it—with your team credit and authentic livery preserved.
+### Project Focus
+Unlike browser-based solo coding tools or generic stat-block simulators, BioBuzzSim is built in native Unity 6 for live multiplayer driving and faithful robot physics:
+- **Serverless LAN 1v1 to 2v2 Red vs. Blue Matches**: Automatic room discovery on any local Wi-Fi or mobile hotspot with 50 Hz sync and no external server dependency. Up to four drivers can pick any alliance slot and drive real robots from different teams in full 2:00 scrimmages.
+- **Articulated CAD & Physics**: Preserves real frame materials alongside live Mecanum wheels, flywheels, turrets, hoods, and scoops, paired with contact roller intake, Newtonian Hive torque tipping, and official Rule G407 officiating.
+- **Team Attribution**: Your team number, name, robot name, and original livery are preserved in-game and in repository credits. Blue-alliance matches swap only the side team number plates.
 
-To recreate your robot's real-world materials, articulated mechanisms, physics, and driving feel as accurately as possible—while avoiding common CAD import issues (missing/unused parts, all-silver shaders, misaligned trajectories, or mismatched controls)—please follow this checklist when submitting your robot.
+To accurately reproduce your robot's appearance, mechanisms, and handling while avoiding common CAD import issues, please prepare the items below.
 
-> **Privacy & Open-Source Notice**:
-> - BioBuzzSim is released under **[CC BY-NC-SA 4.0](https://github.com/ErmesLee/BioBuzzSim/blob/main/LICENSE)** (**strictly non-commercial**, free for the entire FTC community to practice and learn).
-> - You do **NOT** need to share your Autonomous paths, vision pipelines, or any proprietary/competitive secrets—only exterior CAD and basic TeleOp/physics parameters are needed.
-> - Your **team number, team name, robot name, and original livery** are fully credited and preserved in-game (in Red vs. Blue LAN matches, Blue-alliance robots keep your authentic chassis colors and only swap the side team number plates to FTC Blue).
+> **Privacy & License Notice**:
+> - BioBuzzSim is licensed under **[CC BY-NC-SA 4.0](https://github.com/ErmesLee/BioBuzzSim/blob/main/LICENSE)** strictly for free, non-commercial FTC community practice and education.
+> - No autonomous paths, vision pipelines, or proprietary code are required—only exterior CAD and basic TeleOp/physics parameters.
 
 ---
 
