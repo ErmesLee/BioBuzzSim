@@ -47,6 +47,7 @@
 
 - **真实底盘与牛顿移动发射**：采用欧氏平移归一化 + 对角麦轮效率与顺滑转弯配比，消除无头斜向与边走边转掉速；发射弹道实时叠加底盘平移与炮台偏心线速度，并保留镂空 Pollen 线性空气阻力（`linearDamping = 0.25`）。
 - **接触式滚轮与防卡滞保护**：零隔空吸球，球体必须物理接触旋转硅胶滚轮后被切向卷入；内置下放防抱 Hive A-Frame 支架与花筒内收铲防卡绿管扫掠保护。
+- **欢迎各 FTC 队伍投稿车型**：想在局域网 2v2 里开自己队的真实战车同场配合或约战？请参阅 **[参赛车型收录指南](docs/ROBOT_SUBMISSION_GUIDE.md)**（[English Guide](docs/ROBOT_SUBMISSION_GUIDE_EN.md)）通过 GitHub Issue 免费提交外观 CAD 与基础参数（无需自动路线或机密代码，完整保留贵队署名与原版涂装）。
 
 ### 3. 局域网最高 2v2 红蓝对抗、6 国语言与全手柄界面
 - **免服务器局域网最高 2v2 红蓝 PK（类 MC 自动搜房）**：内置 **50 Hz** 主机权威差量压缩 UDP 联机引擎（IPv4 Multicast + 多网卡子网广播 + 主动搜房自动列出同网房间，保留手动 IP / `127.0.0.1` 直连兜底），支持 1 房主 + 最多 3 客机自由点选 **红 1 / 红 2 / 蓝 1 / 蓝 2** 任意空位，每人可独立选择三款车型，红蓝双方均至少有 1 人即可开赛（`1v1` / `2v1` / `1v2` / `2v2`）；蓝方车保留 Team 19705 原版车身涂装，仅将两侧插槽队号牌换装为联盟蓝底白字 `19705`。
@@ -120,7 +121,10 @@ BioBuzzSim/
 │   │   ├── Network/           # 50 Hz 局域网 2v2 UDP 差量主从同步与房间发现引擎 (BioBuzzLanManager)
 │   │   └── Robot/             # 麦轮底盘 (含 Auto-Face)、滚轮吸球、四连杆花铲、V3.00 自瞄炮台与远程输入抽象
 │   └── UI/                    # Team 19705 红黑 MoSim 风格 UI Toolkit 界面、全手柄控制器与中/韩动态字体
-├── docs/images/               # README 实机预览截图
+├── docs/
+│   ├── images/                # README 实机预览截图
+│   ├── ROBOT_SUBMISSION_GUIDE.md     # 参赛车型收录指南（中文）
+│   └── ROBOT_SUBMISSION_GUIDE_EN.md  # Robot Submission Guide (English)
 ├── README_EN.md               # 英文版项目说明
 ├── CHANGELOG.md               # 中文版本更新日志 (v0.1 ~ v1.1.1)
 ├── CHANGELOG_EN.md            # 英文版本更新日志 (v0.1 ~ v1.1.1)

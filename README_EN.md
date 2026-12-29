@@ -47,6 +47,7 @@ Switch freely among three authentic Team 19705 WXYZ robots in Match Setup and th
 
 - **Recalibrated Mecanum Kinematics & Newtonian Moving Shots**: Euclidean translation + diagonal roller efficiency with smooth turn-budget sharing eliminates Field-Centric diagonal speed dips; launched Pollen inherit real chassis translation and turret offset velocity with linear aerodynamic drag (`linearDamping = 0.25`).
 - **Contact-Only Rollers & Anti-Jam Scoop Guards**: Zero air-gap vacuum suction — balls must physically touch spinning rollers to enter; includes downward Hive A-Frame anti-hook and upward Flower green-pipe sweep protection.
+- **Submit Your Team's Robot**: Want to drive your own team's real robot in serverless 2v2 LAN scrimmages? See the **[Robot Submission Guide](docs/ROBOT_SUBMISSION_GUIDE_EN.md)** ([中文投稿指南](docs/ROBOT_SUBMISSION_GUIDE.md)) to submit exterior CAD and basic specs via GitHub Issue (no autonomous or proprietary code needed; full team credit & livery preserved).
 
 ### 3. Serverless LAN up-to-2v2 PK, 6 Languages & Full Gamepad UI
 - **Serverless LAN up-to-2v2 Red vs Blue PK (Minecraft-Style Room Discovery)**: Zero-dependency **50 Hz** host-authoritative delta-compressed UDP engine (1 host + up to 3 clients, ~335-byte snapshots syncing 4 robots, 2 Hives, and all 56 balls). Players freely pick any open **Red 1 / Red 2 / Blue 1 / Blue 2** slot and choose their own robot variant; matches start once both alliances have at least one driver (`1v1` / `2v1` / `1v2` / `2v2`). Uses IPv4 Multicast + per-NIC subnet broadcast + active query for one-click LAN room discovery (plus manual IP / `127.0.0.1` local loopback fallback). Blue-alliance robots keep Team 19705's authentic chassis finish while swapping only the slide-in side plates to FTC Blue `19705`.
@@ -120,7 +121,10 @@ BioBuzzSim/
 │   │   ├── Network/           # 50 Hz LAN 2v2 UDP delta host-authoritative sync & room discovery (BioBuzzLanManager)
 │   │   └── Robot/             # Mecanum drivetrain (with Auto-Face), contact intake, 4-bar scoop, V3.00 turret & input sync
 │   └── UI/                    # Team 19705 red-black MoSim UI Toolkit views, full gamepad nav & dynamic CJK/Hangul fonts
-├── docs/images/               # README screenshots
+├── docs/
+│   ├── images/                # README screenshots
+│   ├── ROBOT_SUBMISSION_GUIDE.md     # Robot Submission Guide (Simplified Chinese)
+│   └── ROBOT_SUBMISSION_GUIDE_EN.md  # Robot Submission Guide (English)
 ├── README.md                  # Simplified Chinese documentation
 ├── CHANGELOG.md               # Release changelog (Simplified Chinese)
 ├── CHANGELOG_EN.md            # Release changelog (English)
