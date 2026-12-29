@@ -107,12 +107,13 @@ namespace BioBuzzSim.Field
                 }
             }
 
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             GetTargetPose(activePreset, out Vector3 targetPos, out Quaternion targetRot, out float targetFov);
-            transform.position = Vector3.SmoothDamp(transform.position, targetPos, ref positionVelocity, positionSmoothTime);
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * rotationLerpSpeed);
+            transform.position = Vector3.SmoothDamp(transform.position, targetPos, ref positionVelocity, positionSmoothTime, Mathf.Infinity, dt);
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, dt * rotationLerpSpeed);
             if (cachedCamera != null)
             {
-                cachedCamera.fieldOfView = Mathf.Lerp(cachedCamera.fieldOfView, targetFov, Time.deltaTime * fovLerpSpeed);
+                cachedCamera.fieldOfView = Mathf.Lerp(cachedCamera.fieldOfView, targetFov, dt * fovLerpSpeed);
             }
         }
 
@@ -163,10 +164,12 @@ namespace BioBuzzSim.Field
 
         private void HandleFreeOrbitInput()
         {
+            if (BioBuzzSim.Game.BioBuzzKeybinds.IsListeningForRebind) return;
             Mouse mouse = Mouse.current;
+            bool rmbHeld = mouse != null && mouse.rightButton.isPressed;
             if (mouse != null)
             {
-                if (mouse.rightButton.isPressed)
+                if (rmbHeld)
                 {
                     Vector2 delta = mouse.delta.ReadValue();
                     orbitYaw += delta.x * orbitSensitivity;
@@ -180,8 +183,9 @@ namespace BioBuzzSim.Field
                 }
             }
 
+            // Require RMB held for WASD pan so keyboard drivers don't pan the camera while driving
             Keyboard kb = Keyboard.current;
-            if (kb != null)
+            if (kb != null && rmbHeld)
             {
                 Vector3 forward = Quaternion.Euler(0f, orbitYaw, 0f) * Vector3.forward;
                 Vector3 right = Quaternion.Euler(0f, orbitYaw, 0f) * Vector3.right;
@@ -194,7 +198,8 @@ namespace BioBuzzSim.Field
 
                 if (move.sqrMagnitude > 0.001f)
                 {
-                    orbitTarget += move.normalized * (panSpeed * Time.deltaTime);
+                    float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+                    orbitTarget += move.normalized * (panSpeed * dt);
                     orbitTarget.x = Mathf.Clamp(orbitTarget.x, -2.5f, 2.5f);
                     orbitTarget.z = Mathf.Clamp(orbitTarget.z, -2.5f, 2.5f);
                 }

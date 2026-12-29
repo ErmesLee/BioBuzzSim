@@ -41,18 +41,19 @@
                     <ui:Button name="BtnMainQuit" text="退出模拟" class="mosim-menu-item" />
                 </ui:VisualElement>
 
-                <!-- Play Sub-Menu Stack (Free Practice / 2:00 TeleOp Timed Challenge / LAN 1v1 PK / Back) -->
+                <!-- Play Sub-Menu Stack (Free Practice / 2:00 TeleOp Timed Challenge / Auto Planner / LAN PK / Back) -->
                 <ui:VisualElement name="MainPlaySubmenu" class="mosim-menu-stack hidden">
                     <ui:Label name="Loc_menu_play_header" text="选择模式" class="mosim-submenu-header" />
                     <ui:Button name="BtnSubFreePractice" text="自由练习" class="mosim-menu-item mosim-menu-item--selected" />
                     <ui:Button name="BtnSubTimedChallenge" text="计时挑战  2:00 TeleOp" class="mosim-menu-item" />
+                    <ui:Button name="BtnSubAutoPlanner" text="自动阶段规划  PedroPathing" class="mosim-menu-item" />
                     <ui:Button name="BtnSubLanPk" text="局域网联机  1v1 PK" class="mosim-menu-item" />
                     <ui:Button name="BtnSubBack" text="返回" class="mosim-menu-item" />
                 </ui:VisualElement>
 
                 <ui:VisualElement class="main-bottom-right" picking-mode="Ignore">
                     <ui:Label name="Loc_menu_nav_hint" text="左摇杆 / 方向键 移动  ·  × 确认  ·  ○ 返回" class="gp-nav-hint gp-nav-hint--menu" picking-mode="Ignore" />
-                    <ui:Label text="by LGXXXXXX  ·  v1.1.1" class="version-stamp" picking-mode="Ignore" />
+                    <ui:Label text="by LGXXXXXX  ·  v1.2" class="version-stamp" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -283,7 +284,7 @@
                             <ui:Label name="BlueRefereeCardBadge" text="蓝黄牌" class="sb-card-badge hidden" />
                         </ui:VisualElement>
                         <ui:Label name="ScoreboardTitle" text="BioBuzz Simulator · 自由练习" class="sb-center-title" />
-                        <ui:Label name="ScoreboardVersionRight" text="v1.1.1 · LGXXXXXX" class="sb-version-right" />
+                        <ui:Label name="ScoreboardVersionRight" text="v1.2 · LGXXXXXX" class="sb-version-right" />
                     </ui:VisualElement>
 
                     <!-- Main Blue / White Clock / Red Bar -->
@@ -350,8 +351,9 @@
 
             </ui:VisualElement>
 
-            <!-- Bottom-Right Corner FPS & subtle Esc hint (mirrors MoSim FPS: 61) -->
+            <!-- Bottom-Right Corner FPS, Auto Speed Pill & subtle Esc hint -->
             <ui:VisualElement class="corner-fps-block" picking-mode="Ignore">
+                <ui:Button name="BtnAutoSpeed" text="倍速 1×" class="auto-speed-btn hidden" />
                 <ui:Label name="Loc_corner_hint" text="Esc 暂停 · 1-6 视角" class="corner-hint-text" />
                 <ui:Label name="FpsLabel" text="FPS: 60" class="corner-fps-text" />
             </ui:VisualElement>
@@ -707,7 +709,7 @@
 
                         <ui:VisualElement class="mosim-setting-row">
                             <ui:Label name="Loc_credits_ver_lbl" text="当前版本" class="mosim-row-label" />
-                            <ui:Label name="CreditsVersionPill" text="v1.1.1 (Windows 64-bit · 3 车型 · 局域网 1v1~2v2 PK · 6 国语言)" class="keybind-pill" />
+                            <ui:Label name="CreditsVersionPill" text="v1.2 (Windows 64-bit · 三车型 · 自动阶段规划 · 局域网 2v2 · 6 国语言)" class="keybind-pill" />
                         </ui:VisualElement>
                         <ui:VisualElement class="mosim-setting-row">
                             <ui:Label name="Loc_credits_ai_lbl" text="AI 协作开发" class="mosim-row-label" />
@@ -943,6 +945,11 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
+
+        <!-- ====================================================================== -->
+        <!-- OVERLAY 9: AUTONOMOUS PEDROPATHING 2D PLANNER (PROGRAMMATIC HOST)      -->
+        <!-- ====================================================================== -->
+        <ui:VisualElement name="AutoPlannerHost" class="full-layer overlay-center hidden" />
 
     </ui:VisualElement>
 </ui:UXML>

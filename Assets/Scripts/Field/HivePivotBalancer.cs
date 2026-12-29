@@ -80,6 +80,9 @@ namespace BioBuzzSim.Field
                 else
                 {
                     rb.isKinematic = false;
+                    rb.rotation = transform.rotation;
+                    lastLatchedUpSide = CurrentTiltDegrees >= 0f ? 1 : -1;
+                    resetGraceUntil = Time.time + 0.15f;
                 }
                 rb.interpolation = isReplica ? RigidbodyInterpolation.None : RigidbodyInterpolation.Interpolate;
             }
@@ -92,6 +95,10 @@ namespace BioBuzzSim.Field
             if (snap)
             {
                 transform.localRotation = netTargetLocalRot;
+            }
+            if (Mathf.Abs(tiltDeg) >= latchCompleteAngleDegrees)
+            {
+                lastLatchedUpSide = tiltDeg >= 0f ? 1 : -1;
             }
             TipCount = tipCount;
             lastRaisedBallCount = raisedBallCount;

@@ -1755,10 +1755,10 @@ MonoBehaviour:
   targetHive: {fileID: 489194830}
   audienceCellTarget: {fileID: 607529874}
   scoringCellTarget: {fileID: 944587265}
-  alliancePlateLeftRenderer: {fileID: 0}
+  alliancePlateLeftRenderer: {fileID: 258913620}
   alliancePlateRightRenderer: {fileID: 0}
   redAlliancePlateMaterial: {fileID: 0}
-  blueAlliancePlateMaterial: {fileID: 0}
+  blueAlliancePlateMaterial: {fileID: 2100000, guid: 09613d7ddf656e244accee30366a35de, type: 2}
   turret360Transform: {fileID: 652900912}
   flowerScoopTransform: {fileID: 1430622089}
   scoopServoHornTransform: {fileID: 326457988}
@@ -1791,7 +1791,7 @@ MonoBehaviour:
   outtakeSpeed: 2.6
   transferBeltSpeed: 1.85
   scoopDeployedAngleDeg: 88
-  scoopWallRetractAngleDeg: 55
+  scoopWallRetractAngleDeg: 75
   scoopMoveSpeedDeg: 320
   autoAimEnabled: 1
   isFixedForwardShooter: 0

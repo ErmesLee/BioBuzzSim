@@ -53,6 +53,7 @@ namespace BioBuzzSim.Robot
         private byte lastRemoteToggleDriveSeq;
         private byte lastRemoteResetHeadingSeq;
         private byte lastRemoteZeroHeadingSeq;
+        private bool hasSyncedRemoteEdgeSeq;
 
         // Smooth per-frame Client replica interpolation + velocity dead-reckoning
         private Vector3 netTargetPos;
@@ -165,6 +166,10 @@ namespace BioBuzzSim.Robot
         public bool EnableAutoFaceChassis => enableAutoFaceChassis;
         public bool IsAutoFaceActive => autoFaceHasTarget;
         public bool IsSlowMode { get; private set; }
+        public float MaxForwardSpeed => maxForwardSpeed;
+        public float MaxStrafeSpeed => maxStrafeSpeed;
+        public float MaxTurnSpeedDeg => maxTurnSpeedDeg;
+        public float DriverHeadingOffsetDeg => driverHeadingOffsetDeg;
         public Vector3 HorizontalVelocity => currentHorizontalVel;
         public float YawRateRad => currentYawRateRad;
         public bool InputLocked { get; set; }
@@ -172,6 +177,13 @@ namespace BioBuzzSim.Robot
         public void SetRemoteInput(in RobotRemoteInputState input)
         {
             remoteInput = input;
+            if (!hasSyncedRemoteEdgeSeq || InputLocked)
+            {
+                lastRemoteToggleDriveSeq = input.ToggleDriveSeq;
+                lastRemoteResetHeadingSeq = input.ResetDefaultHeadingSeq;
+                lastRemoteZeroHeadingSeq = input.ZeroHeadingSeq;
+                hasSyncedRemoteEdgeSeq = true;
+            }
         }
 
         public void ResetRemoteEdgeState()
@@ -180,6 +192,7 @@ namespace BioBuzzSim.Robot
             lastRemoteToggleDriveSeq = 0;
             lastRemoteResetHeadingSeq = 0;
             lastRemoteZeroHeadingSeq = 0;
+            hasSyncedRemoteEdgeSeq = false;
         }
 
         public void SetNetworkReplicaMode(bool isReplica)
@@ -225,6 +238,11 @@ namespace BioBuzzSim.Robot
                 cachedColliders[i].enabled = disable ? false : cachedColliderWasEnabled[i];
             }
             replicaCollidersDisabled = disable;
+            if (!disable)
+            {
+                if (robotShooter == null) robotShooter = GetComponent<VespaTurretAndShooter>();
+                robotShooter?.IgnoreFlowerBottomRimCollisions();
+            }
         }
 
         public void ApplyNetworkPose(Vector3 worldPos, float yawDeg, Vector3 horizVel, float yawRateRad, bool isFieldCentric, bool isSlow, bool snap = false)
@@ -246,6 +264,7 @@ namespace BioBuzzSim.Robot
             {
                 transform.position = worldPos;
                 transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+                hasPrevVisualPose = false;
             }
         }
 
@@ -301,6 +320,8 @@ namespace BioBuzzSim.Robot
             }
             currentHorizontalVel = Vector3.zero;
             currentYawRateRad = 0f;
+            autoFaceHasTarget = false;
+            prevAutoFaceHeld = false;
         }
 
         private PhysicsMaterial runtimeFrictionlessSkidMat;
@@ -308,7 +329,7 @@ namespace BioBuzzSim.Robot
         private void Awake()
         {
             rb = GetComponent<Rigidbody>();
-            rb.mass = 10.2f;
+            if (rb.mass <= 0.1f) rb.mass = 10.2f;
             rb.useGravity = false;
             rb.centerOfMass = new Vector3(0f, 0.12f, 0f);
             // Explicitly set upright principal inertia axes so asymmetric intake colliders
@@ -491,6 +512,8 @@ namespace BioBuzzSim.Robot
                 rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
                 IsSlowMode = false;
+                autoFaceHasTarget = false;
+                prevAutoFaceHeld = false;
                 return;
             }
 
@@ -644,6 +667,9 @@ namespace BioBuzzSim.Robot
                 rb.angularVelocity = Vector3.zero;
             }
             currentHorizontalVel = Vector3.zero;
+            currentYawRateRad = 0f;
+            autoFaceHasTarget = false;
+            prevAutoFaceHeld = false;
             currentYawRateRad = 0f;
             position.y = 0.002f;
             if (rb != null && !rb.isKinematic)

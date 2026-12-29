@@ -8,7 +8,25 @@ Featured Robots: Team 19705 WXYZ · **VESPA Gen-1** / **VESPA Gen-2 "TORNADO"** 
 
 ---
 
-## v1.1.1 (2026-12-26 · Current)
+## v1.2 (2026-12-29 · Current)
+
+### Dual-Robot Autonomous Planner, PedroPathing Java Export & Deep Stability Overhaul
+- **Red Alliance 2D Bezier Autonomous Planner**:
+  - Plot paths directly on the 2D field map with draggable Bezier handles and heading arrows, or type exact coordinates, angles, start delays, dwell times, and fire durations. Supports Red 1 and optional Red 2 partner coordination using any of the three robots.
+  - Separated scoop control into independent 3-state actions (Keep / Down / Up) for both transit and waypoint arrival, composable with intake, auto-aim, firing, and outtake.
+  - Added 2D timeline playback with dual-robot minimum-gap collision detection, plus live 3D PhysX runs in both **30s Auto Sandbox** (with playback speed control) and **2:30 Full Match** (0:30 Autonomous transitioning directly into 2:00 TeleOp).
+  - Supports one-click clipboard JSON import/export for sharing routines and one-click export to standard **PedroPathing `PathBuilder` Java code** in FTC 0–144 in coordinates.
+- **3-Robot Flower Scooping & PhysX Overhaul**:
+  - Recalibrated scoop blade angles, guide widths, and clearance beneath the 12.5 cm Flower middle cage across all three robots (verified 4/4 clearing across all 4 Flowers on every robot) and re-applied Flower rim collision ignores across variant swaps and LAN toggles.
+  - Fixed Ri3D muzzle self-collision on launch, flywheel spin-down during 3-2-1 countdown and Auto-to-TeleOp transition, wall-clipping on front eject/shake-off, angled Flower scoop guard snaps, and G407 false positives on stacked Flower Pollen.
+  - Aligned 30s Auto Sandbox scoring strictly with official FTC 2026–2027 BIOBUZZ Table 10-2: Autonomous scores Leave (+3), Auto Park (+5), and Hive Tips (+20) only, keeping Raised Cell and Garden strictly as End-of-Match bonuses.
+- **UI, Match State, LAN 2v2 & Gen-1 Alliance Plates Hardening**:
+  - Fixed wall-stall timeout and tight U-turn/in-place rotation deadlocks in the path follower, numeric text-field `Enter / Esc` focus glitches, countdown Pause-to-Resume skip, frozen ghost balls when deactivating slots, mid-match 2v2 disconnect slot cleanup, and Japanese localization typos.
+  - Added switchable Red/Blue `19705` alliance plates to the `VESPA_19705_Robot` prefab so dynamically spawned Blue Gen-1 robots display FTC Blue plates automatically.
+
+---
+
+## v1.1.1 (2026-12-26)
 
 ### Per-Robot Real-Code Default PS5 Keybinds (VESPA Gen-1 vs VESPA Gen-2)
 - **Independent Per-Robot PS5 Keybind Profiles**: Switching robots automatically loads that robot's authentic Team 19705 TeleOp PS5 layout (keyboard remains empty by default; every action remains rebindable):

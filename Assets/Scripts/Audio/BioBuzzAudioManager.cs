@@ -415,6 +415,23 @@ namespace BioBuzzSim.Audio
             LoadedClipCount = 23;
         }
 
+        private void OnDestroy()
+        {
+            AudioClip[] clips =
+            {
+                clipUiClick, clipUiConfirm, clipUiBack, clipToggleOn, clipToggleOff,
+                clipCountdownBeep, clipMatchStart, clipEndgameWarning,
+                clipMatchEnd, clipHiveTip, clipRefereeAlarm, clipRefereeWhistle,
+                clipPollenPickup, clipHopperFullLock, clipPollenLaunch, clipPollenSpit, clipNectarPass,
+                clipScoopDown, clipScoopUp, clipImpactPollen, clipImpactNectar,
+                clipDriveLoop, clipIntakeLoop
+            };
+            for (int i = 0; i < clips.Length; i++)
+            {
+                if (clips[i] != null) Destroy(clips[i]);
+            }
+        }
+
         private static AudioClip CreateClip(string name, float[] data)
         {
             AudioClip clip = AudioClip.Create(name, data.Length, 1, SampleRate, false);

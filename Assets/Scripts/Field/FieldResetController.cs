@@ -54,8 +54,11 @@ namespace BioBuzzSim.Field
             RegisterHierarchy(hivesRoot);
         }
 
+        private bool clientBallReplicaMode;
+
         public void SetClientBallKinematicMode(bool isClientReplica)
         {
+            clientBallReplicaMode = isClientReplica;
             for (int i = 0; i < savedBodies.Count; i++)
             {
                 Rigidbody body = savedBodies[i].Body;
@@ -87,10 +90,11 @@ namespace BioBuzzSim.Field
 
         public void ResetField()
         {
-            VespaTurretAndShooter[] shooters = FindObjectsByType<VespaTurretAndShooter>();
-            for (int i = 0; i < shooters.Length; i++)
+            // Include inactive robot variants / deactivated Red 2 or LAN slots so no captured balls stay frozen kinematic ghosts!
+            VespaTurretAndShooter[] allShooters = FindObjectsByType<VespaTurretAndShooter>(FindObjectsInactive.Include);
+            for (int i = 0; i < allShooters.Length; i++)
             {
-                shooters[i].ReleaseAllBallsForReset();
+                allShooters[i].ReleaseAllBallsForReset();
             }
 
             for (int i = 0; i < savedBodies.Count; i++)
@@ -101,16 +105,27 @@ namespace BioBuzzSim.Field
                     continue;
                 }
 
+                bool isScoringBall = state.Body.gameObject.name.StartsWith("Pollen_") ||
+                                     state.Body.gameObject.name.StartsWith("Nectar_");
+                if (isScoringBall && !clientBallReplicaMode)
+                {
+                    state.Body.isKinematic = false;
+                    Collider col = state.Body.GetComponent<Collider>();
+                    if (col != null) col.enabled = true;
+                }
+
                 if (!state.Body.isKinematic)
                 {
                     state.Body.linearVelocity = Vector3.zero;
                     state.Body.angularVelocity = Vector3.zero;
                 }
+                state.Body.transform.SetPositionAndRotation(state.Position, state.Rotation);
                 state.Body.position = state.Position;
                 state.Body.rotation = state.Rotation;
                 state.Body.Sleep();
                 state.Body.WakeUp();
             }
+            Physics.SyncTransforms();
 
             HivePivotBalancer[] hives = FindObjectsByType<HivePivotBalancer>();
             for (int i = 0; i < hives.Length; i++)
@@ -124,9 +139,10 @@ namespace BioBuzzSim.Field
                 robots[i].ResetToStart();
             }
 
-            for (int i = 0; i < shooters.Length; i++)
+            VespaTurretAndShooter[] activeShooters = FindObjectsByType<VespaTurretAndShooter>();
+            for (int i = 0; i < activeShooters.Length; i++)
             {
-                shooters[i].ReloadPreloadBalls();
+                activeShooters[i].ReloadPreloadBalls();
             }
         }
 

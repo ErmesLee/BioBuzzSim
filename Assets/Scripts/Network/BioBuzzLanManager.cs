@@ -53,7 +53,7 @@ namespace BioBuzzSim.Network
         private const float ActiveQueryIntervalSec = 1.50f;
         private const float PeerTimeoutSec = 5.0f;
         private const float RoomExpireSec = 3.5f;
-        private const int EventRingCapacity = 4;
+        private const int EventRingCapacity = 16;
         private const int MaxTrackedBalls = 64;
         private const int RotatingBallRefreshPerTick = 8;
         private const int SIO_UDP_CONNRESET = -1744830452;
@@ -298,6 +298,11 @@ namespace BioBuzzSim.Network
 
         private void OnDestroy()
         {
+            SendDisconnectPacketIfPeer();
+            if (CurrentState != LanState.Idle)
+            {
+                Application.runInBackground = savedRunInBackground;
+            }
             UnsubscribeHostEvents();
             CloseAllSockets();
         }
@@ -415,6 +420,8 @@ namespace BioBuzzSim.Network
         {
             isBrowsingRooms = true;
             RefreshNetworkInterfaceTargets();
+            isBrowsingRooms = false;
+            CloseSocket(ref querySocket);
             EnsureDiscoverySocketOpen();
             nextQueryTime = 0f;
             SendDiscoveryQuery();
@@ -429,7 +436,9 @@ namespace BioBuzzSim.Network
             if (!IsHosting && !IsClient)
             {
                 isBrowsingRooms = true;
-                EnsureDiscoverySocketOpen();
+                isBrowsingRooms = false;
+            CloseSocket(ref querySocket);
+            EnsureDiscoverySocketOpen();
                 SendDiscoveryQuery();
                 nextQueryTime = Time.unscaledTime + ActiveQueryIntervalSec;
             }
@@ -512,6 +521,8 @@ namespace BioBuzzSim.Network
                 return false;
             }
 
+            isBrowsingRooms = false;
+            CloseSocket(ref querySocket);
             EnsureDiscoverySocketOpen();
 
             savedRunInBackground = Application.runInBackground;
@@ -553,6 +564,7 @@ namespace BioBuzzSim.Network
 
         public bool StartClient(string hostIp, int port = DefaultGamePort)
         {
+            StopRoomBrowser();
             Disconnect(returnToMainMenu: false);
             CacheOrderedBalls();
 
@@ -670,6 +682,11 @@ namespace BioBuzzSim.Network
             bool wasActive = CurrentState != LanState.Idle;
             SendDisconnectPacketIfPeer();
             CloseSocket(ref gameSocket);
+            if (returnToMainMenu)
+            {
+                isBrowsingRooms = false;
+                CloseSocket(ref querySocket);
+            }
             if (!isBrowsingRooms)
             {
                 CloseSocket(ref discoverySocket);
@@ -744,6 +761,11 @@ namespace BioBuzzSim.Network
                     matchManager?.ShowMainMenu(snapCamera: false);
                     matchManager?.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.HostRed, HostTimedPk, LocalSlotIndex, ActiveSlotMask);
                     RefreshHostLobbyStateAndStatus();
+                }
+                else if (CurrentState == LanState.HostingInMatch)
+                {
+                    // 2v2 / 2v1 partial drop: physically remove dropped slot without resetting active match
+                    matchManager?.ApplyMidMatchActiveSlotMask(ActiveSlotMask);
                 }
                 else if (CurrentState != LanState.HostingInMatch)
                 {
@@ -852,6 +874,10 @@ namespace BioBuzzSim.Network
                 {
                     break;
                 }
+                catch (IOException)
+                {
+                    continue;
+                }
             }
         }
 
@@ -879,9 +905,12 @@ namespace BioBuzzSim.Network
                 if (existingSlot >= 0)
                 {
                     hostSlots[existingSlot].LastPacketTime = Time.unscaledTime;
-                    hostSlots[existingSlot].Variant = clientVariant;
-                    matchManager?.EnsureSlotRobotVariant(existingSlot, clientVariant, resetBallsAfterSwap: false);
-                    SubscribeHostEvents();
+                    if (CurrentState != LanState.HostingInMatch)
+                    {
+                        hostSlots[existingSlot].Variant = clientVariant;
+                        matchManager?.EnsureSlotRobotVariant(existingSlot, clientVariant, resetBallsAfterSwap: false);
+                        SubscribeHostEvents();
+                    }
                     SendWelcome(hostSlots[existingSlot].Peer, existingSlot);
                     BroadcastLobbyRosterToAllClients();
                     return;
@@ -970,7 +999,7 @@ namespace BioBuzzSim.Network
             }
             else if (pktType == PktClientInput)
             {
-                if (dataLen < 28) return;
+                if (dataLen < 29) return;
                 int slot = FindSlotByPeer(sender);
                 if (slot < 0) return;
 
@@ -1021,6 +1050,10 @@ namespace BioBuzzSim.Network
                     matchManager?.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.HostRed, HostTimedPk, LocalSlotIndex, ActiveSlotMask);
                     RefreshHostLobbyStateAndStatus();
                 }
+                else if (CurrentState == LanState.HostingInMatch)
+                {
+                    matchManager?.ApplyMidMatchActiveSlotMask(ActiveSlotMask);
+                }
                 else if (CurrentState != LanState.HostingInMatch)
                 {
                     matchManager?.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.HostRed, HostTimedPk, LocalSlotIndex, ActiveSlotMask);
@@ -1052,6 +1085,8 @@ namespace BioBuzzSim.Network
             writer.Write(PktLobbyRoster);
             writer.Write(HostTimedPk);
             writer.Write(ActiveSlotMask);
+            int recipientSlotOffset = (int)writeStream.Position;
+            writer.Write((byte)0); // Patched per recipient so a dropped PktWelcome self-heals immediately
             for (int s = 0; s < MaxSlots; s++)
             {
                 writer.Write(hostSlots[s].Occupied);
@@ -1067,6 +1102,7 @@ namespace BioBuzzSim.Network
             {
                 if (hostSlots[s].Occupied && !hostSlots[s].IsHost && hostSlots[s].Peer != null)
                 {
+                    buf[recipientSlotOffset] = (byte)s;
                     SendRawTo(buf, len, hostSlots[s].Peer);
                 }
             }
@@ -1440,23 +1476,30 @@ namespace BioBuzzSim.Network
                 {
                     break;
                 }
+                catch (IOException)
+                {
+                    continue;
+                }
             }
         }
 
         private void HandleClientPacket(int dataLen, IPEndPoint sender)
         {
+            if (dataLen < 5) return;
+            if (clientHostPeer != null && !sender.Equals(clientHostPeer)) return;
             readStream.Position = 0;
             if (reader.ReadUInt32() != PacketMagic) return;
             byte pktType = reader.ReadByte();
 
             if (pktType == PktWelcome)
             {
+                if (dataLen < 10) return;
                 byte ver = reader.ReadByte();
                 if (ver != ProtocolVersion) return;
                 HostTimedPk = reader.ReadBoolean();
                 int assignedSlot = reader.ReadByte();
                 byte activeMask = reader.ReadByte();
-                string hostName = reader.ReadString();
+                string hostName = readStream.Position < dataLen ? reader.ReadString() : sender.Address.ToString();
 
                 lastHostPacketTimeOnClient = Time.unscaledTime;
                 LocalSlotIndex = Mathf.Clamp(assignedSlot, 0, MaxSlots - 1);
@@ -1475,13 +1518,21 @@ namespace BioBuzzSim.Network
             }
             else if (pktType == PktLobbyRoster)
             {
+                if (dataLen < 10) return;
                 lastHostPacketTimeOnClient = Time.unscaledTime;
                 HostTimedPk = reader.ReadBoolean();
                 byte activeMask = reader.ReadByte();
+                int yourSlot = Mathf.Clamp(reader.ReadByte(), 0, MaxSlots - 1);
                 bool changed = false;
+                if (yourSlot != LocalSlotIndex)
+                {
+                    LocalSlotIndex = yourSlot;
+                    changed = true;
+                }
 
                 for (int s = 0; s < MaxSlots; s++)
                 {
+                    if (readStream.Position >= dataLen) return;
                     var info = new SlotRosterInfo
                     {
                         Occupied = reader.ReadBoolean(),
@@ -1510,6 +1561,7 @@ namespace BioBuzzSim.Network
             }
             else if (pktType == PktWorldSnapshot)
             {
+                if (dataLen < 47) return;
                 lastHostPacketTimeOnClient = Time.unscaledTime;
                 uint tick = reader.ReadUInt32();
                 uint echoClientMs = reader.ReadUInt32();
@@ -1555,13 +1607,21 @@ namespace BioBuzzSim.Network
 
                 if (isNewer && matchManager != null && matchManager.ActiveSlotMask != activeMask)
                 {
-                    matchManager.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.ClientBlue, mode == BioBuzzMatchManager.GameMode.LanPkTimed, LocalSlotIndex, activeMask);
+                    if (CurrentState == LanState.ClientInMatch)
+                    {
+                        matchManager.ApplyMidMatchActiveSlotMask(activeMask);
+                    }
+                    else
+                    {
+                        matchManager.ConfigureLanSession(BioBuzzMatchManager.LanSessionRole.ClientBlue, mode == BioBuzzMatchManager.GameMode.LanPkTimed, LocalSlotIndex, activeMask);
+                    }
                 }
 
                 bool snap = clientNeedsFirstSnap;
                 for (int s = 0; s < MaxSlots; s++)
                 {
                     if ((activeMask & (1 << s)) == 0) continue;
+                    if (readStream.Position + 21 > dataLen) return;
                     byte flags = reader.ReadByte();
                     byte rawVar = reader.ReadByte();
                     byte packedCtrl = reader.ReadByte();
@@ -1574,18 +1634,24 @@ namespace BioBuzzSim.Network
                         UnpackRobotFlags(flags, out bool full, out bool aim, out bool fc, out bool scoopDep, out bool slow, out bool deadZone, out bool nectarJammed, out bool chassisAimed);
                         VespaRobotVariant netVar = rawVar < BioBuzzMatchManager.RobotVariantCount ? (VespaRobotVariant)rawVar : VespaRobotVariant.VespaGen1;
                         matchManager.EnsureSlotRobotVariant(s, netVar);
+                        if (s == LocalSlotIndex)
+                        {
+                            BioBuzzKeybinds.ActiveRobotVariant = netVar;
+                        }
                         matchManager.GetSlotDrive(s)?.ApplyNetworkPose(pos, yaw, vel, yawRate, fc, slow, snap);
                         matchManager.GetSlotShooter(s)?.ApplyNetworkVisualState(turret, scoopDeg, intakePwr, held, full, aim, scoopDep, deadZone, targetRpm, nectarJammed, hoodElev, chassisAimed, snap, totalCtrl);
                     }
                 }
 
+                if (readStream.Position + 10 > dataLen) return;
                 float redHiveTilt = reader.ReadSingle();
                 float blueHiveTilt = reader.ReadSingle();
 
-                int ringCount = reader.ReadByte();
+                int ringCount = Mathf.Min(reader.ReadByte(), EventRingCapacity);
                 scratchPendingEvents.Clear();
                 for (int i = 0; i < ringCount; i++)
                 {
+                    if (readStream.Position + 8 > dataLen) return;
                     var e = new NetEventEntry
                     {
                         Seq = reader.ReadUInt32(),
@@ -1600,11 +1666,13 @@ namespace BioBuzzSim.Network
                     }
                 }
 
-                int dirtyBallCount = reader.ReadByte();
+                if (readStream.Position + 1 > dataLen) return;
+                int dirtyBallCount = Mathf.Min(reader.ReadByte(), MaxTrackedBalls);
                 if (isNewer)
                 {
                     for (int k = 0; k < dirtyBallCount; k++)
                     {
+                        if (readStream.Position + 10 > dataLen) break;
                         int idx = reader.ReadByte();
                         Vector3 pos = new Vector3(DequantizePos(reader.ReadInt16()), DequantizePos(reader.ReadInt16()), DequantizePos(reader.ReadInt16()));
                         Quaternion rot = Quaternion.Euler(DequantizeAngleByte(reader.ReadByte()), DequantizeAngleByte(reader.ReadByte()), DequantizeAngleByte(reader.ReadByte()));
@@ -1637,6 +1705,7 @@ namespace BioBuzzSim.Network
                     if (desiredState != CurrentState)
                     {
                         CurrentState = desiredState;
+                        localClientInput = default;
                         if (desiredState == LanState.ClientInMatch) SetStatus("lan_st_pk_live");
                         else SetStatus("lan_st_connected_wait", ConnectedPeerLabel);
                         OnLanStateChanged?.Invoke();
@@ -1821,7 +1890,7 @@ namespace BioBuzzSim.Network
 
                         if (pktType == PktDiscoveryQuery)
                         {
-                            if (IsHosting && CurrentState != LanState.HostingInMatch)
+                            if (data.Length >= 10 && IsHosting && CurrentState != LanState.HostingInMatch)
                             {
                                 uint queryMs = br.ReadUInt32();
                                 SendDiscoveryBeacon(unicastReplyTarget: sender, echoQueryMs: queryMs);
@@ -1829,7 +1898,7 @@ namespace BioBuzzSim.Network
                             continue;
                         }
 
-                        if (pktType != PktDiscoveryBeacon) continue;
+                        if (pktType != PktDiscoveryBeacon || data.Length < 17) continue;
                         if (IsHosting) continue;
 
                         int gamePort = br.ReadUInt16();

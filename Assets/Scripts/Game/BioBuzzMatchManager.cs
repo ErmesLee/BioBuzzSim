@@ -18,7 +18,9 @@ namespace BioBuzzSim.Game
             FreePractice = 0,
             TimedChallenge = 1,
             LanPkTimed = 2,
-            LanPkFree = 3
+            LanPkFree = 3,
+            AutoSandbox = 4,
+            FullMatch230 = 5
         }
 
         public enum MatchOutcome
@@ -64,7 +66,9 @@ namespace BioBuzzSim.Game
             TeleOp = 1,
             NectarUnlocked = 2,
             Endgame = 3,
-            TimeUp = 4
+            TimeUp = 4,
+            Autonomous = 5,
+            AutoTransition = 6
         }
 
         public enum RefereeAlertLevel
@@ -219,14 +223,38 @@ namespace BioBuzzSim.Game
         private OverloadTrackerState blueG407;
         private BioBuzzAudioManager audioManager;
 
+        // Autonomous PedroPathing Dual-Robot Planner & 3D Execution state
+        private BioBuzzAutoPathFollower autoFollowerRed1;
+        private BioBuzzAutoPathFollower autoFollowerRed2;
+        private float autoTransitionRemaining;
+        private bool autoCompletedThisMatch;
+
+        public BioBuzzAutoPlanData ActiveAutoPlan { get; private set; }
+        public bool IsAutoMode => CurrentMode == GameMode.AutoSandbox || CurrentMode == GameMode.FullMatch230;
+        public bool IsInAutoPeriod { get; private set; }
+        public bool IsInAutoTransition { get; private set; }
+        public float AutoTransitionRemaining => autoTransitionRemaining;
+        public float AutoPlaybackSpeed { get; private set; } = 1f;
+        public int AutoLeaveRobotCount { get; private set; }
+        public int AutoLeavePoints => AutoLeaveRobotCount * 3;
+        public int AutoParkRobotCount { get; private set; }
+        public int AutoParkPoints => AutoParkRobotCount * 5;
+        public int AutoCollisionCount { get; private set; }
+        public float AutoFirstCollisionTime { get; private set; } = -1f;
+        public string AutoRed1Status => autoFollowerRed1 != null ? autoFollowerRed1.StatusSummary : "";
+        public string AutoRed2Status => autoFollowerRed2 != null ? autoFollowerRed2.StatusSummary : "";
+
         public GameMode CurrentMode { get; private set; } = GameMode.FreePractice;
         public MatchPhase CurrentPhase { get; private set; } = MatchPhase.MainMenu;
+        private MatchPhase phaseBeforePause = MatchPhase.Playing;
+        public VespaRobotVariant CurrentActiveLocalRobotVariant =>
+            LocalRobotShooter != null ? LocalRobotShooter.RobotVariant : SelectedRobotVariant;
         public LanSessionRole NetworkRole { get; private set; } = LanSessionRole.Solo;
         public MatchOutcome Outcome { get; private set; } = MatchOutcome.None;
         public int LocalSlotIndex { get; private set; } = 0;
         public byte ActiveSlotMask { get; private set; } = 0x01;
         public bool IsLanMode => NetworkRole != LanSessionRole.Solo;
-        public bool IsTimedMode => CurrentMode == GameMode.TimedChallenge || CurrentMode == GameMode.LanPkTimed;
+        public bool IsTimedMode => CurrentMode == GameMode.TimedChallenge || CurrentMode == GameMode.LanPkTimed || CurrentMode == GameMode.AutoSandbox || CurrentMode == GameMode.FullMatch230;
         public bool LocalPlayerIsBlue => IsLanMode && LocalSlotIndex >= 2;
         public bool IsLanPauseMenuOpen { get; private set; }
         public ArenaCameraRig.CameraPreset PreferredCameraPreset { get; private set; } = ArenaCameraRig.CameraPreset.RedDriverStation;
@@ -283,8 +311,12 @@ namespace BioBuzzSim.Game
         public bool IsBlueRobotParked => BlueParkedRobotCount > 0;
         public int BlueParkPoints => BlueParkedRobotCount * 5;
 
-        public int LiveScore => HiveTipPoints + RedPenaltyBonusPoints;
-        public int EndOfMatchBonus => RaisedCellPoints + RedGardenPoints + ParkPoints;
+        public int LiveScore => HiveTipPoints + RedPenaltyBonusPoints + AutoLeavePoints + AutoParkPoints;
+        // Official FTC 2026-2027 BIOBUZZ Table 10-2: Autonomous only scores Leave (+3), Park (+5), and Hive Tips (+20).
+        // Raised Cell (+2) and Garden (+1) are strictly End-of-Match (TeleOp 0:00) bonuses.
+        public int EndOfMatchBonus => CurrentMode == GameMode.AutoSandbox
+            ? 0
+            : (RaisedCellPoints + RedGardenPoints + ParkPoints);
         public int TotalScore => LiveScore + EndOfMatchBonus;
 
         public int BlueLiveScore => BlueHiveTipPoints + OpponentPenaltyPoints;
@@ -317,7 +349,10 @@ namespace BioBuzzSim.Game
             get
             {
                 if (!IsTimedMode) return TeleOpStage.Practice;
-                if (CurrentPhase == MatchPhase.Finished || remainingMatchTime <= 0.01f) return TeleOpStage.TimeUp;
+                if (CurrentPhase == MatchPhase.Finished) return TeleOpStage.TimeUp;
+                if (IsInAutoTransition) return TeleOpStage.AutoTransition;
+                if (IsInAutoPeriod) return TeleOpStage.Autonomous;
+                if (remainingMatchTime <= 0.01f) return TeleOpStage.TimeUp;
                 if (remainingMatchTime <= 30f) return TeleOpStage.Endgame;
                 if (remainingMatchTime <= 60f) return TeleOpStage.NectarUnlocked;
                 return TeleOpStage.TeleOp;
@@ -334,6 +369,7 @@ namespace BioBuzzSim.Game
         private void Awake()
         {
             LoadPreferences();
+            ActiveAutoPlan = BioBuzzAutoPlanner.LoadSavedOrDefault();
             ResolveSceneReferences();
             EnsureAudioManagerReady();
         }
@@ -377,9 +413,31 @@ namespace BioBuzzSim.Game
                 return;
             }
 
+            // Brief 2.5s FTC Auto -> TeleOp handoff pause in 2:30 Full Match mode
+            if (IsInAutoTransition)
+            {
+                autoTransitionRemaining = Mathf.Max(0f, autoTransitionRemaining - Time.deltaTime);
+                if (autoTransitionRemaining <= 0f)
+                {
+                    BeginFullMatchTeleOpAfterAuto();
+                }
+                return;
+            }
+
             elapsedMatchTime += Time.deltaTime;
 
-            if (IsTimedMode)
+            if (IsInAutoPeriod)
+            {
+                remainingMatchTime = Mathf.Max(0f, BioBuzzAutoPlanner.AutoDurationSeconds - elapsedMatchTime);
+                UpdateAutoTelemetry();
+
+                if (remainingMatchTime <= 0f)
+                {
+                    CompleteAutoPeriod();
+                    return;
+                }
+            }
+            else if (IsTimedMode)
             {
                 remainingMatchTime = Mathf.Max(0f, teleOpDurationSeconds - elapsedMatchTime);
 
@@ -399,7 +457,22 @@ namespace BioBuzzSim.Game
 
             if (NetworkRole == LanSessionRole.Solo)
             {
-                EvaluateRuleG407Overload(Time.deltaTime, slotIndex: 0, slotShooters[0] != null ? slotShooters[0] : robotShooter);
+                if (IsAutoMode && IsInAutoPeriod && (ActiveSlotMask & 0x02) != 0)
+                {
+                    for (int s = 0; s <= 1; s++)
+                    {
+                        var sh = slotShooters[s];
+                        if (sh != null && sh.gameObject.activeInHierarchy)
+                        {
+                            EvaluateRuleG407Overload(Time.deltaTime, slotIndex: s, sh);
+                            if (CurrentPhase != MatchPhase.Playing) break;
+                        }
+                    }
+                }
+                else
+                {
+                    EvaluateRuleG407Overload(Time.deltaTime, slotIndex: 0, slotShooters[0] != null ? slotShooters[0] : robotShooter);
+                }
             }
             else if (NetworkRole == LanSessionRole.HostRed && CurrentPhase == MatchPhase.Playing)
             {
@@ -452,7 +525,15 @@ namespace BioBuzzSim.Game
                 if (drv == null) continue;
 
                 bool active = (ActiveSlotMask & (1 << s)) != 0;
+                if (!active && !isClient)
+                {
+                    sht?.ReleaseAllBallsForReset();
+                }
                 drv.gameObject.SetActive(active);
+                if (!isClient)
+                {
+                    drv.SetSpawnPose(SlotSpawnPositions[s], Quaternion.Euler(0f, SlotSpawnYaws[s], 0f), SlotSpawnYaws[s]);
+                }
 
                 if (isClient)
                 {
@@ -616,6 +697,14 @@ namespace BioBuzzSim.Game
                 {
                     IsLanPauseMenuOpen = false;
                 }
+                else if (phase == MatchPhase.MainMenu)
+                {
+                    IsLanPauseMenuOpen = false;
+                    if (cameraRig != null)
+                    {
+                        cameraRig.SetPreset(ArenaCameraRig.CameraPreset.MainMenuShowcase);
+                    }
+                }
 
                 SetGameplayInputLocked(phase != MatchPhase.Playing || IsLanPauseMenuOpen);
                 OnPhaseChanged?.Invoke(CurrentPhase);
@@ -623,6 +712,28 @@ namespace BioBuzzSim.Game
                 {
                     OnMatchFinished?.Invoke();
                 }
+            }
+        }
+
+        public void ApplyMidMatchActiveSlotMask(byte newActiveMask)
+        {
+            byte prevMask = ActiveSlotMask;
+            ActiveSlotMask = newActiveMask;
+            bool isClient = NetworkRole == LanSessionRole.ClientBlue;
+            for (int s = 0; s < MaxRobotSlots; s++)
+            {
+                bool wasActive = (prevMask & (1 << s)) != 0;
+                bool nowActive = (newActiveMask & (1 << s)) != 0;
+                if (wasActive == nowActive) continue;
+                var drv = slotDrives[s];
+                var sht = slotShooters[s];
+                if (!nowActive && !isClient)
+                {
+                    sht?.ReleaseAllBallsForReset();
+                    drv?.ResetRemoteEdgeState();
+                    sht?.ResetRemoteEdgeState();
+                }
+                if (drv != null) drv.gameObject.SetActive(nowActive);
             }
         }
 
@@ -682,9 +793,14 @@ namespace BioBuzzSim.Game
                 {
                     bool isRed = arg1 != 0;
                     string offender = BioBuzzLocalization.T(isRed ? "ref_side_red" : "ref_side_blue");
+                    string beneficiary = BioBuzzLocalization.T(isRed ? "ref_ally_blue" : "ref_ally_red");
                     string winner = BioBuzzLocalization.T(isRed ? "ref_side_blue" : "ref_side_red");
                     audioManager?.PlayRefereeWhistle();
-                    OnRefereeAlert?.Invoke(RefereeAlertLevel.RedCard, BioBuzzLocalization.F("ref_red_pk", offender, winner));
+                    OnRefereeAlert?.Invoke(
+                        RefereeAlertLevel.RedCard,
+                        CurrentMode == GameMode.LanPkTimed
+                            ? BioBuzzLocalization.F("ref_red_pk", offender, winner)
+                            : BioBuzzLocalization.F("ref_red_solo", arg2, 4, beneficiary, MajorFoulPointValue));
                     break;
                 }
             }
@@ -692,7 +808,10 @@ namespace BioBuzzSim.Game
 
         public void ShowMainMenu(bool snapCamera = false)
         {
+            StopAutoFollowers(releaseRed1ToLocal: true);
+            RestoreSoloSingleSlotIfNeeded();
             Time.timeScale = 1f;
+            AutoPlaybackSpeed = 1f;
             if (!snapCamera) PlayUiClick();
             if (NetworkRole != LanSessionRole.Solo)
             {
@@ -713,7 +832,10 @@ namespace BioBuzzSim.Game
 
         public void ShowMatchSetup(GameMode? mode = null)
         {
+            StopAutoFollowers(releaseRed1ToLocal: true);
+            RestoreSoloSingleSlotIfNeeded();
             Time.timeScale = 1f;
+            AutoPlaybackSpeed = 1f;
             PlayUiClick();
             if (mode.HasValue)
             {
@@ -752,7 +874,10 @@ namespace BioBuzzSim.Game
 
         public void StartFreePractice()
         {
+            StopAutoFollowers(releaseRed1ToLocal: true);
+            RestoreSoloSingleSlotIfNeeded();
             Time.timeScale = 1f;
+            AutoPlaybackSpeed = 1f;
             PlayUiConfirm();
             if (NetworkRole != LanSessionRole.Solo) ConfigureLanSession(LanSessionRole.Solo, false);
             CurrentMode = GameMode.FreePractice;
@@ -762,7 +887,10 @@ namespace BioBuzzSim.Game
 
         public void StartTimedChallenge()
         {
+            StopAutoFollowers(releaseRed1ToLocal: true);
+            RestoreSoloSingleSlotIfNeeded();
             Time.timeScale = 1f;
+            AutoPlaybackSpeed = 1f;
             PlayUiConfirm();
             if (NetworkRole != LanSessionRole.Solo) ConfigureLanSession(LanSessionRole.Solo, false);
             CurrentMode = GameMode.TimedChallenge;
@@ -772,6 +900,230 @@ namespace BioBuzzSim.Game
             countdownRemaining = countdownSeconds;
             lastCountdownWhole = Mathf.CeilToInt(countdownSeconds) + 1;
             SetGameplayInputLocked(true);
+            OnPhaseChanged?.Invoke(CurrentPhase);
+        }
+
+        public void SetActiveAutoPlan(BioBuzzAutoPlanData plan, bool save = true)
+        {
+            if (plan == null) return;
+            ActiveAutoPlan = plan;
+            if (save) BioBuzzAutoPlanner.SavePlan(plan);
+        }
+
+        public void CycleAutoPlaybackSpeed()
+        {
+            if (CurrentMode != GameMode.AutoSandbox || CurrentPhase != MatchPhase.Playing) return;
+            PlayUiClick();
+            if (AutoPlaybackSpeed < 0.75f) AutoPlaybackSpeed = 1f;
+            else if (AutoPlaybackSpeed < 1.5f) AutoPlaybackSpeed = 2f;
+            else AutoPlaybackSpeed = 0.5f;
+            Time.timeScale = AutoPlaybackSpeed;
+        }
+
+        public void StartAutoSandbox()
+        {
+            StartAutoMode(fullMatch230: false);
+        }
+
+        public void StartFullMatch230()
+        {
+            StartAutoMode(fullMatch230: true);
+        }
+
+        private void StartAutoMode(bool fullMatch230)
+        {
+            StopAutoFollowers(releaseRed1ToLocal: false);
+            Time.timeScale = 1f;
+            AutoPlaybackSpeed = 1f;
+            PlayUiConfirm();
+            if (NetworkRole != LanSessionRole.Solo) ConfigureLanSession(LanSessionRole.Solo, false);
+            if (ActiveAutoPlan == null) ActiveAutoPlan = BioBuzzAutoPlanner.LoadSavedOrDefault();
+            BioBuzzAutoPlanner.SavePlan(ActiveAutoPlan);
+
+            CurrentMode = fullMatch230 ? GameMode.FullMatch230 : GameMode.AutoSandbox;
+            bool red2On = ActiveAutoPlan.red2 != null && ActiveAutoPlan.red2.enabled &&
+                          ActiveAutoPlan.red2.waypoints != null && ActiveAutoPlan.red2.waypoints.Count > 0;
+            ActiveSlotMask = red2On ? (byte)0x03 : (byte)0x01;
+            LocalSlotIndex = 0;
+
+            EnsureSlotRobotVariant(0, ActiveAutoPlan.red1.robotVariant, resetBallsAfterSwap: false);
+            if (red2On)
+            {
+                EnsureSlotRobotVariant(1, ActiveAutoPlan.red2.robotVariant, resetBallsAfterSwap: false);
+            }
+            for (int s = 0; s < MaxRobotSlots; s++)
+            {
+                bool active = (ActiveSlotMask & (1 << s)) != 0;
+                if (slotDrives[s] != null) slotDrives[s].gameObject.SetActive(active);
+                for (int v = 0; v < RobotVariantCount; v++)
+                {
+                    if (slotDrivesByVariant[s, v] != null && slotDrivesByVariant[s, v] != slotDrives[s])
+                    {
+                        slotDrivesByVariant[s, v].gameObject.SetActive(false);
+                    }
+                }
+            }
+
+            BioBuzzKeybinds.ActiveRobotVariant = ActiveAutoPlan.red1.robotVariant;
+            if (cameraRig != null && slotDrives[0] != null)
+            {
+                cameraRig.SetFollowTarget(slotDrives[0].transform, isBlueAlliance: false);
+            }
+            audioManager?.SetAudioFollowRobot(slotDrives[0], slotShooters[0]);
+
+            ResetMatchStateAndField(applyDriverCamera: true);
+            PositionAutoRobotsAtPlanStarts();
+
+            CurrentPhase = MatchPhase.Countdown;
+            countdownRemaining = countdownSeconds;
+            lastCountdownWhole = Mathf.CeilToInt(countdownSeconds) + 1;
+            SetGameplayInputLocked(true);
+            OnPhaseChanged?.Invoke(CurrentPhase);
+        }
+
+        private void PositionAutoRobotsAtPlanStarts()
+        {
+            if (ActiveAutoPlan == null) return;
+            if (slotDrives[0] != null && ActiveAutoPlan.red1 != null && ActiveAutoPlan.red1.waypoints.Count > 0)
+            {
+                AutoWaypoint w0 = ActiveAutoPlan.red1.waypoints[0];
+                slotDrives[0].SetFieldCentric(true);
+                slotDrives[0].ResetPose(new Vector3(w0.x, 0.002f, w0.z), Quaternion.Euler(0f, w0.headingDeg, 0f));
+                slotShooters[0]?.ReloadPreloadBalls();
+            }
+            if ((ActiveSlotMask & 0x02) != 0 && slotDrives[1] != null && ActiveAutoPlan.red2 != null && ActiveAutoPlan.red2.waypoints.Count > 0)
+            {
+                AutoWaypoint w0 = ActiveAutoPlan.red2.waypoints[0];
+                slotDrives[1].SetFieldCentric(true);
+                slotDrives[1].ResetPose(new Vector3(w0.x, 0.002f, w0.z), Quaternion.Euler(0f, w0.headingDeg, 0f));
+                slotShooters[1]?.ReloadPreloadBalls();
+            }
+        }
+
+        private void StopAutoFollowers(bool releaseRed1ToLocal)
+        {
+            if (autoFollowerRed1 != null)
+            {
+                autoFollowerRed1.OnRobotCollision -= HandleAutoRobotCollision;
+                autoFollowerRed1.StopRoutine(releaseToLocalHardware: releaseRed1ToLocal);
+            }
+            if (autoFollowerRed2 != null)
+            {
+                autoFollowerRed2.OnRobotCollision -= HandleAutoRobotCollision;
+                autoFollowerRed2.StopRoutine(releaseToLocalHardware: false);
+            }
+            IsInAutoPeriod = false;
+            IsInAutoTransition = false;
+            autoTransitionRemaining = 0f;
+        }
+
+        private void RestoreSoloSingleSlotIfNeeded()
+        {
+            if (NetworkRole != LanSessionRole.Solo) return;
+            bool wasMulti = ActiveSlotMask != 0x01;
+            ActiveSlotMask = 0x01;
+            if (wasMulti)
+            {
+                for (int s = 1; s < MaxRobotSlots; s++)
+                {
+                    slotShooters[s]?.ReleaseAllBallsForReset();
+                    if (slotDrives[s] != null) slotDrives[s].gameObject.SetActive(false);
+                }
+            }
+            EnsureSlotRobotVariant(0, SelectedRobotVariant, resetBallsAfterSwap: false);
+            if (slotDrives[0] != null)
+            {
+                slotDrives[0].SetSpawnPose(SlotSpawnPositions[0], Quaternion.Euler(0f, SlotSpawnYaws[0], 0f), SlotSpawnYaws[0]);
+                slotDrives[0].ControlSource = RobotControlSource.LocalHardware;
+            }
+            if (slotShooters[0] != null)
+            {
+                slotShooters[0].ControlSource = RobotControlSource.LocalHardware;
+            }
+            BioBuzzKeybinds.ActiveRobotVariant = SelectedRobotVariant;
+        }
+
+        private void HandleAutoRobotCollision(float timeSec, Vector3 worldPos)
+        {
+            AutoCollisionCount++;
+            if (AutoFirstCollisionTime < 0f) AutoFirstCollisionTime = timeSec;
+            audioManager?.PlayRefereeAlarm();
+        }
+
+        private void UpdateAutoTelemetry()
+        {
+            int left = 0;
+            if (autoFollowerRed1 != null && autoFollowerRed1.HasLeftWall) left++;
+            if ((ActiveSlotMask & 0x02) != 0 && autoFollowerRed2 != null && autoFollowerRed2.HasLeftWall) left++;
+            AutoLeaveRobotCount = left;
+        }
+
+        private void CompleteAutoPeriod()
+        {
+            IsInAutoPeriod = false;
+            autoCompletedThisMatch = true;
+            UpdateAutoTelemetry();
+            EvaluateLiveScore();
+            AutoParkRobotCount = RedParkedRobotCount;
+
+            StopAutoFollowers(releaseRed1ToLocal: false);
+            Time.timeScale = 1f;
+            AutoPlaybackSpeed = 1f;
+
+            if (CurrentMode == GameMode.AutoSandbox)
+            {
+                FinishTimedMatch();
+                return;
+            }
+
+            // FullMatch230: brief 2.5s transition -> TeleOp 3-bell -> Player takes Red 1 control for 2:00 TeleOp!
+            IsInAutoTransition = true;
+            autoTransitionRemaining = 2.5f;
+            SetGameplayInputLocked(true);
+            audioManager?.PlayToggle(true);
+            OnPhaseChanged?.Invoke(CurrentPhase);
+        }
+
+        private void BeginFullMatchTeleOpAfterAuto()
+        {
+            IsInAutoTransition = false;
+            autoTransitionRemaining = 0f;
+            elapsedMatchTime = 0f;
+            remainingMatchTime = teleOpDurationSeconds;
+            endgameAlertFired = false;
+
+            // Release Red 1 to player PS5/Keyboard; keep Red 2 safely locked/parked at its Auto end pose!
+            if (slotDrives[0] != null)
+            {
+                slotDrives[0].ControlSource = RobotControlSource.LocalHardware;
+                slotDrives[0].SetFieldCentric(true);
+                slotDrives[0].InputLocked = false;
+            }
+            if (slotShooters[0] != null)
+            {
+                slotShooters[0].ControlSource = RobotControlSource.LocalHardware;
+                if (slotShooters[0].RobotVariant == VespaRobotVariant.VespaGen2Tornado)
+                {
+                    slotShooters[0].SetAutoAim(true);
+                }
+                slotShooters[0].FlywheelsArmed = true;
+                slotShooters[0].InputLocked = false;
+            }
+            if (slotDrives[1] != null)
+            {
+                slotDrives[1].ControlSource = RobotControlSource.RemoteInjected;
+                slotDrives[1].InputLocked = true;
+            }
+            if (slotShooters[1] != null)
+            {
+                slotShooters[1].ControlSource = RobotControlSource.RemoteInjected;
+                slotShooters[1].FlywheelsArmed = false;
+                slotShooters[1].InputLocked = true;
+            }
+            if (cameraRig != null) cameraRig.InputLocked = false;
+
+            audioManager?.PlayMatchStart(matchStartSfx);
+            EvaluateLiveScore();
             OnPhaseChanged?.Invoke(CurrentPhase);
         }
 
@@ -790,6 +1142,7 @@ namespace BioBuzzSim.Game
                 OnPhaseChanged?.Invoke(CurrentPhase);
                 return;
             }
+            phaseBeforePause = CurrentPhase;
             CurrentPhase = MatchPhase.Paused;
             Time.timeScale = 0f;
             SetGameplayInputLocked(true);
@@ -811,15 +1164,34 @@ namespace BioBuzzSim.Game
             {
                 return;
             }
-            Time.timeScale = 1f;
             PlayUiClick();
+            if (phaseBeforePause == MatchPhase.Countdown)
+            {
+                Time.timeScale = 1f;
+                CurrentPhase = MatchPhase.Countdown;
+                SetGameplayInputLocked(true);
+                OnPhaseChanged?.Invoke(CurrentPhase);
+                return;
+            }
+            Time.timeScale = CurrentMode == GameMode.AutoSandbox ? AutoPlaybackSpeed : 1f;
             if (CurrentMode == GameMode.TimedChallenge && remainingMatchTime <= 0f)
             {
                 StartTimedChallenge();
                 return;
             }
             CurrentPhase = MatchPhase.Playing;
-            SetGameplayInputLocked(false);
+            if (CurrentMode == GameMode.FullMatch230 && !IsInAutoPeriod && !IsInAutoTransition)
+            {
+                if (slotDrives[0] != null) slotDrives[0].InputLocked = false;
+                if (slotShooters[0] != null) { slotShooters[0].FlywheelsArmed = true; slotShooters[0].InputLocked = false; }
+                if (slotDrives[1] != null) slotDrives[1].InputLocked = true;
+                if (slotShooters[1] != null) { slotShooters[1].FlywheelsArmed = false; slotShooters[1].InputLocked = true; }
+                if (cameraRig != null) cameraRig.InputLocked = false;
+            }
+            else if (!IsInAutoTransition)
+            {
+                SetGameplayInputLocked(false);
+            }
             OnPhaseChanged?.Invoke(CurrentPhase);
         }
 
@@ -828,6 +1200,14 @@ namespace BioBuzzSim.Game
             if (NetworkRole == LanSessionRole.HostRed)
             {
                 StartLanMatchAsHost(CurrentMode == GameMode.LanPkTimed, LocalSlotIndex, ActiveSlotMask);
+            }
+            else if (CurrentMode == GameMode.AutoSandbox)
+            {
+                StartAutoSandbox();
+            }
+            else if (CurrentMode == GameMode.FullMatch230)
+            {
+                StartFullMatch230();
             }
             else if (CurrentMode == GameMode.TimedChallenge)
             {
@@ -843,9 +1223,9 @@ namespace BioBuzzSim.Game
         {
             if (NetworkRole == LanSessionRole.ClientBlue) return;
             PlayUiClick();
-            if (CurrentMode == GameMode.TimedChallenge && CurrentPhase == MatchPhase.Playing)
+            if ((CurrentMode == GameMode.TimedChallenge || IsAutoMode) && CurrentPhase == MatchPhase.Playing)
             {
-                StartTimedChallenge();
+                RestartCurrentMode();
                 return;
             }
             ResetMatchStateAndField(applyDriverCamera: false);
@@ -1083,7 +1463,33 @@ namespace BioBuzzSim.Game
         {
             CurrentPhase = MatchPhase.Playing;
             IsLanPauseMenuOpen = false;
-            SetGameplayInputLocked(false);
+            if (IsAutoMode && !autoCompletedThisMatch)
+            {
+                IsInAutoPeriod = true;
+                IsInAutoTransition = false;
+                elapsedMatchTime = 0f;
+                remainingMatchTime = BioBuzzAutoPlanner.AutoDurationSeconds;
+                SetGameplayInputLocked(false);
+
+                if (slotDrives[0] != null)
+                {
+                    autoFollowerRed1 = slotDrives[0].GetComponent<BioBuzzAutoPathFollower>() ?? slotDrives[0].gameObject.AddComponent<BioBuzzAutoPathFollower>();
+                    autoFollowerRed1.OnRobotCollision -= HandleAutoRobotCollision;
+                    autoFollowerRed1.OnRobotCollision += HandleAutoRobotCollision;
+                    autoFollowerRed1.BeginRoutine(slotDrives[0], slotShooters[0], ActiveAutoPlan?.red1);
+                }
+                if ((ActiveSlotMask & 0x02) != 0 && slotDrives[1] != null)
+                {
+                    autoFollowerRed2 = slotDrives[1].GetComponent<BioBuzzAutoPathFollower>() ?? slotDrives[1].gameObject.AddComponent<BioBuzzAutoPathFollower>();
+                    autoFollowerRed2.OnRobotCollision -= HandleAutoRobotCollision;
+                    autoFollowerRed2.BeginRoutine(slotDrives[1], slotShooters[1], ActiveAutoPlan?.red2);
+                }
+                Time.timeScale = CurrentMode == GameMode.AutoSandbox ? AutoPlaybackSpeed : 1f;
+            }
+            else
+            {
+                SetGameplayInputLocked(false);
+            }
             audioManager?.PlayMatchStart(matchStartSfx);
             OnArenaNetworkEvent?.Invoke(NetEvtMatchStart, 0, 0);
             EvaluateLiveScore();
@@ -1107,7 +1513,9 @@ namespace BioBuzzSim.Game
 
         public void FinishMatchWithOutcome(MatchOutcome outcome)
         {
+            StopAutoFollowers(releaseRed1ToLocal: false);
             Time.timeScale = 1f;
+            AutoPlaybackSpeed = 1f;
             EvaluateLiveScore();
             Outcome = outcome;
             CurrentPhase = MatchPhase.Finished;
@@ -1118,8 +1526,8 @@ namespace BioBuzzSim.Game
             }
             SetGameplayInputLocked(true);
 
-            // Solo 2:00 TeleOp records to local personal leaderboard; LAN PK shows head-to-head result
-            if (!IsLanMode)
+            // Solo 2:00 TeleOp or 2:30 Full Match records to local personal leaderboard; AutoSandbox & LAN PK skip solo leaderboard
+            if (!IsLanMode && CurrentMode != GameMode.AutoSandbox)
             {
                 int finalScore = TotalScore;
                 IsNewBestScore = !HasRedCard && finalScore > BestTimedScore;
@@ -1138,13 +1546,16 @@ namespace BioBuzzSim.Game
                 MatchesCompleted++;
                 PlayerPrefs.SetInt(MatchesCountPrefsKey, MatchesCompleted);
 
-                RecordScoreEntry(new ScoreRecord
+                if (!HasRedCard)
                 {
-                    FinalScore = finalScore,
-                    HiveTips = HiveTipCount,
-                    EndOfMatchBonus = EndOfMatchBonus,
-                    Timestamp = DateTime.Now.ToString("MM-dd HH:mm")
-                });
+                    RecordScoreEntry(new ScoreRecord
+                    {
+                        FinalScore = finalScore,
+                        HiveTips = HiveTipCount,
+                        EndOfMatchBonus = EndOfMatchBonus,
+                        Timestamp = DateTime.Now.ToString("MM-dd HH:mm")
+                    });
+                }
 
                 PlayerPrefs.Save();
             }
@@ -1162,7 +1573,15 @@ namespace BioBuzzSim.Game
         private void ResetMatchStateAndField(bool applyDriverCamera)
         {
             elapsedMatchTime = 0f;
-            remainingMatchTime = teleOpDurationSeconds;
+            remainingMatchTime = IsAutoMode ? BioBuzzAutoPlanner.AutoDurationSeconds : teleOpDurationSeconds;
+            IsInAutoPeriod = false;
+            IsInAutoTransition = false;
+            autoTransitionRemaining = 0f;
+            autoCompletedThisMatch = false;
+            AutoLeaveRobotCount = 0;
+            AutoParkRobotCount = 0;
+            AutoCollisionCount = 0;
+            AutoFirstCollisionTime = -1f;
             Outcome = MatchOutcome.None;
             IsLanPauseMenuOpen = false;
             HiveTipCount = 0;
@@ -1311,10 +1730,17 @@ namespace BioBuzzSim.Game
 
         private void SetGameplayInputLocked(bool locked)
         {
+            bool keepFlywheelsArmed = CurrentPhase == MatchPhase.Countdown ||
+                                      CurrentPhase == MatchPhase.Playing ||
+                                      CurrentPhase == MatchPhase.Paused;
             for (int s = 0; s < MaxRobotSlots; s++)
             {
                 if (slotDrives[s] != null) slotDrives[s].InputLocked = locked;
-                if (slotShooters[s] != null) slotShooters[s].InputLocked = locked;
+                if (slotShooters[s] != null)
+                {
+                    slotShooters[s].FlywheelsArmed = keepFlywheelsArmed;
+                    slotShooters[s].InputLocked = locked;
+                }
                 for (int v = 0; v < RobotVariantCount; v++)
                 {
                     if (slotDrivesByVariant[s, v] != null && slotDrivesByVariant[s, v] != slotDrives[s])
@@ -1323,12 +1749,17 @@ namespace BioBuzzSim.Game
                     }
                     if (slotShootersByVariant[s, v] != null && slotShootersByVariant[s, v] != slotShooters[s])
                     {
+                        slotShootersByVariant[s, v].FlywheelsArmed = false;
                         slotShootersByVariant[s, v].InputLocked = true;
                     }
                 }
             }
             if (robotDrive != null && robotDrive == slotDrives[0]) robotDrive.InputLocked = locked;
-            if (robotShooter != null && robotShooter == slotShooters[0]) robotShooter.InputLocked = locked;
+            if (robotShooter != null && robotShooter == slotShooters[0])
+            {
+                robotShooter.FlywheelsArmed = keepFlywheelsArmed;
+                robotShooter.InputLocked = locked;
+            }
             if (cameraRig != null) cameraRig.InputLocked = locked;
         }
 
@@ -1407,9 +1838,7 @@ namespace BioBuzzSim.Game
 
             bool isClient = NetworkRole == LanSessionRole.ClientBlue;
             bool isHost = NetworkRole == LanSessionRole.HostRed;
-            bool slotShouldBeActive = NetworkRole == LanSessionRole.Solo
-                ? (slot == 0)
-                : ((ActiveSlotMask & (1 << slot)) != 0);
+            bool slotShouldBeActive = (ActiveSlotMask & (1 << slot)) != 0;
 
             bool prevLocked = prevDrive != null ? prevDrive.InputLocked : (CurrentPhase != MatchPhase.Playing);
             bool prevFc = prevDrive != null ? prevDrive.IsFieldCentric : true;
@@ -1905,7 +2334,7 @@ namespace BioBuzzSim.Game
                 OnArenaNetworkEvent?.Invoke(NetEvtRedCardDQ, redFlag, (byte)held);
                 OnRefereeAlert?.Invoke(
                     RefereeAlertLevel.RedCard,
-                    IsLanMode
+                    CurrentMode == GameMode.LanPkTimed
                         ? BioBuzzLocalization.F("ref_red_pk", offender, winner)
                         : BioBuzzLocalization.F("ref_red_solo", held, limit, beneficiary, MajorFoulPointValue));
 

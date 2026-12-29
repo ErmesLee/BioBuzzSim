@@ -4,16 +4,16 @@
   <b>简体中文</b> &nbsp;|&nbsp; <a href="README_EN.md">English</a>
 </p>
 
-[![Release](https://img.shields.io/badge/release-v1.1.1-16a34a?style=flat-square)](https://github.com/ErmesLee/BioBuzzSim/releases/latest)
+[![Release](https://img.shields.io/badge/release-v1.2-16a34a?style=flat-square)](https://github.com/ErmesLee/BioBuzzSim/releases/latest)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
-[![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#3-局域网联机与交互界面)
+[![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#4-局域网联机与交互界面)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2064--bit-2563eb?style=flat-square)](#从源码运行)
 
-面向 **FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** 赛季的 3D 赛场驾驶模拟器，基于 Unity 6.7 LTS 构建，侧重真实物理仿真、PS5 DualSense 手柄操控训练以及免服务器局域网 2v2 红蓝对抗。当前内置 **Team 19705 WXYZ** 的三款实车：**VESPA 1 代**、**VESPA 2 代（TORNADO）** 与 **Ri3D**。
+面向 **FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** 赛季的 3D 赛场驾驶模拟器，基于 Unity 6.7 LTS 构建，涵盖真实物理仿真、红方双车自动阶段规划与 PedroPathing 代码导出、PS5 DualSense 手柄操控训练以及免服务器局域网 2v2 红蓝对抗。当前内置 **Team 19705 WXYZ** 的三款实车：**VESPA 1 代**、**VESPA 2 代（TORNADO）** 与 **Ri3D**。
 
 > [!TIP]
-> **Windows 免安装版本**：前往 [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest) 下载最新 `v1.1.1` 压缩包 `BioBuzzSim_v1.1.1_Win64.zip`，解压后运行 `BioBuzzSim.exe` 即可使用。若系统弹出 Windows SmartScreen 提示，选择「更多信息 → 仍要运行」。
+> **Windows 免安装版本**：前往 [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest) 下载最新 `v1.2` 压缩包 `BioBuzzSim_v1.2_Win64.zip`，解压后运行 `BioBuzzSim.exe` 即可使用。若系统弹出 Windows SmartScreen 提示，选择「更多信息 → 仍要运行」。
 
 ---
 
@@ -49,7 +49,30 @@
 - **接触式进料与防卡保护**：无隔空吸球，球体必须接触旋转滚轮后卷入；花铲下放与收起内置防挂支架及防卡花筒保护。
 - **社区车型收录**：欢迎各支 FTC 队伍通过 GitHub Issue 提交自家实车外观 CAD 与基础参数，在局域网 2v2 中使用本队车型实战演练。详见 **[参赛车型收录指南](docs/ROBOT_SUBMISSION_GUIDE.md)**（[English Guide](docs/ROBOT_SUBMISSION_GUIDE_EN.md)）。
 
-### 3. 局域网联机与交互界面
+### 3. 红方双车自动阶段规划与 PedroPathing 导出
+- **2D 贝塞尔可视化规划**：支持在 2D 赛场平面图上为红 1 与红 2 自由添点、拖动曲线手柄与朝向箭头，或直接输入精确坐标、朝向角、起步延时、等待时间与发射时长。途中与到位动作支持独立的 3 态花铲控制（保持 / 放铲 / 收铲）、吸球、自瞄与吐球组合。
+- **双车冲突预览与 3D 实机验证**：规划界面内置 2D 时间轴回放与双车碰撞预警；启动后在真实 3D PhysX 赛场中运行，可选 **30s 自动演练**（支持倍速播放，按官方 Table 10-2 仅计出线 +3、停靠 +5 与翻巢 +20）或 **2:30 完整正赛**（自动阶段结束后直接无缝切入 2:00 手动操控）。
+- **JSON 共享与 PedroPathing 代码导出**：支持通过剪贴板一键复制或导入双车路线 JSON，并可直接导出标准 PedroPathing `PathBuilder` Java 代码（自动转换为 FTC 0–144 in 坐标系）：
+
+```java
+// Exported from BioBuzzSim v1.2 — PedroPathing Bezier PathBuilder (FTC 0..144 in)
+// Robot: VespaGen2Tornado | Start Delay: 10.00 s
+public final class Red2AutoPaths {
+    public static final Pose START_POSE = new Pose(8.95, 119.99, Math.toRadians(0.0));
+
+    public static PathChain buildChain(Follower follower) {
+        return follower.pathBuilder()
+            .addPath(new BezierCurve(new Pose(8.95, 119.99), new Pose(6.45, 124.95), new Pose(6.45, 132.42), new Pose(6.45, 137.55)))
+            .setLinearHeadingInterpolation(Math.toRadians(0.0), Math.toRadians(0.0))
+            // Waypoint 1 actions: moveScoop=Keep, wait=0.0s, fire=True(1.8s), pointScoop=Keep
+            .addPath(new BezierCurve(new Pose(6.45, 137.55), new Pose(24.69, 137.36), new Pose(11.61, 130.13), new Pose(13.80, 119.46)))
+            .setLinearHeadingInterpolation(Math.toRadians(0.0), Math.toRadians(0.0))
+            .build();
+    }
+}
+```
+
+### 4. 局域网联机与交互界面
 - **免服务器局域网最高 2v2 红蓝对抗**：内置 50 Hz 主机权威差量同步 UDP 引擎，支持同一局域网或手机热点下自动发现房间，同时保留手动 IP 直连。支持 1 名房主与最多 3 名客机自由选择红 1、红 2、蓝 1、蓝 2 槽位及各自车型，红蓝双方均至少有 1 人即可开赛。蓝方车型保留原版车身涂装，仅替换两侧队号牌为联盟蓝色。
 - **官方 G407 持球判罚与红牌判负**：按单车独立监测超持状态，包含正常弹仓、车顶或车内卡球、卡口大球以及车角贴紧双围栏围成的角落圈球。遵循官方约 3 秒瞬时宽限期，超时判罚大犯规并给对方加 20 分；在 2:00 红蓝对抗中，累计两张黄牌触发红牌立即判负。
 - **单人训练模式**：提供自由练习与 2:00 官方计时挑战，包含 1:00 Nectar 解锁、0:30 Endgame 提示、终场 Cell / Garden / Park 自动结算及本地成绩记录。
@@ -115,10 +138,10 @@ BioBuzzSim/
 │   │   ├── Audio/             # 程序化音效与声道池管理 (BioBuzzAudioManager)
 │   │   ├── Editor/            # 网格与贴图生成工具
 │   │   ├── Field/             # Hive 物理翻转、赛场重置与多机位相机
-│   │   ├── Game/              # 计分、G407 判罚、显示设置、键位与多语言词典
+│   │   ├── Game/              # 计分、G407 判罚、自动路线模型与导出、键位与多语言词典
 │   │   ├── Network/           # 50 Hz 局域网 2v2 UDP 同步与房间发现 (BioBuzzLanManager)
-│   │   └── Robot/             # 麦轮底盘、接触式吸球、四连杆花铲与自瞄发射机构
-│   └── UI/                    # UI Toolkit 界面、手柄导航控制器与动态字体
+│   │   └── Robot/             # 麦轮底盘、自动纯追踪跟随、接触式吸球、花铲与自瞄发射机构
+│   └── UI/                    # UI Toolkit 界面、2D 自动规划编辑器、手柄导航与动态字体
 ├── docs/
 │   ├── images/                # 实机预览截图
 │   ├── ROBOT_SUBMISSION_GUIDE.md     # 参赛车型收录指南（中文）

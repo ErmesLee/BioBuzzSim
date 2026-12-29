@@ -25,7 +25,8 @@ namespace BioBuzzSim.UI
             Scores = 2,
             Credits = 3,
             LanLobby = 4,
-            LanguageSplash = 5
+            LanguageSplash = 5,
+            AutoPlanner = 6
         }
 
         private enum SettingsTab
@@ -70,6 +71,8 @@ namespace BioBuzzSim.UI
         private VisualElement creditsOverlay;
         private VisualElement lanLobbyOverlay;
         private VisualElement langSplashOverlay;
+        private VisualElement autoPlannerHost;
+        private BioBuzzAutoPlannerUI autoPlannerUi;
         private readonly Button[] btnSplashLangs = new Button[BioBuzzLocalization.LanguageCount];
 
         // Main menu elements
@@ -86,6 +89,7 @@ namespace BioBuzzSim.UI
         private Button btnMainQuit;
         private Button btnSubFreePractice;
         private Button btnSubTimedChallenge;
+        private Button btnSubAutoPlanner;
         private Button btnSubLanPk;
         private Button btnSubBack;
 
@@ -160,10 +164,12 @@ namespace BioBuzzSim.UI
         private Label subtabStageText;
         private Label subtabEomText;
         private Label fpsLabel;
+        private Button btnAutoSpeed;
 
         private VisualElement hiveTipToast;
         private Label hiveTipToastText;
         private VisualElement countdownBadge;
+        private Label countdownSubLabel;
         private Label countdownNumLabel;
 
         // Settings overlay elements
@@ -293,7 +299,7 @@ namespace BioBuzzSim.UI
         private Button btnLanJoinIp;
         private Button btnLanDisconnect;
         private readonly List<(Button btn, string hostIp, int port)> lanRoomButtons = new List<(Button, string, int)>();
-        private string defaultVersionRightText = "v1.1.1 · LGXXXXXX";
+        private string defaultVersionRightText = "v1.2 · LGXXXXXX";
 
         private bool inPlaySubmenu;
         private OverlayMode activeOverlay = OverlayMode.None;
@@ -420,6 +426,10 @@ namespace BioBuzzSim.UI
             {
                 RefreshLanLobbyLiveStatus();
             }
+            else if (activeOverlay == OverlayMode.AutoPlanner)
+            {
+                autoPlannerUi?.UpdateTick(Time.unscaledDeltaTime);
+            }
 
             if (matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.MainMenu)
             {
@@ -482,6 +492,14 @@ namespace BioBuzzSim.UI
             RefreshAllUI();
         }
 
+        public void OpenAutoPlanner()
+        {
+            matchManager?.PlayUiClick();
+            activeOverlay = OverlayMode.AutoPlanner;
+            autoPlannerUi?.OnOpened();
+            RefreshAllUI();
+        }
+
         public void CloseOverlays()
         {
             CancelKeybindListening();
@@ -494,6 +512,10 @@ namespace BioBuzzSim.UI
                     return;
                 }
                 bool wasLanLobby = activeOverlay == OverlayMode.LanLobby;
+                if (activeOverlay == OverlayMode.AutoPlanner)
+                {
+                    autoPlannerUi?.OnClosed();
+                }
                 matchManager?.PlayUiBack();
                 activeOverlay = OverlayMode.None;
                 if (wasLanLobby && lanManager != null)
@@ -518,6 +540,24 @@ namespace BioBuzzSim.UI
             creditsOverlay = root.Q<VisualElement>("CreditsOverlay");
             lanLobbyOverlay = root.Q<VisualElement>("LanLobbyOverlay");
             langSplashOverlay = root.Q<VisualElement>("LanguageSplashOverlay");
+            autoPlannerHost = root.Q<VisualElement>("AutoPlannerHost");
+            if (autoPlannerHost != null)
+            {
+                autoPlannerUi = new BioBuzzAutoPlannerUI(
+                    autoPlannerHost,
+                    matchManager,
+                    onBack: CloseOverlays,
+                    onRunSandbox: () =>
+                    {
+                        activeOverlay = OverlayMode.None;
+                        matchManager?.StartAutoSandbox();
+                    },
+                    onRunFull230: () =>
+                    {
+                        activeOverlay = OverlayMode.None;
+                        matchManager?.StartFullMatch230();
+                    });
+            }
             for (int i = 0; i < BioBuzzLocalization.LanguageCount; i++)
             {
                 btnSplashLangs[i] = root.Q<Button>($"BtnSplashLang{i}");
@@ -536,6 +576,7 @@ namespace BioBuzzSim.UI
             btnMainQuit = root.Q<Button>("BtnMainQuit");
             btnSubFreePractice = root.Q<Button>("BtnSubFreePractice");
             btnSubTimedChallenge = root.Q<Button>("BtnSubTimedChallenge");
+            btnSubAutoPlanner = root.Q<Button>("BtnSubAutoPlanner");
             btnSubLanPk = root.Q<Button>("BtnSubLanPk");
             btnSubBack = root.Q<Button>("BtnSubBack");
 
@@ -613,10 +654,12 @@ namespace BioBuzzSim.UI
             subtabStageText = root.Q<Label>("SubtabStageText");
             subtabEomText = root.Q<Label>("SubtabEomText");
             fpsLabel = root.Q<Label>("FpsLabel");
+            btnAutoSpeed = root.Q<Button>("BtnAutoSpeed");
 
             hiveTipToast = root.Q<VisualElement>("HiveTipToast");
             hiveTipToastText = root.Q<Label>("HiveTipToastText");
             countdownBadge = root.Q<VisualElement>("CountdownBadge");
+            countdownSubLabel = root.Q<Label>("Loc_countdown_sub");
             countdownNumLabel = root.Q<Label>("CountdownNum");
 
             btnSettingsBack = root.Q<Button>("BtnSettingsBack");
@@ -729,14 +772,16 @@ namespace BioBuzzSim.UI
             if (btnTopScores != null) btnTopScores.clicked += OpenScores;
             if (btnTopSettings != null) btnTopSettings.clicked += () => OpenSettings(0);
 
-            if (btnSubFreePractice != null) btnSubFreePractice.clicked += () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.FreePractice);
-            if (btnSubTimedChallenge != null) btnSubTimedChallenge.clicked += () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge);
+            if (btnSubFreePractice != null) btnSubFreePractice.clicked += () => { if (lanManager != null && lanManager.IsInRoom) lanManager.Disconnect(false); matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.FreePractice); };
+            if (btnSubTimedChallenge != null) btnSubTimedChallenge.clicked += () => { if (lanManager != null && lanManager.IsInRoom) lanManager.Disconnect(false); matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge); };
+            if (btnSubAutoPlanner != null) btnSubAutoPlanner.clicked += OpenAutoPlanner;
             if (btnSubLanPk != null) btnSubLanPk.clicked += OpenLanLobby;
             if (btnSubBack != null) btnSubBack.clicked += () => { matchManager?.PlayUiBack(); OpenPlaySubmenu(false); };
+            if (btnAutoSpeed != null) btnAutoSpeed.clicked += () => matchManager?.CycleAutoPlaybackSpeed();
 
             // Hover selection highlight on main menu rails (MoSim signature white box follows cursor)
             BindRailSelection(new[] { btnMainPlay, btnMainScores, btnMainSettings, btnMainCredits, btnMainQuit });
-            BindRailSelection(new[] { btnSubFreePractice, btnSubTimedChallenge, btnSubLanPk, btnSubBack });
+            BindRailSelection(new[] { btnSubFreePractice, btnSubTimedChallenge, btnSubAutoPlanner, btnSubLanPk, btnSubBack });
             BindHoverNavSync(new VisualElement[]
             {
                 btnSetupBack, btnSetupKeybinds, btnRobotGen1, btnRobotGen2, btnRobotRi3D, btnSetupModeCycle, btnSetupCamCycle, btnSetupDriveCycle, btnSetupAimToggle, sliderSetupFov, btnSetupStart,
@@ -750,6 +795,14 @@ namespace BioBuzzSim.UI
                 btnLanBack, btnLanModeToggle, btnLanBrowseRobotToggle, btnLanHostCreate, btnLanRoomModeToggle, btnLanRoomRobotToggle, btnLanStartMatch, btnLanHostClose, btnLanRefresh, btnLanJoinIp, btnLanDisconnect,
                 btnLanSlots[0], btnLanSlots[1], btnLanSlots[2], btnLanSlots[3]
             });
+            if (autoPlannerUi != null)
+            {
+                BindHoverNavSync(new VisualElement[]
+                {
+                    autoPlannerUi.BtnBack, autoPlannerUi.BtnPreset, autoPlannerUi.BtnPlayPreview,
+                    autoPlannerUi.BtnLaunchSandbox, autoPlannerUi.BtnLaunchFull230
+                });
+            }
             foreach (var kv in rebindButtons)
             {
                 BindSingleHoverNavSync(kv.Value);
@@ -797,7 +850,18 @@ namespace BioBuzzSim.UI
             };
             if (btnPauseSettings != null) btnPauseSettings.clicked += () => OpenSettings(0);
             if (btnPauseScores != null) btnPauseScores.clicked += OpenScores;
-            if (btnPauseSetup != null) btnPauseSetup.clicked += () => matchManager?.ShowMatchSetup();
+            if (btnPauseSetup != null) btnPauseSetup.clicked += () =>
+            {
+                if (matchManager != null && matchManager.IsAutoMode)
+                {
+                    matchManager.ShowMainMenu();
+                    OpenAutoPlanner();
+                }
+                else
+                {
+                    matchManager?.ShowMatchSetup();
+                }
+            };
             if (btnPauseMainMenu != null) btnPauseMainMenu.clicked += () =>
             {
                 inPlaySubmenu = false;
@@ -820,7 +884,7 @@ namespace BioBuzzSim.UI
                 }
                 else
                 {
-                    matchManager?.StartTimedChallenge();
+                    matchManager?.RestartCurrentMode();
                 }
             };
             if (btnSummarySetup != null) btnSummarySetup.clicked += () =>
@@ -829,6 +893,11 @@ namespace BioBuzzSim.UI
                 {
                     lanManager.HostReturnToLobby();
                     OpenLanLobby();
+                }
+                else if (matchManager != null && matchManager.IsAutoMode)
+                {
+                    matchManager.ShowMainMenu();
+                    OpenAutoPlanner();
                 }
                 else
                 {
@@ -1494,8 +1563,10 @@ namespace BioBuzzSim.UI
 
             if (btnSubFreePractice != null) btnSubFreePractice.text = BioBuzzLocalization.T("menu_free_practice");
             if (btnSubTimedChallenge != null) btnSubTimedChallenge.text = BioBuzzLocalization.T("menu_timed_challenge");
+            if (btnSubAutoPlanner != null) btnSubAutoPlanner.text = BioBuzzLocalization.T("menu_auto_planner");
             if (btnSubLanPk != null) btnSubLanPk.text = BioBuzzLocalization.T("menu_lan_pk");
             if (btnSubBack != null) btnSubBack.text = BioBuzzLocalization.T("back");
+            autoPlannerUi?.RefreshLocalization();
 
             if (btnSetupKeybinds != null) btnSetupKeybinds.text = BioBuzzLocalization.T("setup_keybinds_btn");
             if (btnSetupStart != null) btnSetupStart.text = BioBuzzLocalization.T("setup_start_btn");
@@ -1622,12 +1693,18 @@ namespace BioBuzzSim.UI
             return false;
         }
 
-        private bool IsLanIpFieldFocused()
+        private bool IsAnyTextFieldFocused()
         {
-            return activeOverlay == OverlayMode.LanLobby && inputLanIp != null &&
-                   Root?.focusController?.focusedElement != null &&
-                   (Root.focusController.focusedElement == inputLanIp ||
-                    inputLanIp.Contains(Root.focusController.focusedElement as VisualElement));
+            var focused = Root?.focusController?.focusedElement as VisualElement;
+            if (focused == null) return false;
+            if (focused is TextField) return true;
+            VisualElement cur = focused.parent;
+            while (cur != null)
+            {
+                if (cur is TextField) return true;
+                cur = cur.parent;
+            }
+            return false;
         }
 
         private void HandleEscapeAndShortcuts()
@@ -1638,8 +1715,9 @@ namespace BioBuzzSim.UI
             bool pauseOrEscPressed = (kb != null && kb.escapeKey.wasPressedThisFrame) ||
                                      AnyGamepadStartPressedThisFrame();
             if (!pauseOrEscPressed) return;
+            if (Time.frameCount == BioBuzzAutoPlannerUI.LastTextFieldKeyHandledFrame) return;
 
-            if (IsLanIpFieldFocused())
+            if (IsAnyTextFieldFocused())
             {
                 Root?.focusController?.focusedElement?.Blur();
                 matchManager?.PlayUiBack();
@@ -1665,7 +1743,7 @@ namespace BioBuzzSim.UI
                 return;
             }
 
-            if (IsLanIpFieldFocused())
+            if (IsAnyTextFieldFocused())
             {
                 Root?.focusController?.focusedElement?.Blur();
                 matchManager?.PlayUiBack();
@@ -1723,6 +1801,11 @@ namespace BioBuzzSim.UI
                             lanManager?.Disconnect(true);
                         }
                     }
+                    else if (matchManager.IsAutoMode)
+                    {
+                        matchManager.ShowMainMenu();
+                        OpenAutoPlanner();
+                    }
                     else
                     {
                         matchManager.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge);
@@ -1733,7 +1816,7 @@ namespace BioBuzzSim.UI
 
         private void HandleGamepadAndKeyboardNavigation()
         {
-            bool ipFieldFocused = IsLanIpFieldFocused();
+            bool textFieldFocused = IsAnyTextFieldFocused();
 
             // Strictly lock all UI navigation while actively driving (Playing/Countdown with no overlay);
             // the player must press Options / Esc to open the Pause UI before navigating menus.
@@ -1786,25 +1869,26 @@ namespace BioBuzzSim.UI
                 }
             }
 
-            // Confirm via PS5 Cross (buttonSouth) or Keyboard Enter (do not hijack Enter while typing LAN IP)
+            // Confirm via PS5 Cross (buttonSouth) or Keyboard Enter (do not hijack Enter while typing in a TextField)
+            bool justHandledTextKey = Time.frameCount == BioBuzzAutoPlannerUI.LastTextFieldKeyHandledFrame;
             bool confirmPressed = AnyGamepadSouthPressedThisFrame() ||
-                                  (!ipFieldFocused && kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame));
+                                  (!textFieldFocused && !justHandledTextKey && kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame));
             if (confirmPressed)
             {
-                if (ipFieldFocused) Root?.focusController?.focusedElement?.Blur();
+                if (textFieldFocused) Root?.focusController?.focusedElement?.Blur();
                 ConfirmUiSelection();
                 return;
             }
 
             // Read directional navigation (All connected Gamepad Left Sticks + D-Pads + Keyboard Arrow Keys)
-            Vector2Int rawDir = ReadUiNavigationDirection(kb, allowKeyboard: !ipFieldFocused);
+            Vector2Int rawDir = ReadUiNavigationDirection(kb, allowKeyboard: !textFieldFocused);
             if (rawDir == Vector2Int.zero)
             {
                 heldNavDir = Vector2Int.zero;
                 return;
             }
 
-            if (ipFieldFocused)
+            if (textFieldFocused)
             {
                 Root?.focusController?.focusedElement?.Blur();
             }
@@ -2430,6 +2514,15 @@ namespace BioBuzzSim.UI
                     }
                 }
             }
+            else if (activeOverlay == OverlayMode.AutoPlanner && autoPlannerUi != null)
+            {
+                AddNav(autoPlannerUi.BtnBack, () => CloseOverlays(), col: 0, row: 0, highlightRow: false);
+                AddNav(autoPlannerUi.BtnPreset, () => autoPlannerUi.TriggerPresetCycle(), col: 0, row: 1, highlightRow: false);
+                AddNav(autoPlannerUi.BtnPlayPreview, () => autoPlannerUi.TogglePreviewPlayback(), col: 0, row: 2, highlightRow: false);
+                AddNav(autoPlannerUi.BtnLaunchSandbox, () => { autoPlannerUi.OnClosed(); activeOverlay = OverlayMode.None; matchManager?.StartAutoSandbox(); }, col: 0, row: 3, highlightRow: false);
+                AddNav(autoPlannerUi.BtnLaunchFull230, () => { autoPlannerUi.OnClosed(); activeOverlay = OverlayMode.None; matchManager?.StartFullMatch230(); }, col: 0, row: 4, highlightRow: false);
+                defaultIdx = activeNavItems.Count - 2;
+            }
             else if (activeOverlay == OverlayMode.Credits)
             {
                 AddNav(btnCreditsClose, () => CloseOverlays(), col: 0, row: 0, highlightRow: false);
@@ -2523,8 +2616,9 @@ namespace BioBuzzSim.UI
                 {
                     AddNav(btnSubFreePractice, () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.FreePractice), col: 0, row: 0, highlightRow: false);
                     AddNav(btnSubTimedChallenge, () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge), col: 0, row: 1, highlightRow: false);
-                    AddNav(btnSubLanPk, () => OpenLanLobby(), col: 0, row: 2, highlightRow: false);
-                    AddNav(btnSubBack, () => { matchManager?.PlayUiBack(); OpenPlaySubmenu(false); }, col: 0, row: 3, highlightRow: false);
+                    AddNav(btnSubAutoPlanner, () => OpenAutoPlanner(), col: 0, row: 2, highlightRow: false);
+                    AddNav(btnSubLanPk, () => OpenLanLobby(), col: 0, row: 3, highlightRow: false);
+                    AddNav(btnSubBack, () => { matchManager?.PlayUiBack(); OpenPlaySubmenu(false); }, col: 0, row: 4, highlightRow: false);
                 }
             }
             else if (phase == BioBuzzMatchManager.MatchPhase.MatchSetup)
@@ -2557,7 +2651,18 @@ namespace BioBuzzSim.UI
                 if (!matchManager.IsLanMode)
                 {
                     AddNav(btnPauseScores, () => OpenScores(), col: 0, row: 3, highlightRow: false);
-                    AddNav(btnPauseSetup, () => matchManager?.ShowMatchSetup(), col: 0, row: 4, highlightRow: false);
+                    AddNav(btnPauseSetup, () =>
+                    {
+                        if (matchManager.IsAutoMode)
+                        {
+                            matchManager.ShowMainMenu();
+                            OpenAutoPlanner();
+                        }
+                        else
+                        {
+                            matchManager.ShowMatchSetup();
+                        }
+                    }, col: 0, row: 4, highlightRow: false);
                 }
                 AddNav(btnPauseMainMenu, () =>
                 {
@@ -2570,8 +2675,19 @@ namespace BioBuzzSim.UI
             {
                 if (!matchManager.IsLanMode)
                 {
-                    AddNav(btnSummaryPlayAgain, () => matchManager?.StartTimedChallenge(), col: 0, row: 0, highlightRow: false);
-                    AddNav(btnSummarySetup, () => matchManager?.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge), col: 1, row: 0, highlightRow: false);
+                    AddNav(btnSummaryPlayAgain, () => matchManager?.RestartCurrentMode(), col: 0, row: 0, highlightRow: false);
+                    AddNav(btnSummarySetup, () =>
+                    {
+                        if (matchManager.IsAutoMode)
+                        {
+                            matchManager.ShowMainMenu();
+                            OpenAutoPlanner();
+                        }
+                        else
+                        {
+                            matchManager.ShowMatchSetup(BioBuzzMatchManager.GameMode.TimedChallenge);
+                        }
+                    }, col: 1, row: 0, highlightRow: false);
                     AddNav(btnSummaryMainMenu, () => { inPlaySubmenu = false; matchManager?.ShowMainMenu(); }, col: 2, row: 0, highlightRow: false);
                 }
                 else
@@ -2765,6 +2881,12 @@ namespace BioBuzzSim.UI
             {
                 activeOverlay = OverlayMode.None;
             }
+            else if (lanManager.CurrentState == BioBuzzLanManager.LanState.ClientLobby &&
+                     matchManager != null && matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.MainMenu &&
+                     activeOverlay == OverlayMode.None)
+            {
+                activeOverlay = OverlayMode.LanLobby;
+            }
             RefreshAllUI();
         }
 
@@ -2794,6 +2916,7 @@ namespace BioBuzzSim.UI
             SetVisible(creditsOverlay, activeOverlay == OverlayMode.Credits);
             SetVisible(lanLobbyOverlay, activeOverlay == OverlayMode.LanLobby);
             SetVisible(langSplashOverlay, activeOverlay == OverlayMode.LanguageSplash);
+            SetVisible(autoPlannerHost, activeOverlay == OverlayMode.AutoPlanner);
 
             // Main menu sub-navigation
             SetVisible(mainRootMenu, !inPlaySubmenu);
@@ -2813,6 +2936,7 @@ namespace BioBuzzSim.UI
                 SetVisible(btnPauseScores, !isLan);
                 SetVisible(btnPauseSetup, !isLan);
                 if (btnPauseRestart != null) btnPauseRestart.text = BioBuzzLocalization.T(isLan ? "pause_restart_pk" : "pause_restart");
+                if (btnPauseSetup != null) btnPauseSetup.text = BioBuzzLocalization.T(matchManager.IsAutoMode ? "pause_edit_auto" : "pause_setup");
                 if (btnPauseMainMenu != null) btnPauseMainMenu.text = BioBuzzLocalization.T(isLan ? "pause_disconnect" : "pause_main_menu");
             }
 
@@ -2936,6 +3060,21 @@ namespace BioBuzzSim.UI
 
             bool isLan = matchManager.IsLanMode;
             bool isTimed = matchManager.IsTimedMode;
+            bool isAutoSandbox = matchManager.CurrentMode == BioBuzzMatchManager.GameMode.AutoSandbox;
+            bool isFull230 = matchManager.CurrentMode == BioBuzzMatchManager.GameMode.FullMatch230;
+            bool inAutoPhase = matchManager.IsInAutoPeriod || matchManager.IsInAutoTransition ||
+                               (matchManager.IsAutoMode && matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.Countdown);
+
+            if (btnAutoSpeed != null)
+            {
+                bool showSpeed = isAutoSandbox && matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.Playing && matchManager.IsInAutoPeriod;
+                SetVisible(btnAutoSpeed, showSpeed);
+                if (showSpeed)
+                {
+                    SetTextIfChanged(btnAutoSpeed, BioBuzzLocalization.F("auto_speed_btn", matchManager.AutoPlaybackSpeed));
+                }
+            }
+
             if (scoreboardTitle != null)
             {
                 string nextTitle;
@@ -2943,6 +3082,14 @@ namespace BioBuzzSim.UI
                 {
                     string modeLabel = BioBuzzLocalization.T(isTimed ? "lan_mode_short_pk" : "lan_mode_short_free");
                     nextTitle = BioBuzzLocalization.F(matchManager.LocalPlayerIsBlue ? "sb_lan_blue" : "sb_lan_red", modeLabel);
+                }
+                else if (isAutoSandbox)
+                {
+                    nextTitle = BioBuzzLocalization.T("sb_title_auto_sandbox");
+                }
+                else if (isFull230)
+                {
+                    nextTitle = BioBuzzLocalization.T(inAutoPhase ? "sb_title_full_auto" : "sb_title_full_teleop");
                 }
                 else
                 {
@@ -3014,21 +3161,26 @@ namespace BioBuzzSim.UI
             // Clock & progress stripe
             if (clockText != null)
             {
-                float sec = isTimed ? matchManager.RemainingSeconds : matchManager.ElapsedSeconds;
+                float sec = matchManager.IsInAutoTransition
+                    ? matchManager.AutoTransitionRemaining
+                    : (isTimed ? matchManager.RemainingSeconds : matchManager.ElapsedSeconds);
                 SetTextIfChanged(clockText, FormatClock(sec, countDown: isTimed));
-                bool urgent = isTimed && matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.Playing && sec <= 30f;
+                bool urgent = isTimed && matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.Playing &&
+                              (inAutoPhase ? sec <= 5f : sec <= 30f);
                 clockText.EnableInClassList("sb-clock-text--urgent", urgent);
             }
 
             if (clockProgressFill != null)
             {
-                float pct = isTimed
-                    ? Mathf.Clamp01(matchManager.RemainingSeconds / Mathf.Max(1f, matchManager.TeleOpDuration)) * 100f
-                    : 100f;
+                float denom = matchManager.IsInAutoTransition
+                    ? 2.5f
+                    : (inAutoPhase ? BioBuzzAutoPlanner.AutoDurationSeconds : Mathf.Max(1f, matchManager.TeleOpDuration));
+                float curRem = matchManager.IsInAutoTransition ? matchManager.AutoTransitionRemaining : matchManager.RemainingSeconds;
+                float pct = isTimed ? Mathf.Clamp01(curRem / denom) * 100f : 100f;
                 clockProgressFill.style.width = Length.Percent(pct);
                 clockProgressFill.EnableInClassList("sb-progress-fill--practice", !isTimed);
-                clockProgressFill.EnableInClassList("sb-progress-fill--amber", isTimed && matchManager.RemainingSeconds <= 60f && matchManager.RemainingSeconds > 30f);
-                clockProgressFill.EnableInClassList("sb-progress-fill--endgame", isTimed && matchManager.RemainingSeconds <= 30f);
+                clockProgressFill.EnableInClassList("sb-progress-fill--amber", isTimed && !inAutoPhase && matchManager.RemainingSeconds <= 60f && matchManager.RemainingSeconds > 30f);
+                clockProgressFill.EnableInClassList("sb-progress-fill--endgame", isTimed && (inAutoPhase ? curRem <= 5f : matchManager.RemainingSeconds <= 30f));
             }
 
             // Bottom mini sub-tab directly under clock
@@ -3038,6 +3190,12 @@ namespace BioBuzzSim.UI
                 {
                     case BioBuzzMatchManager.TeleOpStage.Practice:
                         subtabStageText.text = "FREE ∞";
+                        break;
+                    case BioBuzzMatchManager.TeleOpStage.Autonomous:
+                        subtabStageText.text = "AUTO";
+                        break;
+                    case BioBuzzMatchManager.TeleOpStage.AutoTransition:
+                        subtabStageText.text = "NEXT";
                         break;
                     case BioBuzzMatchManager.TeleOpStage.NectarUnlocked:
                         subtabStageText.text = "NECTAR";
@@ -3056,9 +3214,21 @@ namespace BioBuzzSim.UI
 
             if (subtabEomText != null)
             {
-                string nextEom = isLan
-                    ? BioBuzzLocalization.F("sb_eom_lan", matchManager.EndOfMatchBonus, matchManager.BlueEndOfMatchBonus)
-                    : BioBuzzLocalization.F("sb_eom_solo", matchManager.EndOfMatchBonus);
+                string nextEom;
+                if (inAutoPhase || isAutoSandbox)
+                {
+                    nextEom = matchManager.AutoCollisionCount > 0
+                        ? BioBuzzLocalization.F("sb_auto_eom_hit", matchManager.AutoCollisionCount)
+                        : BioBuzzLocalization.F("sb_auto_eom_ok", matchManager.AutoLeavePoints);
+                }
+                else if (isLan)
+                {
+                    nextEom = BioBuzzLocalization.F("sb_eom_lan", matchManager.EndOfMatchBonus, matchManager.BlueEndOfMatchBonus);
+                }
+                else
+                {
+                    nextEom = BioBuzzLocalization.F("sb_eom_solo", matchManager.EndOfMatchBonus);
+                }
                 SetTextIfChanged(subtabEomText, nextEom);
             }
 
@@ -3182,10 +3352,17 @@ namespace BioBuzzSim.UI
             }
 
             // Countdown & Hive Tip toast
-            if (matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.Countdown && countdownNumLabel != null)
+            if (matchManager.CurrentPhase == BioBuzzMatchManager.MatchPhase.Countdown)
             {
-                int secLeft = Mathf.CeilToInt(Mathf.Max(0.01f, matchManager.CountdownRemaining));
-                countdownNumLabel.text = secLeft.ToString();
+                if (countdownSubLabel != null)
+                {
+                    SetTextIfChanged(countdownSubLabel, BioBuzzLocalization.T(matchManager.IsAutoMode ? "auto_countdown_sub" : "countdown_sub"));
+                }
+                if (countdownNumLabel != null)
+                {
+                    int secLeft = Mathf.CeilToInt(Mathf.Max(0.01f, matchManager.CountdownRemaining));
+                    countdownNumLabel.text = secLeft.ToString();
+                }
             }
 
             if (hiveTipToast != null && !hiveTipToast.ClassListContains("hidden") && Time.time >= toastHideTime)
@@ -3490,24 +3667,71 @@ namespace BioBuzzSim.UI
                 return;
             }
 
-            if (summaryTitle != null) summaryTitle.text = BioBuzzLocalization.T("sum_solo_title");
-            if (summaryCaption != null) summaryCaption.text = BioBuzzLocalization.T("sum_solo_caption");
+            bool isAutoSandboxMode = matchManager.CurrentMode == BioBuzzMatchManager.GameMode.AutoSandbox;
+            bool isFullMatch230Mode = matchManager.CurrentMode == BioBuzzMatchManager.GameMode.FullMatch230;
+            bool isAutoAny = isAutoSandboxMode || isFullMatch230Mode;
+
+            if (summaryTitle != null)
+            {
+                summaryTitle.text = BioBuzzLocalization.T(
+                    isAutoSandboxMode ? "sum_auto_title"
+                    : (isFullMatch230Mode ? "sum_full230_title" : "sum_solo_title"));
+            }
+            if (summaryCaption != null)
+            {
+                summaryCaption.text = BioBuzzLocalization.T(isAutoSandboxMode ? "sum_auto_caption" : "sum_solo_caption");
+            }
             SetVisible(btnSummaryPlayAgain, true);
             SetVisible(btnSummarySetup, true);
-            if (btnSummarySetup != null) btnSummarySetup.text = BioBuzzLocalization.T("sum_setup");
+            if (btnSummarySetup != null) btnSummarySetup.text = BioBuzzLocalization.T(isAutoAny ? "sum_edit_auto" : "sum_setup");
             if (btnSummaryMainMenu != null) btnSummaryMainMenu.text = BioBuzzLocalization.T("sum_menu");
 
             if (summaryTotalScore != null) summaryTotalScore.text = matchManager.HasRedCard ? "DQ" : matchManager.TotalScore.ToString();
-            if (summaryBestScore != null) summaryBestScore.text = BioBuzzLocalization.F("sum_best_fmt", matchManager.BestTimedScore);
+            if (summaryBestScore != null)
+            {
+                summaryBestScore.text = isAutoAny
+                    ? BioBuzzLocalization.F("sum_auto_leave_sub", matchManager.AutoLeaveRobotCount, matchManager.AutoLeavePoints, matchManager.AutoParkRobotCount, matchManager.AutoParkPoints)
+                    : BioBuzzLocalization.F("sum_best_fmt", matchManager.BestTimedScore);
+            }
             if (summaryNewBest != null) SetVisible(summaryNewBest, matchManager.IsNewBestScore);
 
             if (summaryHiveRow != null) summaryHiveRow.text = BioBuzzLocalization.F("sum_times_fmt", matchManager.HiveTipCount, matchManager.HiveTipPoints);
-            if (summaryCellRow != null) summaryCellRow.text = BioBuzzLocalization.F("sum_balls_fmt", matchManager.RaisedCellBallCount, matchManager.RaisedCellPoints);
-            if (summaryGardenRow != null) summaryGardenRow.text = BioBuzzLocalization.F("sum_balls_fmt", matchManager.RedGardenBallCount, matchManager.RedGardenPoints);
-            if (summaryParkRow != null) summaryParkRow.text = BioBuzzLocalization.T(matchManager.IsRobotParked ? "sum_parked" : "sum_not_parked");
+            if (summaryCellRow != null)
+            {
+                summaryCellRow.text = isAutoSandboxMode
+                    ? BioBuzzLocalization.F("sum_auto_eom_deferred", matchManager.RaisedCellBallCount)
+                    : BioBuzzLocalization.F("sum_balls_fmt", matchManager.RaisedCellBallCount, matchManager.RaisedCellPoints);
+            }
+            if (summaryGardenRow != null)
+            {
+                summaryGardenRow.text = isAutoSandboxMode
+                    ? BioBuzzLocalization.F("sum_auto_eom_deferred", matchManager.RedGardenBallCount)
+                    : BioBuzzLocalization.F("sum_balls_fmt", matchManager.RedGardenBallCount, matchManager.RedGardenPoints);
+            }
+            if (summaryParkRow != null)
+            {
+                if (isAutoSandboxMode)
+                {
+                    summaryParkRow.text = BioBuzzLocalization.F("sum_auto_park_row", matchManager.AutoParkRobotCount, matchManager.AutoParkPoints);
+                }
+                else if (isFullMatch230Mode)
+                {
+                    summaryParkRow.text = BioBuzzLocalization.F("sum_full_park_row", matchManager.AutoParkPoints, matchManager.ParkPoints);
+                }
+                else
+                {
+                    summaryParkRow.text = BioBuzzLocalization.T(matchManager.IsRobotParked ? "sum_parked" : "sum_not_parked");
+                }
+            }
             if (summaryPenaltyRow != null)
             {
-                if (matchManager.HasRedCard)
+                if (isAutoSandboxMode && !matchManager.HasRedCard && matchManager.MajorFoulCount == 0)
+                {
+                    summaryPenaltyRow.text = matchManager.AutoCollisionCount > 0
+                        ? BioBuzzLocalization.F("sum_auto_col_hit", matchManager.AutoCollisionCount, Mathf.Max(0f, matchManager.AutoFirstCollisionTime))
+                        : BioBuzzLocalization.T("sum_auto_col_clean");
+                }
+                else if (matchManager.HasRedCard)
                 {
                     summaryPenaltyRow.text = BioBuzzLocalization.F("sum_foul_red", matchManager.MajorFoulCount, matchManager.OpponentPenaltyPoints);
                 }
@@ -3705,7 +3929,7 @@ namespace BioBuzzSim.UI
         {
             if (matchManager != null)
             {
-                BioBuzzKeybinds.ActiveRobotVariant = matchManager.SelectedRobotVariant;
+                BioBuzzKeybinds.ActiveRobotVariant = matchManager.CurrentActiveLocalRobotVariant;
             }
 
             if (secKeybindsLabel != null)
@@ -3837,7 +4061,7 @@ namespace BioBuzzSim.UI
             el.EnableInClassList("hidden", !visible);
         }
 
-        private static void SetTextIfChanged(Label lbl, string value)
+        private static void SetTextIfChanged(TextElement lbl, string value)
         {
             if (lbl != null && !string.Equals(lbl.text, value, StringComparison.Ordinal))
             {

@@ -218,6 +218,7 @@ namespace BioBuzzSim.Robot
         private byte lastRemoteOuttakeTapSeq;
         private byte lastRemoteRpmDownSeq;
         private byte lastRemoteRpmUpSeq;
+        private bool hasSyncedRemoteEdgeSeq;
         private int replicaHeldCount;
         private int replicaTotalControlledCount;
         private bool replicaConfirmedFull;
@@ -230,7 +231,20 @@ namespace BioBuzzSim.Robot
 
         // FTC Rule G407 unconventional control/possession tracking (roof/chassis carry + corner-triangle trapping)
         private const float ArenaInnerHalfExtent = 1.8288f;
-        private const float CornerSealMaxGapMeters = 0.045f; // < 1 Pollen diameter (7.1 cm): BOTH ends must truly seal tight against the walls
+        private const float CornerSealMaxGapMeters = 0.068f; // < 1 Pollen diameter (7.11 cm): sealed if no ball or robot can escape
+        private static readonly Vector2[] OfficialFlowerCentersXZ =
+        {
+            new Vector2(-1.7138f, -0.3048f), // West A3
+            new Vector2(-0.9144f,  1.7138f), // North B6
+            new Vector2( 0.9144f, -1.7138f), // South E1
+            new Vector2( 1.7138f,  0.3048f)  // East F4
+        };
+        private Collider[] cachedFlowerBottomRims;
+        private Collider[] cachedSelfChassisColliders;
+        private readonly List<(Collider BallCol, float RestoreAt)> tempIgnoredLaunchCols = new List<(Collider, float)>();
+        private Vector3 calibratedBladeLocalPos;
+        private float calibratedBladeLocalPitchDeg = 12.4f;
+        private bool hasCalibratedBlade;
         private int extraCarriedBallCount;
         private int cornerTrappedBallCount;
         private float nextControlEvalTime;
@@ -276,10 +290,36 @@ namespace BioBuzzSim.Robot
 
         public void ApplyAlliancePlateVisuals()
         {
+            // Blue-only overlay mesh mode (e.g. VESPA Gen-1's VESPA_BlueSignOverlay covering CAD red sign plates):
+            // disable overlay on Red so the authentic CAD red plates render cleanly; enable on Blue.
+            if (redAlliancePlateMaterial == null && blueAlliancePlateMaterial != null)
+            {
+                bool showBlueOverlay = !isRedAlliance;
+                if (alliancePlateLeftRenderer != null)
+                {
+                    alliancePlateLeftRenderer.sharedMaterial = blueAlliancePlateMaterial;
+                    alliancePlateLeftRenderer.enabled = showBlueOverlay;
+                }
+                if (alliancePlateRightRenderer != null)
+                {
+                    alliancePlateRightRenderer.sharedMaterial = blueAlliancePlateMaterial;
+                    alliancePlateRightRenderer.enabled = showBlueOverlay;
+                }
+                return;
+            }
+
             Material mat = isRedAlliance ? redAlliancePlateMaterial : blueAlliancePlateMaterial;
             if (mat == null) return;
-            if (alliancePlateLeftRenderer != null) alliancePlateLeftRenderer.sharedMaterial = mat;
-            if (alliancePlateRightRenderer != null) alliancePlateRightRenderer.sharedMaterial = mat;
+            if (alliancePlateLeftRenderer != null)
+            {
+                alliancePlateLeftRenderer.enabled = true;
+                alliancePlateLeftRenderer.sharedMaterial = mat;
+            }
+            if (alliancePlateRightRenderer != null)
+            {
+                alliancePlateRightRenderer.enabled = true;
+                alliancePlateRightRenderer.sharedMaterial = mat;
+            }
         }
 
         public const byte MechEventLaunch = 1;
@@ -327,7 +367,9 @@ namespace BioBuzzSim.Robot
         public float CurrentScoopAngleDeg => scoopAngleDeg;
         public float TargetShooterRpm => ControlSource == RobotControlSource.NetworkReplica ? replicaTargetRpm : targetShooterRpm;
         public float CurrentShooterRpm => ControlSource == RobotControlSource.NetworkReplica ? replicaTargetRpm : currentShooterRpm;
-        public bool IsShooterRpmReady => Mathf.Abs(targetShooterRpm - currentShooterRpm) <= GetActiveRpmReadyTolerance();
+        public bool FlywheelsArmed { get; set; } = true;
+        public bool IsShooterRpmReady => ControlSource == RobotControlSource.NetworkReplica ||
+                                         Mathf.Abs(targetShooterRpm - currentShooterRpm) <= GetActiveRpmReadyTolerance();
         public bool IsTargetInTurretDeadZone => ControlSource == RobotControlSource.NetworkReplica ? replicaInDeadZone : isTargetInTurretDeadZone;
         public float FixedHoodElevationDeg => fixedHoodElevationDeg;
         public float CurrentTargetHorizontalDistMeters => currentTargetHorizDist;
@@ -371,6 +413,15 @@ namespace BioBuzzSim.Robot
         public void SetRemoteInput(in RobotRemoteInputState input)
         {
             remoteInput = input;
+            if (!hasSyncedRemoteEdgeSeq || InputLocked)
+            {
+                lastRemoteToggleAimSeq = input.ToggleAutoAimSeq;
+                lastRemoteScoopToggleSeq = input.ScoopToggleSeq;
+                lastRemoteOuttakeTapSeq = input.OuttakeTapSeq;
+                lastRemoteRpmDownSeq = input.RpmDownSeq;
+                lastRemoteRpmUpSeq = input.RpmUpSeq;
+                hasSyncedRemoteEdgeSeq = true;
+            }
         }
 
         public void ResetRemoteEdgeState()
@@ -381,6 +432,7 @@ namespace BioBuzzSim.Robot
             lastRemoteOuttakeTapSeq = 0;
             lastRemoteRpmDownSeq = 0;
             lastRemoteRpmUpSeq = 0;
+            hasSyncedRemoteEdgeSeq = false;
         }
 
         private float netTargetTurretYawDeg;
@@ -493,9 +545,13 @@ namespace BioBuzzSim.Robot
             get => inputLocked;
             set
             {
-                if (inputLocked && !value)
+                if (inputLocked && !value && ControlSource == RobotControlSource.LocalHardware)
                 {
                     inputUnlockGraceUntil = Time.unscaledTime + 0.18f;
+                }
+                else if (!value && ControlSource != RobotControlSource.LocalHardware)
+                {
+                    inputUnlockGraceUntil = 0f;
                 }
                 inputLocked = value;
             }
@@ -506,8 +562,85 @@ namespace BioBuzzSim.Robot
             chassisRb = GetComponent<Rigidbody>();
             InitLinkageGeometryForVariant();
             ResolveArticulatedLinkageTransforms();
+            CalibrateScoopPhysicalBlade();
             ApplyAlliancePlateVisuals();
             SetupTrajectoryLine();
+        }
+
+        /// <summary>
+        /// Ensures the invisible physical scoop blade & compliant Flower yield angle maintain
+        /// > 7.11 cm vertical clearance underneath the Flower's 12.50 cm middle cage ring while
+        /// sloping downhill (+9..+14 deg) into the spinning silicone roller across all 3 robots.
+        /// </summary>
+        private void CalibrateScoopPhysicalBlade()
+        {
+            if (robotVariant == VespaRobotVariant.VespaGen2Tornado)
+            {
+                scoopDeployedAngleDeg = 88f;
+                scoopWallRetractAngleDeg = 74f;
+            }
+            else if (robotVariant == VespaRobotVariant.VespaRi3D)
+            {
+                scoopDeployedAngleDeg = 100f;
+                scoopWallRetractAngleDeg = 87f;
+            }
+            else
+            {
+                scoopDeployedAngleDeg = 88f;
+                scoopWallRetractAngleDeg = 75f;
+            }
+
+            if (flowerScoopTransform == null) return;
+            Transform bladeTr = flowerScoopTransform.Find("FlowerScoop_PhysicalBlade");
+            Transform guideL = flowerScoopTransform.Find("FlowerScoop_GuideL");
+            Transform guideR = flowerScoopTransform.Find("FlowerScoop_GuideR");
+            if (bladeTr == null) return;
+
+            float guideX;
+            if (robotVariant == VespaRobotVariant.VespaGen2Tornado)
+            {
+                calibratedBladeLocalPos = new Vector3(0f, 0.108f, 0.028f);
+                calibratedBladeLocalPitchDeg = 2f;
+                bladeTr.localPosition = calibratedBladeLocalPos;
+                bladeTr.localRotation = Quaternion.Euler(calibratedBladeLocalPitchDeg, 0f, 0f);
+                if (bladeTr.TryGetComponent(out BoxCollider bc)) bc.size = new Vector3(0.102f, 0.074f, 0.008f);
+                guideX = 0.092f;
+            }
+            else if (robotVariant == VespaRobotVariant.VespaRi3D)
+            {
+                calibratedBladeLocalPos = new Vector3(0f, 0.096f, 0.028f);
+                calibratedBladeLocalPitchDeg = -6f;
+                bladeTr.localPosition = calibratedBladeLocalPos;
+                bladeTr.localRotation = Quaternion.Euler(calibratedBladeLocalPitchDeg, 0f, 0f);
+                if (bladeTr.TryGetComponent(out BoxCollider bc)) bc.size = new Vector3(0.102f, 0.072f, 0.008f);
+                guideX = 0.096f;
+            }
+            else
+            {
+                calibratedBladeLocalPos = new Vector3(0f, 0.106f, 0.074f);
+                calibratedBladeLocalPitchDeg = 4f;
+                bladeTr.localPosition = calibratedBladeLocalPos;
+                bladeTr.localRotation = Quaternion.Euler(calibratedBladeLocalPitchDeg, 0f, 0f);
+                if (bladeTr.TryGetComponent(out BoxCollider bc)) bc.size = new Vector3(0.102f, 0.072f, 0.008f);
+                guideX = 0.088f;
+            }
+            hasCalibratedBlade = true;
+
+            if (guideL != null)
+            {
+                guideL.localPosition = new Vector3(-guideX, calibratedBladeLocalPos.y, calibratedBladeLocalPos.z - 0.018f);
+                guideL.localRotation = Quaternion.Euler(calibratedBladeLocalPitchDeg, 0f, 0f);
+            }
+            if (guideR != null)
+            {
+                guideR.localPosition = new Vector3(guideX, calibratedBladeLocalPos.y, calibratedBladeLocalPos.z - 0.018f);
+                guideR.localRotation = Quaternion.Euler(calibratedBladeLocalPitchDeg, 0f, 0f);
+            }
+        }
+
+        private void OnEnable()
+        {
+            IgnoreFlowerBottomRimCollisions();
         }
 
         private void InitLinkageGeometryForVariant()
@@ -684,12 +817,17 @@ namespace BioBuzzSim.Robot
                 return;
             }
 
+            UpdateTempLaunchCollisionRestores();
+
             if (!InputLocked)
             {
                 UpdateBallSensorsAndFullConfirmation(Time.deltaTime);
             }
 
-            if (!InputLocked && Time.unscaledTime >= inputUnlockGraceUntil)
+            UpdateTurretTracking();
+            UpdateFlywheelsAndBlockGate(isFiring: Time.time < fireGateHoldUntil);
+
+            if (!InputLocked && (ControlSource != RobotControlSource.LocalHardware || Time.unscaledTime >= inputUnlockGraceUntil))
             {
                 HandleMechanismInputs();
             }
@@ -700,10 +838,8 @@ namespace BioBuzzSim.Robot
                 IsOuttakeActive = false;
                 IsFullAutoReverseActive = false;
             }
-            UpdateTurretTracking();
             UpdateScoopAnimation();
             UpdateRollerVisualSpin();
-            UpdateFlywheelsAndBlockGate(isFiring: Time.time < fireGateHoldUntil);
             UpdateTrajectoryPreview();
             if (Time.time >= nextControlEvalTime)
             {
@@ -748,8 +884,8 @@ namespace BioBuzzSim.Robot
             int hullCount = 4;
             if (scoopReach > 0.01f)
             {
-                cornerHullWorld[4] = transform.TransformPoint(new Vector3(-0.105f, 0f, hullFrontZ + scoopReach));
-                cornerHullWorld[5] = transform.TransformPoint(new Vector3( 0.105f, 0f, hullFrontZ + scoopReach));
+                cornerHullWorld[4] = transform.TransformPoint(new Vector3(-0.052f, 0f, hullFrontZ + scoopReach));
+                cornerHullWorld[5] = transform.TransformPoint(new Vector3( 0.052f, 0f, hullFrontZ + scoopReach));
                 hullCount = 6;
             }
 
@@ -812,15 +948,18 @@ namespace BioBuzzSim.Robot
                     Vector3 relVel = ball.linearVelocity - chassisVel;
                     if (relVel.sqrMagnitude <= 1.35f * 1.35f && Mathf.Abs(ball.linearVelocity.y) <= 1.25f)
                     {
+                        bool insideOfficialFlower = IsPointNearAnyOfficialFlower(bp.x, bp.z, 0.095f);
+                        float upperBodyFrontZ = robotVariant == VespaRobotVariant.VespaGen2Tornado ? 0.110f
+                            : (robotVariant == VespaRobotVariant.VespaRi3D ? 0.125f : 0.085f);
                         Vector3 lp = transform.InverseTransformPoint(bp);
-                        bool onRoofOrUpperChassis =
+                        bool onRoofOrUpperChassis = !insideOfficialFlower &&
                             lp.y >= 0.135f && lp.y <= maxCarryY &&
-                            Mathf.Abs(lp.x) <= 0.195f &&
-                            lp.z >= -0.210f && lp.z <= rollerZ + 0.035f;
-                        bool wedgedInsideChassis =
+                            Mathf.Abs(lp.x) <= 0.190f &&
+                            lp.z >= -0.210f && lp.z <= upperBodyFrontZ;
+                        bool wedgedInsideChassis = !insideOfficialFlower &&
                             lp.y >= 0.015f && lp.y < 0.135f &&
-                            Mathf.Abs(lp.x) <= 0.175f &&
-                            lp.z >= -0.205f && lp.z <= rollerZ - 0.025f;
+                            Mathf.Abs(lp.x) <= 0.165f &&
+                            lp.z >= -0.205f && lp.z <= throatCaptureMaxZ;
 
                         if (onRoofOrUpperChassis || wedgedInsideChassis)
                         {
@@ -979,27 +1118,132 @@ namespace BioBuzzSim.Robot
             return stable;
         }
 
-        private void IgnoreFlowerBottomRimCollisions()
+        public void IgnoreFlowerBottomRimCollisions()
         {
             if (flowerScoopTransform == null) return;
             Collider[] scoopCols = flowerScoopTransform.GetComponentsInChildren<Collider>(true);
             if (scoopCols.Length == 0) return;
 
-            Collider[] allCols = FindObjectsByType<Collider>();
-            for (int i = 0; i < allCols.Length; i++)
+            if (cachedFlowerBottomRims == null || cachedFlowerBottomRims.Length == 0)
             {
-                Collider c = allCols[i];
-                if (c != null && c.gameObject.name.StartsWith("BottomRimCol_"))
+                Collider[] allCols = FindObjectsByType<Collider>();
+                var rims = new List<Collider>(16);
+                for (int i = 0; i < allCols.Length; i++)
                 {
-                    for (int j = 0; j < scoopCols.Length; j++)
+                    Collider c = allCols[i];
+                    if (c != null && c.gameObject.name.StartsWith("BottomRimCol_"))
                     {
-                        if (scoopCols[j] != null)
-                        {
-                            Physics.IgnoreCollision(scoopCols[j], c, true);
-                        }
+                        rims.Add(c);
+                    }
+                }
+                cachedFlowerBottomRims = rims.ToArray();
+            }
+
+            for (int i = 0; i < cachedFlowerBottomRims.Length; i++)
+            {
+                Collider c = cachedFlowerBottomRims[i];
+                if (c == null || !c.enabled) continue;
+                for (int j = 0; j < scoopCols.Length; j++)
+                {
+                    if (scoopCols[j] != null && scoopCols[j].enabled)
+                    {
+                        Physics.IgnoreCollision(scoopCols[j], c, true);
                     }
                 }
             }
+        }
+
+        private static bool IsPointNearAnyOfficialFlower(float x, float z, float radiusM)
+        {
+            float r2 = radiusM * radiusM;
+            for (int i = 0; i < OfficialFlowerCentersXZ.Length; i++)
+            {
+                float dx = x - OfficialFlowerCentersXZ[i].x;
+                float dz = z - OfficialFlowerCentersXZ[i].y;
+                if (dx * dx + dz * dz <= r2) return true;
+            }
+            return false;
+        }
+
+        private void IgnoreLaunchedBallChassisBriefly(Collider ballCol, float durationSec = 0.14f)
+        {
+            if (ballCol == null) return;
+            if (cachedSelfChassisColliders == null || cachedSelfChassisColliders.Length == 0)
+            {
+                cachedSelfChassisColliders = GetComponentsInChildren<Collider>(true);
+            }
+            for (int i = 0; i < cachedSelfChassisColliders.Length; i++)
+            {
+                Collider sc = cachedSelfChassisColliders[i];
+                if (sc != null && sc.enabled) Physics.IgnoreCollision(ballCol, sc, true);
+            }
+            for (int i = 0; i < tempIgnoredLaunchCols.Count; i++)
+            {
+                if (tempIgnoredLaunchCols[i].BallCol == ballCol)
+                {
+                    tempIgnoredLaunchCols[i] = (ballCol, Time.time + durationSec);
+                    return;
+                }
+            }
+            tempIgnoredLaunchCols.Add((ballCol, Time.time + durationSec));
+        }
+
+        private void UpdateTempLaunchCollisionRestores()
+        {
+            if (tempIgnoredLaunchCols.Count == 0) return;
+            float now = Time.time;
+            for (int i = tempIgnoredLaunchCols.Count - 1; i >= 0; i--)
+            {
+                var entry = tempIgnoredLaunchCols[i];
+                if (entry.BallCol == null)
+                {
+                    tempIgnoredLaunchCols.RemoveAt(i);
+                    continue;
+                }
+                if (now >= entry.RestoreAt)
+                {
+                    if (cachedSelfChassisColliders != null)
+                    {
+                        for (int j = 0; j < cachedSelfChassisColliders.Length; j++)
+                        {
+                            Collider sc = cachedSelfChassisColliders[j];
+                            if (sc != null && sc.enabled && entry.BallCol.enabled)
+                            {
+                                Physics.IgnoreCollision(entry.BallCol, sc, false);
+                            }
+                        }
+                    }
+                    tempIgnoredLaunchCols.RemoveAt(i);
+                }
+            }
+        }
+
+        private Vector3 ComputeSafeFrontExitWorldPos(Vector3 rollerLocal, float lateralX, float exitY, float forwardOffsetZ, float ballRadius)
+        {
+            Vector3 origin = transform.TransformPoint(new Vector3(lateralX, exitY, rollerLocal.z - 0.025f));
+            Vector3 dir = transform.forward;
+            float totalDist = forwardOffsetZ + 0.025f;
+            float safeDist = totalDist;
+
+            RaycastHit[] hits = Physics.SphereCastAll(origin, ballRadius * 0.92f, dir, totalDist, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider c = hits[i].collider;
+                if (c == null || c.attachedRigidbody == chassisRb || c.attachedRigidbody != null) continue;
+                string n = c.gameObject.name;
+                if (n == "WallCollider" || n.StartsWith("Wall_") || n.Contains("Perimeter") ||
+                    (c.transform.parent != null && c.transform.parent.name.Contains("Wall")))
+                {
+                    safeDist = Mathf.Min(safeDist, Mathf.Max(0.01f, hits[i].distance - 0.015f));
+                }
+            }
+
+            Vector3 exitPos = origin + dir * safeDist;
+            float innerBound = ArenaInnerHalfExtent - ballRadius - 0.012f;
+            exitPos.x = Mathf.Clamp(exitPos.x, -innerBound, innerBound);
+            exitPos.z = Mathf.Clamp(exitPos.z, -innerBound, innerBound);
+            exitPos.y = Mathf.Max(exitPos.y, ballRadius + 0.008f);
+            return exitPos;
         }
 
         private void CacheFieldBalls()
@@ -1033,6 +1277,7 @@ namespace BioBuzzSim.Robot
             bool rpmUpTapped;
             int rpmDirHeld = 0;
 
+            int rpmDeltaSteps = 0;
             if (ControlSource == RobotControlSource.RemoteInjected)
             {
                 toggleAimPressed = remoteInput.ToggleAutoAimSeq != lastRemoteToggleAimSeq;
@@ -1048,10 +1293,20 @@ namespace BioBuzzSim.Robot
                 outtakeTapped = remoteInput.OuttakeTapSeq != lastRemoteOuttakeTapSeq;
                 if (outtakeTapped) lastRemoteOuttakeTapSeq = remoteInput.OuttakeTapSeq;
 
-                rpmDownTapped = remoteInput.RpmDownSeq != lastRemoteRpmDownSeq;
-                if (rpmDownTapped) lastRemoteRpmDownSeq = remoteInput.RpmDownSeq;
-                rpmUpTapped = remoteInput.RpmUpSeq != lastRemoteRpmUpSeq;
-                if (rpmUpTapped) lastRemoteRpmUpSeq = remoteInput.RpmUpSeq;
+                int downDelta = unchecked((byte)(remoteInput.RpmDownSeq - lastRemoteRpmDownSeq));
+                if (downDelta > 0)
+                {
+                    lastRemoteRpmDownSeq = remoteInput.RpmDownSeq;
+                    rpmDeltaSteps -= Mathf.Min(downDelta, 4);
+                }
+                int upDelta = unchecked((byte)(remoteInput.RpmUpSeq - lastRemoteRpmUpSeq));
+                if (upDelta > 0)
+                {
+                    lastRemoteRpmUpSeq = remoteInput.RpmUpSeq;
+                    rpmDeltaSteps += Mathf.Min(upDelta, 4);
+                }
+                rpmDownTapped = rpmDeltaSteps < 0;
+                rpmUpTapped = rpmDeltaSteps > 0;
 
                 fireHeld = remoteInput.FireHeld;
                 holdIntake = remoteInput.IntakeHeld || intakeToggleOn;
@@ -1081,8 +1336,9 @@ namespace BioBuzzSim.Robot
             // Real VespaGoBildaTeleOp D-Pad Left (-50 RPM) / Right (+50 RPM) with smooth hold-repeat
             if (rpmDownTapped != rpmUpTapped)
             {
-                AdjustTargetRpm(rpmUpTapped ? shooterRpmStep : -shooterRpmStep);
-                rpmHoldDir = rpmUpTapped ? 1 : -1;
+                int steps = rpmDeltaSteps != 0 ? rpmDeltaSteps : (rpmUpTapped ? 1 : -1);
+                AdjustTargetRpm(steps * shooterRpmStep);
+                rpmHoldDir = steps > 0 ? 1 : -1;
                 nextRpmRepeatTime = Time.unscaledTime + 0.36f;
             }
             else if (rpmDirHeld != 0)
@@ -1205,9 +1461,8 @@ namespace BioBuzzSim.Robot
                     if (LocalAudioEnabled) EnsureAudioManager()?.PlayUiBack();
                 }
 
-                if (fireHeld && !deadZoneBlocked && !gateDelayComplete)
+                if (fireHeld && !deadZoneBlocked)
                 {
-                    // Gen-2 Block+PTO opening pause: hold intake motor stopped during the 0.15 s servo opening window
                     currentIntakePower = 0f;
                     IsIntakeActive = false;
                     IsFullAutoReverseActive = false;
@@ -1387,7 +1642,6 @@ namespace BioBuzzSim.Robot
 
         private void RunContactOnlyRollerReverse(float powerScale)
         {
-            Vector3 chassisVel = chassisRb != null ? chassisRb.linearVelocity : Vector3.zero;
             Vector3 rollerLocal = GetRollerAxleLocalPos();
             Vector3 rollerWorldCenter = transform.TransformPoint(rollerLocal);
             float scaledAccel = rollerPullForceAccel * 1.1f * Mathf.Clamp(powerScale, 0.2f, 1.0f);
@@ -1411,6 +1665,7 @@ namespace BioBuzzSim.Robot
 
                 if (deltaFromAxle.magnitude <= rollerRadius + ballRadius + rollerContactTolerance)
                 {
+                    if (IsBlockedByStaticObstacle(rollerWorldCenter, ball)) continue;
                     Vector3 pushDir = transform.forward;
                     ball.AddForce(pushDir * scaledAccel, ForceMode.Acceleration);
                     ball.angularVelocity = Vector3.Lerp(ball.angularVelocity, transform.right * scaledSpin, 14f * Time.fixedDeltaTime);
@@ -1500,8 +1755,8 @@ namespace BioBuzzSim.Robot
             float dt = Time.deltaTime;
             if (dt <= 0.0001f) return;
 
-            // Real VESPA dual/triple-flywheel PIDF spool-up & recovery (default 4200 RPM, +-50 manual)
-            bool matchActive = !InputLocked || ControlSource == RobotControlSource.NetworkReplica;
+            // Real VESPA dual/triple-flywheel PIDF spool-up & recovery (default 4200 RPM, +-50 manual).
+            bool matchActive = FlywheelsArmed || !InputLocked || ControlSource == RobotControlSource.NetworkReplica;
             if (ControlSource != RobotControlSource.NetworkReplica)
             {
                 float goalRpm = matchActive ? targetShooterRpm : 0f;
@@ -2097,7 +2352,7 @@ namespace BioBuzzSim.Robot
             hasPrevMouthWorldVel = false;
 
             Vector3 roller = GetRollerAxleLocalPos();
-            Vector3 exitPos = transform.TransformPoint(new Vector3(jammedNectarLocalPos.x, 0.050f, roller.z + 0.068f));
+            Vector3 exitPos = ComputeSafeFrontExitWorldPos(roller, jammedNectarLocalPos.x, 0.050f, 0.068f, 0.0457f);
             ball.isKinematic = false;
             ball.transform.position = exitPos;
             ball.position = exitPos;
@@ -2127,7 +2382,7 @@ namespace BioBuzzSim.Robot
             hasPrevMouthWorldVel = false;
 
             Vector3 roller = GetRollerAxleLocalPos();
-            Vector3 exitPos = transform.TransformPoint(new Vector3(jammedNectarLocalPos.x, 0.052f, roller.z + 0.072f));
+            Vector3 exitPos = ComputeSafeFrontExitWorldPos(roller, jammedNectarLocalPos.x, 0.052f, 0.072f, 0.0457f);
             ball.isKinematic = false;
             ball.transform.position = exitPos;
             ball.position = exitPos;
@@ -2214,7 +2469,11 @@ namespace BioBuzzSim.Robot
             ball.position = muzzlePos;
 
             Collider col = ball.GetComponent<Collider>();
-            if (col != null) col.enabled = true;
+            if (col != null)
+            {
+                col.enabled = true;
+                IgnoreLaunchedBallChassisBriefly(col, 0.14f);
+            }
 
             ball.linearVelocity = launchVel;
             Vector3 spinAxis = Vector3.Cross(Vector3.up, new Vector3(launchVel.x, 0f, launchVel.z).normalized);
@@ -2235,7 +2494,7 @@ namespace BioBuzzSim.Robot
             if (ball == null) return;
 
             Vector3 roller = GetRollerAxleLocalPos();
-            Vector3 exitPos = transform.TransformPoint(new Vector3(0f, 0.050f, roller.z + 0.062f));
+            Vector3 exitPos = ComputeSafeFrontExitWorldPos(roller, 0f, 0.050f, 0.062f, 0.03556f);
             ball.isKinematic = false;
             ball.transform.position = exitPos;
             ball.position = exitPos;
@@ -2305,8 +2564,7 @@ namespace BioBuzzSim.Robot
                     Rigidbody ball = state.Ball;
                     upperChannelNectars.RemoveAt(i);
 
-                    // Clean exit right out of the upper front channel ABOVE the intake (Y = 26.8 cm, Z = +21 cm)
-                    Vector3 exitWorld = transform.TransformPoint(new Vector3(0f, 0.268f, 0.212f));
+                    Vector3 exitWorld = ComputeSafeFrontExitWorldPos(GetRollerAxleLocalPos(), 0f, 0.268f, 0.044f, 0.0457f);
                     ball.isKinematic = false;
                     ball.transform.position = exitWorld;
                     ball.position = exitWorld;
@@ -2327,17 +2585,13 @@ namespace BioBuzzSim.Robot
             if (flowerScoopTransform == null) return;
 
             float desiredDeg = 0f;
-            if (scoopDeployed)
+            float nearestFlowerBackDist = float.MaxValue;
+            if (scoopDeployed || scoopAngleDeg > 8f)
             {
-                desiredDeg = scoopDeployedAngleDeg;
-
-                // Simulate Team 19705's compliant Flower Scoop yield against Flower back walls so
-                // the ramp tilts gently downhill into the spinning rollers to clear even the last Pollen.
                 float rollerZ = GetRollerAxleLocalPos().z;
                 Vector3 castOrigin = transform.TransformPoint(new Vector3(0f, 0.055f, rollerZ - 0.028f));
                 Vector3 halfExtents = new Vector3(0.085f, 0.025f, 0.005f);
-                RaycastHit[] hits = Physics.BoxCastAll(castOrigin, halfExtents, transform.forward, transform.rotation, 0.20f);
-                float nearestFlowerBackDist = float.MaxValue;
+                RaycastHit[] hits = Physics.BoxCastAll(castOrigin, halfExtents, transform.forward, transform.rotation, 0.22f);
                 for (int i = 0; i < hits.Length; i++)
                 {
                     Collider col = hits[i].collider;
@@ -2352,7 +2606,11 @@ namespace BioBuzzSim.Robot
                         }
                     }
                 }
+            }
 
+            if (scoopDeployed)
+            {
+                desiredDeg = scoopDeployedAngleDeg;
                 if (nearestFlowerBackDist < 0.164f)
                 {
                     float t = Mathf.InverseLerp(0.164f, 0.132f, nearestFlowerBackDist);
@@ -2360,23 +2618,22 @@ namespace BioBuzzSim.Robot
                 }
             }
 
-            // Anti-clipping & anti-hugging protection against static field structures
-            // (Hive A-Frame legs/footbars, Perimeter Walls, Trays):
-            // 1. If the robot drove into a rigid obstacle (e.g. Hive FrameFootBar/Leg) while deployed,
-            //    smoothly lift the scoop upward until clear — UNLESS an overhead Flower green pipe
-            //    is directly above the blade (in which case stay safely below the pipes until backing out!).
-            if (scoopAngleDeg > 1f && IsScoopPoseBlockedBySolidStructure(scoopAngleDeg) && !IsScoopBlockedByFlowerCage(scoopAngleDeg - 3f))
+            Vector3 frontProbeWorld = transform.TransformPoint(new Vector3(0f, 0.05f, GetRollerAxleLocalPos().z + 0.08f));
+            bool nearOfficialFlower = IsPointNearAnyOfficialFlower(frontProbeWorld.x, frontProbeWorld.z, 0.22f);
+            bool ignorePerimeterWallForFlower = (scoopDeployed || scoopAngleDeg > 8f) &&
+                                                (nearestFlowerBackDist < 0.21f || nearOfficialFlower);
+
+            if (scoopAngleDeg > 1f && IsScoopPoseBlockedBySolidStructure(scoopAngleDeg, ignorePerimeterWallForFlower) && !IsScoopBlockedByFlowerCage(scoopAngleDeg - 3f))
             {
                 float clearDeg = scoopAngleDeg;
                 for (float cand = scoopAngleDeg - 3f; cand >= 0f; cand -= 3f)
                 {
-                    if (IsScoopBlockedByFlowerCage(cand)) break;
-                    if (!IsScoopPoseBlockedBySolidStructure(cand))
+                    if (IsScoopBlockedByFlowerCage(cand) || IsScoopRetractBlockedByOverhead(cand, ignorePerimeterWallForFlower)) break;
+                    if (!IsScoopPoseBlockedBySolidStructure(cand, ignorePerimeterWallForFlower))
                     {
                         clearDeg = cand;
                         break;
                     }
-                    clearDeg = cand;
                 }
                 scoopAngleDeg = Mathf.MoveTowards(scoopAngleDeg, clearDeg, 780f * Time.deltaTime);
             }
@@ -2390,7 +2647,7 @@ namespace BioBuzzSim.Robot
                 float probe = scoopAngleDeg + subStepDeg;
                 while (probe < targetStep)
                 {
-                    if (IsScoopPoseBlockedBySolidStructure(probe))
+                    if (IsScoopPoseBlockedBySolidStructure(probe, ignorePerimeterWallForFlower))
                     {
                         targetStep = safeDeg;
                         break;
@@ -2398,7 +2655,7 @@ namespace BioBuzzSim.Robot
                     safeDeg = probe;
                     probe += subStepDeg;
                 }
-                if (targetStep > safeDeg && IsScoopPoseBlockedBySolidStructure(targetStep))
+                if (targetStep > safeDeg && IsScoopPoseBlockedBySolidStructure(targetStep, ignorePerimeterWallForFlower))
                 {
                     targetStep = safeDeg;
                 }
@@ -2415,7 +2672,7 @@ namespace BioBuzzSim.Robot
                 float probe = scoopAngleDeg - subStepDeg;
                 while (probe > targetStep)
                 {
-                    if (IsScoopRetractBlockedByOverhead(probe))
+                    if (IsScoopRetractBlockedByOverhead(probe, ignorePerimeterWallForFlower))
                     {
                         targetStep = safeDeg;
                         break;
@@ -2423,7 +2680,7 @@ namespace BioBuzzSim.Robot
                     safeDeg = probe;
                     probe -= subStepDeg;
                 }
-                if (targetStep < safeDeg && IsScoopRetractBlockedByOverhead(targetStep))
+                if (targetStep < safeDeg && IsScoopRetractBlockedByOverhead(targetStep, ignorePerimeterWallForFlower))
                 {
                     targetStep = safeDeg;
                 }
@@ -2445,9 +2702,18 @@ namespace BioBuzzSim.Robot
 
         private Vector3 GetScoopBladeLocalOffset()
         {
-            if (robotVariant == VespaRobotVariant.VespaGen2Tornado) return new Vector3(0f, 0.125f, 0.008f);
-            if (robotVariant == VespaRobotVariant.VespaRi3D) return new Vector3(0f, 0.118f, -0.017f);
-            return new Vector3(0f, 0.1135f, 0.056f);
+            if (hasCalibratedBlade) return calibratedBladeLocalPos;
+            if (robotVariant == VespaRobotVariant.VespaGen2Tornado) return new Vector3(0f, 0.108f, 0.028f);
+            if (robotVariant == VespaRobotVariant.VespaRi3D) return new Vector3(0f, 0.096f, 0.028f);
+            return new Vector3(0f, 0.106f, 0.074f);
+        }
+
+        private float GetScoopBladeLocalPitchDeg()
+        {
+            if (hasCalibratedBlade) return calibratedBladeLocalPitchDeg;
+            if (robotVariant == VespaRobotVariant.VespaGen2Tornado) return 2f;
+            if (robotVariant == VespaRobotVariant.VespaRi3D) return -6f;
+            return 4f;
         }
 
         private bool IsScoopBlockedByFlowerCage(float candidateDeg)
@@ -2456,10 +2722,10 @@ namespace BioBuzzSim.Robot
             Transform visualRoot = flowerScoopTransform.parent;
             Vector3 pivotWorld = visualRoot.TransformPoint(flowerScoopTransform.localPosition);
             Quaternion scoopWorldRot = visualRoot.rotation * Quaternion.Euler(candidateDeg, 0f, 0f);
-            Quaternion bladeRot = scoopWorldRot * Quaternion.Euler(12.4f, 0f, 0f);
+            Quaternion bladeRot = scoopWorldRot * Quaternion.Euler(GetScoopBladeLocalPitchDeg(), 0f, 0f);
             Vector3 bladeCenter = pivotWorld + scoopWorldRot * GetScoopBladeLocalOffset();
 
-            int count = Physics.OverlapBoxNonAlloc(bladeCenter, new Vector3(0.095f, 0.042f, 0.032f), scoopOverlapBuffer, bladeRot, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.OverlapBoxNonAlloc(bladeCenter, new Vector3(0.058f, 0.040f, 0.022f), scoopOverlapBuffer, bladeRot, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider c = scoopOverlapBuffer[i];
@@ -2471,7 +2737,7 @@ namespace BioBuzzSim.Robot
             return false;
         }
 
-        private bool IsScoopRetractBlockedByOverhead(float candidateDeg)
+        private bool IsScoopRetractBlockedByOverhead(float candidateDeg, bool ignorePerimeterWalls = false)
         {
             if (flowerScoopTransform == null || flowerScoopTransform.parent == null) return false;
 
@@ -2479,16 +2745,15 @@ namespace BioBuzzSim.Robot
             Vector3 pivotWorld = visualRoot.TransformPoint(flowerScoopTransform.localPosition);
             Quaternion scoopWorldRot = visualRoot.rotation * Quaternion.Euler(candidateDeg, 0f, 0f);
 
-            // Sweep blade + guides + upper arm envelope against overhead Flower pipes & frame tubes
-            Quaternion bladeRot = scoopWorldRot * Quaternion.Euler(12.4f, 0f, 0f);
+            Quaternion bladeRot = scoopWorldRot * Quaternion.Euler(GetScoopBladeLocalPitchDeg(), 0f, 0f);
             Vector3 bladeCenter = pivotWorld + scoopWorldRot * GetScoopBladeLocalOffset();
-            if (HasSolidObstacleOverlap(bladeCenter, new Vector3(0.095f, 0.038f, 0.028f), bladeRot))
+            if (HasSolidObstacleOverlap(bladeCenter, new Vector3(0.058f, 0.038f, 0.020f), bladeRot, ignorePerimeterWalls))
             {
                 return true;
             }
 
             Vector3 armCenter = pivotWorld + scoopWorldRot * (GetScoopBladeLocalOffset() * 0.60f);
-            if (HasSolidObstacleOverlap(armCenter, new Vector3(0.110f, 0.044f, 0.028f), scoopWorldRot))
+            if (HasSolidObstacleOverlap(armCenter, new Vector3(0.095f, 0.040f, 0.022f), scoopWorldRot, ignorePerimeterWalls))
             {
                 return true;
             }
@@ -2503,7 +2768,7 @@ namespace BioBuzzSim.Robot
                    objName.StartsWith("FlowerLowerSide");
         }
 
-        private static bool IsIgnorableForScoopGuard(Collider col, Rigidbody selfRb)
+        private static bool IsIgnorableForScoopGuard(Collider col, Rigidbody selfRb, bool ignorePerimeterWalls = false)
         {
             if (col == null || col.isTrigger) return true;
             if (col.attachedRigidbody == selfRb) return true;
@@ -2513,10 +2778,16 @@ namespace BioBuzzSim.Robot
             if (n.Contains("FoamTile") || n.StartsWith("Tile_") || n.Contains("Floor")) return true;
             if (col.transform.parent != null && col.transform.parent.name.Contains("FoamTile")) return true;
             if (IsFlowerBackObstacle(n)) return true;
+            if (ignorePerimeterWalls &&
+                (n == "WallCollider" || n.StartsWith("Wall_") || n.Contains("Perimeter") ||
+                 (col.transform.parent != null && col.transform.parent.name.Contains("Wall"))))
+            {
+                return true;
+            }
             return false;
         }
 
-        private bool IsScoopPoseBlockedBySolidStructure(float candidateDeg)
+        private bool IsScoopPoseBlockedBySolidStructure(float candidateDeg, bool ignorePerimeterWalls = false)
         {
             if (flowerScoopTransform == null || flowerScoopTransform.parent == null) return false;
 
@@ -2524,17 +2795,17 @@ namespace BioBuzzSim.Robot
             Vector3 pivotWorld = visualRoot.TransformPoint(flowerScoopTransform.localPosition);
             Quaternion scoopWorldRot = visualRoot.rotation * Quaternion.Euler(candidateDeg, 0f, 0f);
 
-            // Volume A: Scoop blade + side guides (matches PhysicalBlade + GuideL/R with safety padding)
-            Quaternion bladeRot = scoopWorldRot * Quaternion.Euler(12.4f, 0f, 0f);
+            // Volume A: Scoop blade (matches calibrated PhysicalBlade with safety padding)
+            Quaternion bladeRot = scoopWorldRot * Quaternion.Euler(GetScoopBladeLocalPitchDeg(), 0f, 0f);
             Vector3 bladeCenter = pivotWorld + scoopWorldRot * GetScoopBladeLocalOffset();
-            if (HasSolidObstacleOverlap(bladeCenter, new Vector3(0.095f, 0.036f, 0.026f), bladeRot))
+            if (HasSolidObstacleOverlap(bladeCenter, new Vector3(0.058f, 0.036f, 0.020f), bladeRot, ignorePerimeterWalls))
             {
                 return true;
             }
 
             // Volume B: Inner arm bridge between hinge and blade (prevents hugging/trapping a Hive leg!)
             Vector3 armCenter = pivotWorld + scoopWorldRot * (GetScoopBladeLocalOffset() * 0.58f);
-            if (HasSolidObstacleOverlap(armCenter, new Vector3(0.110f, 0.044f, 0.026f), scoopWorldRot))
+            if (HasSolidObstacleOverlap(armCenter, new Vector3(0.110f, 0.044f, 0.026f), scoopWorldRot, ignorePerimeterWalls))
             {
                 return true;
             }
@@ -2543,8 +2814,8 @@ namespace BioBuzzSim.Robot
             Vector3 outerLeft = pivotWorld + scoopWorldRot * new Vector3(-0.162f, 0.072f, 0.036f);
             Vector3 outerRight = pivotWorld + scoopWorldRot * new Vector3(+0.162f, 0.072f, 0.036f);
             Vector3 outerHalf = new Vector3(0.012f, 0.068f, 0.024f);
-            if (HasSolidObstacleOverlap(outerLeft, outerHalf, scoopWorldRot) ||
-                HasSolidObstacleOverlap(outerRight, outerHalf, scoopWorldRot))
+            if (HasSolidObstacleOverlap(outerLeft, outerHalf, scoopWorldRot, ignorePerimeterWalls) ||
+                HasSolidObstacleOverlap(outerRight, outerHalf, scoopWorldRot, ignorePerimeterWalls))
             {
                 return true;
             }
@@ -2556,7 +2827,7 @@ namespace BioBuzzSim.Robot
             {
                 float throatZ = GetRollerAxleLocalPos().z - 0.018f;
                 Vector3 throatCenter = transform.TransformPoint(new Vector3(0f, 0.054f, throatZ));
-                if (HasSolidObstacleOverlap(throatCenter, new Vector3(0.155f, 0.046f, 0.080f), transform.rotation))
+                if (HasSolidObstacleOverlap(throatCenter, new Vector3(0.155f, 0.046f, 0.080f), transform.rotation, ignorePerimeterWalls))
                 {
                     return true;
                 }
@@ -2565,12 +2836,12 @@ namespace BioBuzzSim.Robot
             return false;
         }
 
-        private bool HasSolidObstacleOverlap(Vector3 worldCenter, Vector3 halfExtents, Quaternion worldRot)
+        private bool HasSolidObstacleOverlap(Vector3 worldCenter, Vector3 halfExtents, Quaternion worldRot, bool ignorePerimeterWalls = false)
         {
             int count = Physics.OverlapBoxNonAlloc(worldCenter, halfExtents, scoopOverlapBuffer, worldRot, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                if (!IsIgnorableForScoopGuard(scoopOverlapBuffer[i], chassisRb))
+                if (!IsIgnorableForScoopGuard(scoopOverlapBuffer[i], chassisRb, ignorePerimeterWalls))
                 {
                     return true;
                 }
