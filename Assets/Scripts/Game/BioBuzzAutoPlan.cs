@@ -983,7 +983,7 @@ namespace BioBuzzSim.Game
                 : Vector2.zero;
             float originRotDeg = planOrigin != null ? planOrigin.originHeadingOffsetDeg : 0f;
 
-            sb.AppendLine("// Exported from BioBuzzSim v1.2.1 — PedroPathing Bezier PathBuilder");
+            sb.AppendLine("// Exported from BioBuzzSim v1.2.2 — PedroPathing Bezier PathBuilder");
             sb.AppendLine($"// Origin: {originPreset} (Field X={originFieldIn.x.ToString("F2", inv)} in, Y={originFieldIn.y.ToString("F2", inv)} in, AxisRot={originRotDeg.ToString("F1", inv)} deg)");
 
             if (routine == null || routine.waypoints == null || routine.waypoints.Count == 0)

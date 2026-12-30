@@ -8,7 +8,17 @@ Featured Robots: Team 19705 WXYZ · **VESPA Gen-1** / **VESPA Gen-2 "TORNADO"** 
 
 ---
 
-## v1.2.1 (2026-12-30 · Current)
+## v1.2.2 (2026-12-30 · Current)
+
+### Blender Championship Venue & 1:1 Field Fixture Overhaul · URP Lighting Upgrade
+- **Championship Gymnasium & Event Hardware**: Rebuilt the entire venue in Blender with structural steel I-beam pilasters, clerestory windows, 4-chord 3D aluminum box trusses and 15 industrial high-bay LED fixtures, a twin-cable overhead jumbotron, a pleated scoring table (dual live FTC Live Scoring monitors, FMS router, referee tablet, and status stack light), Red/Blue driver stations with REV Driver Hub docks and LED strips, galvanized steel bleachers with handrails, and catenary crowd stanchions.
+- **1:1 High-Detail Official Field Structures (Zero Physics Regression)**: Upgraded the center A-Frame, AndyMark-style perimeter walls, ribbed Red/Blue scoring trays, all four Flowers, and both Hive mechanical hubs with slotted 80/20 aluminum extrusions, 45° chamfered anodized gussets, stainless bolts, brass bearing collars, and chrome-rod linear dampers. All upgrades replace visual meshes only while preserving every calibrated PhysX collider untouched.
+- **URP Post-Processing, Indoor Reflection Probe & Native Material Baking**: Repaired `BioBuzzVolumeProfile` with ACES Tonemapping, subtle Bloom, Color Adjustments, and Vignette, and added an indoor `Arena_ReflectionProbe` so aluminum extrusions, chrome hardware, and all three robots reflect the real gymnasium; baked all imported Blender materials into standalone native `URP/Lit` `.mat` assets for rock-solid standalone Windows builds.
+- **Documentation**: Updated the bilingual `README` PedroPathing example with the verified 3-Hive-Tip Red 2 partner routine and refreshed the arena preview screenshot.
+
+---
+
+## v1.2.1 (2026-12-30)
 
 ### Custom Coordinate Origin in Autonomous Planner & PedroPathing Export
 - **Team-Configurable Coordinate Origin & Axis Rotation**: Added a Coordinate Origin panel to the Autonomous Planner supporting **SW Bottom-Left PedroPathing (`0..144"`)**, **Field Center (`-72..+72"`)**, all four field corners, and arbitrary custom `X / Y / θ°` axis rotation to match any team's odometry convention.

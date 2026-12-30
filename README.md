@@ -4,7 +4,7 @@
   <b>简体中文</b> &nbsp;|&nbsp; <a href="README_EN.md">English</a>
 </p>
 
-[![Release](https://img.shields.io/badge/release-v1.2.1-16a34a?style=flat-square)](https://github.com/ErmesLee/BioBuzzSim/releases/latest)
+[![Release](https://img.shields.io/badge/release-v1.2.2-16a34a?style=flat-square)](https://github.com/ErmesLee/BioBuzzSim/releases/latest)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
 [![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#4-局域网联机与交互界面)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
@@ -13,7 +13,7 @@
 面向 **FIRST Tech Challenge (FTC) 2026–2027 BIOBUZZ™** 赛季的 3D 赛场驾驶模拟器，基于 Unity 6.7 LTS 构建，涵盖真实物理仿真、红方双车自动阶段规划与 PedroPathing 代码导出、PS5 DualSense 手柄操控训练以及免服务器局域网 2v2 红蓝对抗。当前内置 **Team 19705 WXYZ** 的三款实车：**VESPA 1 代**、**VESPA 2 代（TORNADO）** 与 **Ri3D**。
 
 > [!TIP]
-> **Windows 免安装版本**：前往 [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest) 下载最新 `v1.2.1` 压缩包 `BioBuzzSim_v1.2.1_Win64.zip`，解压后运行 `BioBuzzSim.exe` 即可使用。若系统弹出 Windows SmartScreen 提示，选择「更多信息 → 仍要运行」。
+> **Windows 免安装版本**：前往 [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest) 下载最新 `v1.2.2` 压缩包 `BioBuzzSim_v1.2.2_Win64.zip`，解压后运行 `BioBuzzSim.exe` 即可使用。若系统弹出 Windows SmartScreen 提示，选择「更多信息 → 仍要运行」。
 
 ---
 
@@ -53,21 +53,21 @@
 - **2D 贝塞尔可视化规划**：支持在 2D 赛场平面图上为红 1 与红 2 自由添点、拖动曲线手柄与朝向箭头，或直接输入精确坐标、朝向角、起步延时、等待时间与发射时长。途中与到位动作支持独立的 3 态花铲控制（保持 / 放铲 / 收铲）、吸球、自瞄与吐球组合。
 - **双车冲突预览与 3D 实机验证**：规划界面内置 2D 时间轴回放与双车碰撞预警；启动后在真实 3D PhysX 赛场中运行，可选 **30s 自动演练**（支持倍速播放，按官方 Table 10-2 仅计出线 +3、停靠 +5 与翻巢 +20）或 **2:30 完整正赛**（自动阶段结束后直接无缝切入 2:00 手动操控）。
 - **自定义坐标系零点**：不同队伍可在右侧面板自由设定零点与坐标轴旋转角，支持左下角 PedroPathing（`0..144 in`）、场地中心（`-72..+72 in`）、赛场四角、任意 `X / Y / θ°` 偏移、一键「当前点设零」「起点归零（含朝向）」以及 `Shift + 点击地图` 直接落零点，2D 赛场图同步显示 `+X / +Y` 坐标轴。
-- **JSON 共享与 PedroPathing 代码导出**：支持通过剪贴板一键复制或导入双车路线 JSON，并按当前零点坐标系直接导出标准 PedroPathing `PathBuilder` Java 代码：
+- **JSON 共享与 PedroPathing 代码导出**：支持通过剪贴板一键复制或导入双车路线 JSON，并按当前零点坐标系直接导出标准 PedroPathing `PathBuilder` Java 代码（以下为实测三翻自动中的红 2 协同路径示例）：
 
 ```java
-// Exported from BioBuzzSim v1.2.1 — PedroPathing Bezier PathBuilder
+// Exported from BioBuzzSim v1.2.2 — PedroPathing Bezier PathBuilder
 // Origin: BottomLeftPedro (Field X=0.00 in, Y=0.00 in, AxisRot=0.0 deg)
-// Robot: VespaGen2Tornado | Start Delay: 10.00 s
+// Robot: VespaGen2Tornado | Start Delay: 15.00 s
 public final class Red2AutoPaths {
     public static final Pose START_POSE = new Pose(8.95, 119.99, Math.toRadians(0.0));
 
     public static PathChain buildChain(Follower follower) {
         return follower.pathBuilder()
-            .addPath(new BezierCurve(new Pose(8.95, 119.99), new Pose(6.45, 124.95), new Pose(6.45, 132.42), new Pose(6.45, 137.55)))
+            .addPath(new BezierCurve(new Pose(8.95, 119.99), new Pose(88.19, 137.55), new Pose(54.87, 70.18), new Pose(62.61, 27.00)))
             .setLinearHeadingInterpolation(Math.toRadians(0.0), Math.toRadians(0.0))
             // Waypoint 1 actions: moveScoop=Keep, wait=0.0s, fire=True(1.8s), pointScoop=Keep
-            .addPath(new BezierCurve(new Pose(6.45, 137.55), new Pose(24.69, 137.36), new Pose(11.61, 130.13), new Pose(13.80, 119.46)))
+            .addPath(new BezierCurve(new Pose(62.61, 27.00), new Pose(69.42, 101.86), new Pose(61.20, 137.55), new Pose(13.80, 119.46)))
             .setLinearHeadingInterpolation(Math.toRadians(0.0), Math.toRadians(0.0))
             .build();
     }
