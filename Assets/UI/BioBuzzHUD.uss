@@ -2757,6 +2757,10 @@
     margin: 0;
 }
 
+.auto-num-field--sm {
+    width: 50px;
+}
+
 .auto-num-field > .unity-base-text-field__input {
     background-color: #140A0D;
     border-width: 1.5px;

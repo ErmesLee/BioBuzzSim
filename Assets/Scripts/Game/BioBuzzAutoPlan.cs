@@ -28,6 +28,16 @@ namespace BioBuzzSim.Game
         Up = 2    // Retract scoop
     }
 
+    public enum AutoOriginPreset
+    {
+        BottomLeftPedro = 0, // SW corner (-72", -72"): standard PedroPathing 0..144 in
+        FieldCenter = 1,     // Center (0, 0): FTC official / RoadRunner -72..+72 in
+        TopLeft = 2,         // NW corner (-72", +72")
+        BottomRight = 3,     // SE corner (+72", -72")
+        TopRight = 4,        // NE corner (+72", +72")
+        Custom = 5           // User-defined origin position and axis rotation
+    }
+
     [Serializable]
     public class AutoWaypoint
     {
@@ -114,6 +124,10 @@ namespace BioBuzzSim.Game
     {
         public int version = 1;
         public string planName = "19705 Dual 8-Ball Hive Tip";
+        public AutoOriginPreset originPreset = AutoOriginPreset.BottomLeftPedro;
+        public float originWorldX = -1.8288f;
+        public float originWorldZ = -1.8288f;
+        public float originHeadingOffsetDeg = 0f;
         public AutoRobotRoutine red1 = new AutoRobotRoutine();
         public AutoRobotRoutine red2 = new AutoRobotRoutine();
 
@@ -123,6 +137,10 @@ namespace BioBuzzSim.Game
             {
                 version = version,
                 planName = planName,
+                originPreset = originPreset,
+                originWorldX = originWorldX,
+                originWorldZ = originWorldZ,
+                originHeadingOffsetDeg = originHeadingOffsetDeg,
                 red1 = red1 != null ? red1.Clone() : new AutoRobotRoutine(),
                 red2 = red2 != null ? red2.Clone() : new AutoRobotRoutine()
             };
@@ -218,6 +236,128 @@ namespace BioBuzzSim.Game
         {
             if (!float.IsFinite(pedroDeg)) return 0f;
             return Mathf.Repeat(90f - pedroDeg, 360f);
+        }
+
+        public static Vector2 GetPresetOriginWorld(AutoOriginPreset preset)
+        {
+            switch (preset)
+            {
+                case AutoOriginPreset.FieldCenter: return Vector2.zero;
+                case AutoOriginPreset.TopLeft:     return new Vector2(-HalfFieldM,  HalfFieldM);
+                case AutoOriginPreset.BottomRight: return new Vector2( HalfFieldM, -HalfFieldM);
+                case AutoOriginPreset.TopRight:    return new Vector2( HalfFieldM,  HalfFieldM);
+                case AutoOriginPreset.BottomLeftPedro:
+                default:                           return new Vector2(-HalfFieldM, -HalfFieldM);
+            }
+        }
+
+        public static void ApplyOriginPreset(BioBuzzAutoPlanData plan, AutoOriginPreset preset)
+        {
+            if (plan == null) return;
+            plan.originPreset = preset;
+            if (preset != AutoOriginPreset.Custom)
+            {
+                Vector2 org = GetPresetOriginWorld(preset);
+                plan.originWorldX = org.x;
+                plan.originWorldZ = org.y;
+                plan.originHeadingOffsetDeg = 0f;
+            }
+            SanitizeOrigin(plan);
+        }
+
+        public static void SetOriginToPose(BioBuzzAutoPlanData plan, Vector2 worldXZ, float unityYawDeg, bool alignAxisWithHeading)
+        {
+            if (plan == null) return;
+            plan.originPreset = AutoOriginPreset.Custom;
+            plan.originWorldX = SafeClamp(worldXZ.x, -HalfFieldM, HalfFieldM, -HalfFieldM);
+            plan.originWorldZ = SafeClamp(worldXZ.y, -HalfFieldM, HalfFieldM, -HalfFieldM);
+            if (alignAxisWithHeading)
+            {
+                plan.originHeadingOffsetDeg = UnityYawToPedroHeadingDeg(unityYawDeg);
+            }
+            SanitizeOrigin(plan);
+        }
+
+        public static void CopyOrigin(BioBuzzAutoPlanData from, BioBuzzAutoPlanData to)
+        {
+            if (from == null || to == null) return;
+            to.originPreset = from.originPreset;
+            to.originWorldX = from.originWorldX;
+            to.originWorldZ = from.originWorldZ;
+            to.originHeadingOffsetDeg = from.originHeadingOffsetDeg;
+            SanitizeOrigin(to);
+        }
+
+        public static void SanitizeOrigin(BioBuzzAutoPlanData plan)
+        {
+            if (plan == null) return;
+            int p = (int)plan.originPreset;
+            if (p < 0 || p > (int)AutoOriginPreset.Custom)
+            {
+                plan.originPreset = AutoOriginPreset.BottomLeftPedro;
+            }
+            if (plan.originPreset != AutoOriginPreset.Custom)
+            {
+                Vector2 org = GetPresetOriginWorld(plan.originPreset);
+                plan.originWorldX = org.x;
+                plan.originWorldZ = org.y;
+            }
+            else
+            {
+                plan.originWorldX = SafeClamp(plan.originWorldX, -HalfFieldM, HalfFieldM, -HalfFieldM);
+                plan.originWorldZ = SafeClamp(plan.originWorldZ, -HalfFieldM, HalfFieldM, -HalfFieldM);
+            }
+            plan.originHeadingOffsetDeg = float.IsFinite(plan.originHeadingOffsetDeg)
+                ? Mathf.DeltaAngle(0f, plan.originHeadingOffsetDeg)
+                : 0f;
+        }
+
+        public static Vector2 WorldToCustomInches(BioBuzzAutoPlanData plan, Vector2 worldXZ)
+        {
+            if (plan == null) return WorldToPedroInches(worldXZ);
+            float dx = (worldXZ.x - plan.originWorldX) * MetersToInches;
+            float dy = (worldXZ.y - plan.originWorldZ) * MetersToInches;
+            float rad = plan.originHeadingOffsetDeg * Mathf.Deg2Rad;
+            if (Mathf.Abs(rad) < 1e-5f) return new Vector2(dx, dy);
+            float c = Mathf.Cos(rad);
+            float s = Mathf.Sin(rad);
+            return new Vector2(dx * c + dy * s, -dx * s + dy * c);
+        }
+
+        public static Vector2 CustomInchesToWorld(BioBuzzAutoPlanData plan, Vector2 customIn)
+        {
+            if (plan == null) return PedroInchesToWorld(customIn);
+            float rad = plan.originHeadingOffsetDeg * Mathf.Deg2Rad;
+            float dx, dy;
+            if (Mathf.Abs(rad) < 1e-5f)
+            {
+                dx = customIn.x;
+                dy = customIn.y;
+            }
+            else
+            {
+                float c = Mathf.Cos(rad);
+                float s = Mathf.Sin(rad);
+                dx = customIn.x * c - customIn.y * s;
+                dy = customIn.x * s + customIn.y * c;
+            }
+            float wx = plan.originWorldX + dx / MetersToInches;
+            float wz = plan.originWorldZ + dy / MetersToInches;
+            return ClampToField(new Vector2(wx, wz));
+        }
+
+        public static float UnityYawToCustomHeadingDeg(BioBuzzAutoPlanData plan, float unityYawDeg)
+        {
+            float stdDeg = UnityYawToPedroHeadingDeg(unityYawDeg);
+            if (plan == null) return stdDeg;
+            return Mathf.DeltaAngle(0f, stdDeg - plan.originHeadingOffsetDeg);
+        }
+
+        public static float CustomHeadingToUnityYawDeg(BioBuzzAutoPlanData plan, float customHeadingDeg)
+        {
+            if (!float.IsFinite(customHeadingDeg)) return 0f;
+            float off = plan != null ? plan.originHeadingOffsetDeg : 0f;
+            return PedroHeadingToUnityYawDeg(customHeadingDeg + off);
         }
 
         public static Vector2 EvaluateSegment(AutoWaypoint prev, AutoWaypoint next, float t)
@@ -774,6 +914,7 @@ namespace BioBuzzSim.Game
                 {
                     parsed.red2 = new AutoRobotRoutine { enabled = false };
                 }
+                SanitizeOrigin(parsed);
                 SanitizeRoutine(parsed.red1);
                 SanitizeRoutine(parsed.red2);
                 if (parsed.red2.waypoints.Count == 0)
@@ -828,14 +969,22 @@ namespace BioBuzzSim.Game
         }
 
         // =====================================================================
-        // PEDROPATHING JAVA CODE EXPORTER (FTC Inches 0..144 in + Radians!)
+        // PEDROPATHING JAVA CODE EXPORTER (Supports Custom Team Origin + Radians)
         // =====================================================================
 
-        public static string ExportPedroPathingJava(AutoRobotRoutine routine, string className = "BioBuzzAutoPaths")
+        public static string ExportPedroPathingJava(AutoRobotRoutine routine, string className = "BioBuzzAutoPaths", BioBuzzAutoPlanData planOrigin = null)
         {
             var sb = new StringBuilder(1024);
             var inv = CultureInfo.InvariantCulture;
-            sb.AppendLine("// Exported from BioBuzzSim v1.2 — PedroPathing Bezier PathBuilder (FTC 0..144 in)");
+            if (planOrigin != null) SanitizeOrigin(planOrigin);
+            AutoOriginPreset originPreset = planOrigin != null ? planOrigin.originPreset : AutoOriginPreset.BottomLeftPedro;
+            Vector2 originFieldIn = planOrigin != null
+                ? WorldToPedroInches(new Vector2(planOrigin.originWorldX, planOrigin.originWorldZ))
+                : Vector2.zero;
+            float originRotDeg = planOrigin != null ? planOrigin.originHeadingOffsetDeg : 0f;
+
+            sb.AppendLine("// Exported from BioBuzzSim v1.2.1 — PedroPathing Bezier PathBuilder");
+            sb.AppendLine($"// Origin: {originPreset} (Field X={originFieldIn.x.ToString("F2", inv)} in, Y={originFieldIn.y.ToString("F2", inv)} in, AxisRot={originRotDeg.ToString("F1", inv)} deg)");
 
             if (routine == null || routine.waypoints == null || routine.waypoints.Count == 0)
             {
@@ -848,8 +997,8 @@ namespace BioBuzzSim.Game
             sb.AppendLine($"// Robot: {routine.robotVariant} | Start Delay: {routine.startDelaySeconds.ToString("F2", inv)} s");
             sb.AppendLine($"public final class {className} {{");
 
-            Vector2 startIn = WorldToPedroInches(routine.waypoints[0].Pos);
-            float startHead = UnityYawToPedroHeadingDeg(routine.waypoints[0].headingDeg);
+            Vector2 startIn = WorldToCustomInches(planOrigin, routine.waypoints[0].Pos);
+            float startHead = UnityYawToCustomHeadingDeg(planOrigin, routine.waypoints[0].headingDeg);
             sb.AppendLine($"    public static final Pose START_POSE = new Pose({startIn.x.ToString("F2", inv)}, {startIn.y.ToString("F2", inv)}, Math.toRadians({startHead.ToString("F1", inv)}));");
             AutoWaypoint w0 = routine.waypoints[0];
             if (w0.TotalDwellSeconds > 0.01f || w0.pointScoopAction != AutoScoopAction.Keep)
@@ -872,10 +1021,10 @@ namespace BioBuzzSim.Game
             {
                 AutoWaypoint p0 = routine.waypoints[i - 1];
                 AutoWaypoint p1 = routine.waypoints[i];
-                Vector2 a = WorldToPedroInches(p0.Pos);
-                Vector2 b = WorldToPedroInches(p1.Pos);
-                Vector2 c1 = WorldToPedroInches(p1.Ctrl1);
-                Vector2 c2 = WorldToPedroInches(p1.Ctrl2);
+                Vector2 a = WorldToCustomInches(planOrigin, p0.Pos);
+                Vector2 b = WorldToCustomInches(planOrigin, p1.Pos);
+                Vector2 c1 = WorldToCustomInches(planOrigin, p1.Ctrl1);
+                Vector2 c2 = WorldToCustomInches(planOrigin, p1.Ctrl2);
 
                 if (p1.curveMode == AutoCurveMode.StraightLine)
                 {
@@ -890,8 +1039,8 @@ namespace BioBuzzSim.Game
                     sb.AppendLine($"            .addPath(new BezierCurve(new Pose({a.x.ToString("F2", inv)}, {a.y.ToString("F2", inv)}), new Pose({c1.x.ToString("F2", inv)}, {c1.y.ToString("F2", inv)}), new Pose({c2.x.ToString("F2", inv)}, {c2.y.ToString("F2", inv)}), new Pose({b.x.ToString("F2", inv)}, {b.y.ToString("F2", inv)})))");
                 }
 
-                float h0 = UnityYawToPedroHeadingDeg(p0.headingDeg);
-                float h1 = UnityYawToPedroHeadingDeg(p1.headingDeg);
+                float h0 = UnityYawToCustomHeadingDeg(planOrigin, p0.headingDeg);
+                float h1 = UnityYawToCustomHeadingDeg(planOrigin, p1.headingDeg);
                 if (p1.headingMode == AutoHeadingMode.Tangent)
                 {
                     sb.AppendLine("            .setTangentHeadingInterpolation()");

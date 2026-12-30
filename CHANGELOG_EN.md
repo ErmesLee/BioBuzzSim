@@ -8,7 +8,16 @@ Featured Robots: Team 19705 WXYZ · **VESPA Gen-1** / **VESPA Gen-2 "TORNADO"** 
 
 ---
 
-## v1.2 (2026-12-29 · Current)
+## v1.2.1 (2026-12-30 · Current)
+
+### Custom Coordinate Origin in Autonomous Planner & PedroPathing Export
+- **Team-Configurable Coordinate Origin & Axis Rotation**: Added a Coordinate Origin panel to the Autonomous Planner supporting **SW Bottom-Left PedroPathing (`0..144"`)**, **Field Center (`-72..+72"`)**, all four field corners, and arbitrary custom `X / Y / θ°` axis rotation to match any team's odometry convention.
+- **Quick Zeroing & Live 2D Axis Gizmo**: Added one-click **Origin = Pt**, **Zero At Start** (zeros both position and axis angle at `START_POSE` so it exports as `(0, 0, 0°)`), and **Shift + Left-Click** directly on the 2D field map; the canvas renders the live `(0, 0)` origin ring and `+X / +Y` arrows.
+- **End-to-End Transform & Backward Compatibility**: Changing the origin keeps physical robot positions fixed on the arena while automatically transforming waypoint `X / Y` numeric inputs and exported **PedroPathing `PathBuilder` Java** poses/headings (with an `Origin:` metadata header); existing `v1.2` JSON plans import seamlessly.
+
+---
+
+## v1.2 (2026-12-29)
 
 ### Dual-Robot Autonomous Planner, PedroPathing Java Export & Deep Stability Overhaul
 - **Red Alliance 2D Bezier Autonomous Planner**:

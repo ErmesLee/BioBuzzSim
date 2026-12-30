@@ -170,9 +170,17 @@ namespace BioBuzzSim.Game
         {
             new ChangelogEntryData
             {
-                Version = "v1.2",
+                Version = "v1.2.1",
                 BadgeKey = "cl_badge_latest",
                 IsLatest = true,
+                DateAuthor = "2026-12-30 · LGXXXXXX",
+                BulletKeys = new[] { "cl_v121_1", "cl_v121_2" }
+            },
+            new ChangelogEntryData
+            {
+                Version = "v1.2",
+                BadgeKey = "cl_badge_hist",
+                IsLatest = false,
                 DateAuthor = "2026-12-29 · LGXXXXXX",
                 BulletKeys = new[] { "cl_v12_1", "cl_v12_2", "cl_v12_3" }
             },
@@ -516,7 +524,7 @@ namespace BioBuzzSim.Game
             ["credits_author_role"] = new[] { "AUTHOR  ·  作者  ·  FTC TEAM 19705 WXYZ 队长", "AUTHOR  ·  CAPTAIN OF FTC TEAM 19705 WXYZ", "AUTHOR  ·  作者  ·  FTC TEAM 19705 WXYZ 隊長", "AUTOR  ·  CAPITÁN DE FTC TEAM 19705 WXYZ", "作者  ·  FTC TEAM 19705 WXYZ キャプテン", "제작자  ·  FTC TEAM 19705 WXYZ 주장 (CAPTAIN)" },
             ["credits_subtitle"] = new[] { "FTC BIOBUZZ 2026–2027 赛场驾驶模拟器  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D Driver Simulator  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 賽場駕駛模擬器  ·  Team 19705 WXYZ", "Simulador 3D FTC BIOBUZZ 2026–2027  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D ドライビングシミュレーター  ·  Team 19705 WXYZ", "FTC BIOBUZZ 2026–2027 3D 드라이버 시뮬레이터  ·  Team 19705 WXYZ" },
             ["credits_ver_lbl"] = new[] { "当前版本", "Version", "當前版本", "Versión", "バージョン", "현재 버전" },
-            ["credits_ver_val"] = new[] { "v1.2 (Windows 64-bit · 三车型 · 自动规划 · 局域网 2v2 · 6 国语言)", "v1.2 (Windows 64-bit · 3 Robots · Auto Planner · LAN 2v2 · 6 Languages)", "v1.2 (Windows 64-bit · 三車型 · 自動規劃 · 區網 2v2 · 6 國語言)", "v1.2 (Windows 64-bit · 3 Robots · Plan Auto · LAN 2v2 · 6 idiomas)", "v1.2 (Windows 64-bit · 3機体 · 自動計画 · LAN 2v2 · 6言語)", "v1.2 (Windows 64-bit · 3기체 · 자율 플래너 · LAN 2v2 · 6개 언어)" },
+            ["credits_ver_val"] = new[] { "v1.2.1 (Windows 64-bit · 三车型 · 自动规划 · 局域网 2v2 · 6 国语言)", "v1.2.1 (Windows 64-bit · 3 Robots · Auto Planner · LAN 2v2 · 6 Languages)", "v1.2.1 (Windows 64-bit · 三車型 · 自動規劃 · 區網 2v2 · 6 國語言)", "v1.2.1 (Windows 64-bit · 3 Robots · Plan Auto · LAN 2v2 · 6 idiomas)", "v1.2.1 (Windows 64-bit · 3機体 · 自動計画 · LAN 2v2 · 6言語)", "v1.2.1 (Windows 64-bit · 3기체 · 자율 플래너 · LAN 2v2 · 6개 언어)" },
             ["credits_ai_lbl"] = new[] { "AI 协作开发", "AI Co-Development", "AI 協作開發", "Codesarrollo IA", "AI 共同開発", "AI 공동 개발" },
             ["credits_cad_lbl"] = new[] { "参赛机型模型", "Robot CAD", "參賽機型模型", "CAD del robot", "ロボット CAD", "로봇 CAD" },
             ["credits_rules_lbl"] = new[] { "赛季规则参考", "Season Rules", "賽季規則參考", "Reglas de temporada", "シーズンルール参考", "시즌 규정 참고" },
@@ -606,7 +614,7 @@ namespace BioBuzzSim.Game
 
             // ===== AUTONOMOUS PEDROPATHING 2D PLANNER & DUAL-ROBOT COOP =====
             ["auto_title"] = new[] { "自动阶段路线编排 · PedroPathing 2D", "Autonomous Planner · PedroPathing 2D", "自動階段路線編排 · PedroPathing 2D", "Planificador Auto · PedroPathing 2D", "自動フェーズ設計 · PedroPathing 2D", "자율 주행 설계 · PedroPathing 2D" },
-            ["auto_subtitle"] = new[] { "红方双车配合 · 点击空地添点 · 拖动路点/蓝手柄/黄箭头 · 右键删点", "Red 1+2 Coop · Click field to add · Drag nodes / cyan Bezier handles / yellow heading · Right-click delete", "紅方雙車配合 · 點擊空地添點 · 拖曳路點/藍手柄/黃箭頭 · 右鍵刪點", "Alianza Roja 1+2 · Clic para añadir · Arrastra nodos/manijas/rumbo · Clic der. borrar", "レッド2台連携 · 空き地クリック追加 · 点/青ハンドル/黄矢印ドラッグ · 右クリック削除", "레드 2대 협동 · 빈 곳 클릭 추가 · 노드/청색 핸들/황색 방향 드래그 · 우클릭 삭제" },
+            ["auto_subtitle"] = new[] { "红方双车配合 · 点空地添点 · 拖动路点/手柄/箭头 · Shift+点图设零点 · 右键删点", "Red 1+2 Coop · Click to add · Drag nodes/handles/heading · Shift+Click origin · Right-click delete", "紅方雙車配合 · 點空地添點 · 拖曳路點/手柄/箭頭 · Shift+點圖設零點 · 右鍵刪點", "Rojo 1+2 · Clic añadir · Arrastra nodos/manijas · Shift+Clic origen · Clic der. borrar", "レッド2台連携 · クリック追加 · ドラッグ調整 · Shift+クリック原点設定 · 右クリック削除", "레드 2대 협동 · 클릭 추가 · 드래그 편집 · Shift+클릭 원점 지정 · 우클릭 삭제" },
             ["auto_preset_fmt"] = new[] { "模板: {0}", "Preset: {0}", "範本: {0}", "Plantilla: {0}", "プリセット: {0}", "프리셋: {0}" },
             ["auto_preset_0"] = new[] { "双车 8 球翻巢", "Dual 8-Ball Tip", "雙車 8 球翻巢", "Doble 8 bolas", "2台8球反転", "듀얼 8구 플립" },
             ["auto_preset_1"] = new[] { "北花筒清扫+狙击", "Flower + Sniper", "北花筒清掃+狙擊", "Flor + Tirador", "北花回収+狙撃", "플라워+스나이퍼" },
@@ -625,6 +633,18 @@ namespace BioBuzzSim.Game
             ["auto_enable_red2"] = new[] { "启用红 2 协同", "Enable Red 2", "啟用紅 2 協同", "Activar Rojo 2", "レッド2を有効化", "레드 2 활성화" },
             ["auto_robot_lbl"] = new[] { "参赛机型", "Robot Model", "參賽機型", "Modelo robot", "使用ロボット", "로봇 기체" },
             ["auto_delay_lbl"] = new[] { "起步延时", "Start Delay", "起步延時", "Retardo inicio", "発進遅延", "출발 지연" },
+            ["auto_origin_lbl"] = new[] { "坐标零点", "Coord Origin", "座標零點", "Origen coord.", "座標原点", "좌표 원점" },
+            ["auto_origin_offset_lbl"] = new[] { "零点偏移", "Origin (in/°)", "零點偏移", "Desfase (in/°)", "原点位置/角", "원점 (in/°)" },
+            ["auto_origin_bl"] = new[] { "左下角 Pedro (0..144)", "SW Pedro (0..144)", "左下角 Pedro (0..144)", "SO Pedro (0..144)", "左下 Pedro (0..144)", "좌하단 Pedro (0..144)" },
+            ["auto_origin_center"] = new[] { "场地中心 (-72..+72)", "Center (-72..+72)", "場地中心 (-72..+72)", "Centro (-72..+72)", "中央 (-72..+72)", "중앙 (-72..+72)" },
+            ["auto_origin_tl"] = new[] { "左上角 (NW)", "Top-Left (NW)", "左上角 (NW)", "Sup. Izq. (NO)", "左上 (NW)", "좌상단 (NW)" },
+            ["auto_origin_br"] = new[] { "右下角 (SE)", "Bottom-Right (SE)", "右下角 (SE)", "Inf. Der. (SE)", "右下 (SE)", "우하단 (SE)" },
+            ["auto_origin_tr"] = new[] { "右上角 (NE)", "Top-Right (NE)", "右上角 (NE)", "Sup. Der. (NE)", "右上 (NE)", "우상단 (NE)" },
+            ["auto_origin_custom"] = new[] { "自定义零点", "Custom Origin", "自訂零點", "Origen propio", "カスタム原点", "사용자 원점" },
+            ["auto_origin_use_wp"] = new[] { "当前点设零", "Origin = Pt", "當前點設零", "Origen = Pto", "選択点を原点", "선택점을 원점" },
+            ["auto_origin_zero_start"] = new[] { "起点归零(含朝向)", "Zero At Start", "起點歸零(含朝向)", "Cero en inicio", "始点で0点化", "시작점 영점화" },
+            ["auto_toast_origin_set"] = new[] { "✓ 已更新自定义坐标零点 (0, 0)", "✓ Updated custom coordinate origin (0, 0)", "✓ 已更新自訂座標零點 (0, 0)", "✓ Origen personalizado actualizado", "✓ カスタム座標原点を更新しました", "✓ 사용자 좌표 원점 업데이트 완료" },
+            ["auto_toast_origin_start"] = new[] { "✓ 已将起点设为 (0, 0, 0°) 零点", "✓ Zeroed origin & axis at Start Pose (0, 0, 0°)", "✓ 已將起點設為 (0, 0, 0°) 零點", "✓ Origen y eje en cero en el inicio", "✓ 始点を (0, 0, 0°) 原点に設定しました", "✓ 시작점을 (0, 0, 0°) 원점으로 설정 완료" },
             ["auto_wp_start"] = new[] { "起点 S", "Start S", "起點 S", "Inicio S", "開始点 S", "시작점 S" },
             ["auto_wp_num"] = new[] { "路点 #{0}", "Waypoint #{0}", "路點 #{0}", "Punto #{0}", "経由点 #{0}", "경유지 #{0}" },
             ["auto_wp_add"] = new[] { "+ 末尾添点", "+ Add Point", "+ 末尾添點", "+ Añadir", "+ 点追加", "+ 점 추가" },
@@ -686,6 +706,9 @@ namespace BioBuzzSim.Game
             ["cl_badge_latest"] = new[] { "当前版本 LATEST", "LATEST", "當前版本 LATEST", "ACTUAL", "最新版", "최신 버전" },
             ["cl_badge_hist"] = new[] { "历史版本", "ARCHIVE", "歷史版本", "ANTERIOR", "過去版", "이전 버전" },
             ["cl_badge_first"] = new[] { "首个测试版", "INITIAL BETA", "首個測試版", "PRIMERA BETA", "初回ベータ", "초기 베타" },
+
+            ["cl_v121_1"] = new[] { "• 自动阶段自定义坐标系零点：支持左下角 PedroPathing (0..144\")、场地中心 (-72..+72\")、四角预设及任意自定义 X / Y / 轴向旋转角 θ°，支持一键「当前点设零」「起点归零（含朝向）」与 2D 赛场图 Shift + 点击直接落零点，画布实时绘制零点与 +X / +Y 坐标轴。", "• Custom Coordinate Origin in Auto Planner: Added SW PedroPathing (0..144\"), Field Center (-72..+72\"), corner presets, and arbitrary X / Y / rotation offset θ°, plus one-click Origin = Point, Zero At Start (with heading), Shift+Click map placement, and live +X / +Y axis gizmo on the 2D field.", "• 自動階段自訂座標系零點：支援左下角 PedroPathing、場地中心、四角預設與任意 X / Y / 軸向角 θ°，支援一鍵「當前點設零」「起點歸零（含朝向）」與 Shift + 點圖落零點，畫布即時顯示 +X / +Y 座標軸。", "• Origen de coordenadas personalizable en Auto: preajustes PedroPathing, Centro (-72..+72\"), esquinas y X / Y / ángulo θ° libres, botones Origen = Punto y Cero en inicio, Shift+Clic en el mapa y ejes +X / +Y en vivo.", "• 自動フェーズ座標原点のカスタマイズ対応：左下PedroPathing・中央(-72..+72\")・四隅プリセット、任意X/Y/回転角θ°、選択点/始点ゼロ化、Shift+クリック配置、2D画面の+X/+Y軸表示に対応。", "• 자율 주행 사용자 지정 좌표 원점: 좌하단 PedroPathing·중앙(-72..+72\")·모서리 프리셋 및 임의 X/Y/회전각 θ°, 선택점/시작점 영점화, Shift+클릭 지정 및 2D +X/+Y 축 표시 지원." },
+            ["cl_v121_2"] = new[] { "• 坐标编辑、JSON 与 PedroPathing Java 全链路同步：切换或旋转零点后，路点 X / Y 输入框与导出的 PedroPathing PathBuilder Java 代码自动按当前坐标系换算并附带 Origin 注释头，旧版路线 JSON 保持完全兼容。", "• End-to-End Custom Frame Sync: Waypoint X / Y numeric inputs, saved JSON plans, and exported PedroPathing PathBuilder Java code automatically transform poses and headings into the active origin frame (with an Origin header comment) while staying backward-compatible with v1.2 JSON.", "• 座標編輯、JSON 與 PedroPathing Java 全鏈路同步：切換或旋轉零點後，路點 X / Y 輸入與匯出的 PedroPathing Java 程式碼自動換算並附帶 Origin 註解，完全相容舊版 JSON。", "• Sincronización total del marco: las entradas X / Y, los planes JSON y el código Java PedroPathing exportado convierten automáticamente posiciones y rumbos al origen activo (compatible con JSON v1.2).", "• 座標入力・JSON・PedroPathing Java出力を完全連動：選択した原点と軸回転に合わせてX/Y表示とJava出力のPose/角度を自動変換し、v1.2のJSONとも後方互換を維持。", "• 좌표 입력·JSON·PedroPathing Java 출력 완벽 연동: 선택한 원점과 축 회전에 맞춰 웨이포인트 X/Y와 Java 내보내기 Pose·각도를 자동 변환하며 v1.2 JSON과 호환 유지." },
 
             ["cl_v12_1"] = new[] { "• 红方双车自动阶段规划器与 PedroPathing 导出：新增 2D 贝塞尔可视化编辑器，支持红 1 / 红 2 双车协同、坐标与时间精确数值输入、途中与到位独立 3 态花铲控制、2D 双车冲突预警回放，以及 30s 自动演练与 2:30 完整正赛实测；支持一键复制/粘贴 JSON 路线并导出标准 PedroPathing PathBuilder Java 代码。", "• Dual-Robot Autonomous Planner & PedroPathing Export: Added a 2D Bezier planner for Red 1 & Red 2 with exact numeric inputs, independent 3-state scoop actions in transit and at waypoints, 2D collision timeline preview, 30s Auto Sandbox and 2:30 Full Match runs, clipboard JSON sharing, and one-click PedroPathing PathBuilder Java export.", "• 紅方雙車自動階段規劃器與 PedroPathing 匯出：新增 2D 貝塞爾視覺化編輯器，支援紅 1 / 紅 2 協同、精準數值輸入、獨立 3 態花鏟動作、2D 碰撞預警、30s 自動演練與 2:30 完整正賽，並可匯出 JSON 與 PedroPathing Java 程式碼。", "• Planificador Autónomo doble y exportación PedroPathing: editor Bézier 2D para Rojo 1 y Rojo 2 con entrada numérica exacta, control independiente de pala en 3 estados, vista previa de colisiones, pruebas de 30 s y partido completo 2:30, JSON y exportación Java PedroPathing.", "• 赤2台自動フェーズ計画＆PedroPathing出力：2Dベジェ編集、正確な数値入力、移動中・到達時の3状態スクープ制御、衝突予測プレビュー、30s自動テスト・2:30フルマッチ対応、JSON共有とPedroPathing Java出力を搭載。", "• 레드 2대 자율 주행 플래너 및 PedroPathing 내보내기: 2D 베지어 편집기, 정밀 수치 입력, 이동/도착 독립 3상태 스쿠프 제어, 충돌 미리보기, 30초 자율 테스트·2:30 풀 매치, JSON 공유 및 PedroPathing Java 내보내기 지원." },
             ["cl_v12_2"] = new[] { "• 三车花筒吸球与实机物理深度修复：重构三车花铲物理倾角与出口间隙，彻底解决花筒绿笼卡球与换车失效；修复 Ri3D 枪口自撞、倒计时飞轮预转、贴墙吐球防穿墙、G407 花筒误判，以及 30s 自动阶段计分严格对齐官方 Table 10-2（仅计出线/停靠/翻巢）。", "• 3-Robot Flower Scooping & PhysX Overhaul: Recalibrated scoop blade geometry and cage clearance across all three robots, fixed Ri3D muzzle self-collision, countdown flywheel arming, wall-safe eject, G407 Flower false positives, and aligned 30s Auto Sandbox scoring strictly with official Table 10-2 (Leave / Park / Hive Tips only).", "• 三車花筒吸球與實機物理修復：重校三車花鏟傾角與花筒間隙，解決綠籠卡球與換車失效；修復 Ri3D 槍口自撞、倒數飛輪預轉、貼牆吐球防穿牆與 30s 自動階段官方計分規則對齊。", "• Mejora física de recolección en Flores y puntuación Auto: recalibración de palas para los 3 robots, corrección de colisión interna en Ri3D, precarga de volantes en cuenta atrás y puntuación Auto 30 s alineada con la Tabla 10-2 oficial.", "• 全3機体Flower回収＆物理大改修：スクープ角度・クリアランス再校正、Ri3D銃口干渉・カウントダウン中フライホイール維持・壁貫通排出修正、さらに30s自動フェーズ得点を公式Table 10-2に厳密準拠。", "• 전 3기체 Flower 흡입 및 물리 대개선: 스쿠프 각도·간극 재보정, Ri3D 발사구 자가 충돌·카운트다운 플라이휠 유지·벽 관통 배출 수정, 30초 자율 점수를 공식 Table 10-2에 엄격 정렬." },

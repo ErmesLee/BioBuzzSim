@@ -4,7 +4,7 @@
   <a href="README.md">简体中文</a> &nbsp;|&nbsp; <b>English</b>
 </p>
 
-[![Release](https://img.shields.io/badge/release-v1.2-16a34a?style=flat-square)](https://github.com/ErmesLee/BioBuzzSim/releases/latest)
+[![Release](https://img.shields.io/badge/release-v1.2.1-16a34a?style=flat-square)](https://github.com/ErmesLee/BioBuzzSim/releases/latest)
 [![Unity](https://img.shields.io/badge/Unity-6000.7.1f1%20(URP)-1f2937?style=flat-square&logo=unity)](https://unity.com/)
 [![Languages](https://img.shields.io/badge/languages-6%20(ZH%20%7C%20EN%20%7C%20TW%20%7C%20ES%20%7C%20JA%20%7C%20KO)-0ea5e9?style=flat-square)](#4-lan-multiplayer--interface)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-ef4444?style=flat-square)](LICENSE)
@@ -13,7 +13,7 @@
 A free, non-commercial 3D driver-practice simulator for the **2026–2027 FIRST Tech Challenge (FTC) BIOBUZZ™** season, built in Unity 6.7 LTS. It combines realistic arena physics, a dual-robot Autonomous planner with PedroPathing Java export, PS5 DualSense driver training, and serverless LAN 2v2 Red vs. Blue matches, featuring three playable **Team 19705 WXYZ** robots: **VESPA Gen-1**, **VESPA Gen-2 (TORNADO)**, and **Ri3D**.
 
 > [!TIP]
-> **Standalone Windows Build**: Download the latest `v1.2` archive (`BioBuzzSim_v1.2_Win64.zip`) from [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest), unzip, and run `BioBuzzSim.exe`. If Windows SmartScreen warns about an unsigned app, choose **More info → Run anyway**.
+> **Standalone Windows Build**: Download the latest `v1.2.1` archive (`BioBuzzSim_v1.2.1_Win64.zip`) from [GitHub Releases](https://github.com/ErmesLee/BioBuzzSim/releases/latest), unzip, and run `BioBuzzSim.exe`. If Windows SmartScreen warns about an unsigned app, choose **More info → Run anyway**.
 
 ---
 
@@ -52,10 +52,12 @@ Players can switch freely among all three robots in Match Setup and the LAN Lobb
 ### 3. Dual-Robot Autonomous Planner & PedroPathing Export
 - **2D Bezier Route Editor**: Design coordinated Red 1 and Red 2 routines directly on a 2D field map using draggable curve handles and heading arrows, or enter exact coordinates, angles, start delays, dwell times, and fire durations numerically. Transit and arrival actions support independent 3-state scoop control (Keep / Down / Up), intake, auto-aim, and outtake.
 - **Collision Preview & 3D PhysX Execution**: Preview both robots on an interactive 2D timeline with minimum-gap conflict warnings, then test in live 3D PhysX under **30s Auto Sandbox** (with playback speed control, scored strictly by official Table 10-2 Leave +3, Park +5, and Hive Tip +20) or **2:30 Full Match** (seamless transition from 0:30 Auto into 2:00 TeleOp).
-- **JSON Sharing & PedroPathing Export**: Copy or paste full dual-robot plans as JSON, and export standard PedroPathing `PathBuilder` Java code directly in FTC 0–144 in coordinates:
+- **Custom Coordinate Origin**: Configure the coordinate zero point and axis rotation per team—choose SW Bottom-Left PedroPathing (`0..144 in`), Field Center (`-72..+72 in`), any corner, custom `X / Y / θ°` offsets, one-click **Origin = Pt** or **Zero At Start** (position + heading), or **Shift + Click** directly on the 2D map, with live `+X / +Y` axis rendering.
+- **JSON Sharing & PedroPathing Export**: Copy or paste full dual-robot plans as JSON, and export standard PedroPathing `PathBuilder` Java code transformed into the active coordinate origin:
 
 ```java
-// Exported from BioBuzzSim v1.2 — PedroPathing Bezier PathBuilder (FTC 0..144 in)
+// Exported from BioBuzzSim v1.2.1 — PedroPathing Bezier PathBuilder
+// Origin: BottomLeftPedro (Field X=0.00 in, Y=0.00 in, AxisRot=0.0 deg)
 // Robot: VespaGen2Tornado | Start Delay: 10.00 s
 public final class Red2AutoPaths {
     public static final Pose START_POSE = new Pose(8.95, 119.99, Math.toRadians(0.0));

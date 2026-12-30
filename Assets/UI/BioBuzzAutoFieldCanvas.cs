@@ -37,6 +37,16 @@ namespace BioBuzzSim.UI
 
         public event Action OnPlanModified;
         public event Action<int, int> OnSelectionChanged; // (robotIndex, wpIndex)
+        public event Action OnOriginPicked;
+
+        private Vector2 CanvasToFieldWorld(Vector2 canvasPt)
+        {
+            float u = Mathf.Clamp01((canvasPt.x - fieldRect.x) / Mathf.Max(1f, fieldRect.width));
+            float v = Mathf.Clamp01((canvasPt.y - fieldRect.y) / Mathf.Max(1f, fieldRect.height));
+            float wx = u * BioBuzzAutoPlanner.FieldSizeM - BioBuzzAutoPlanner.HalfFieldM;
+            float wz = BioBuzzAutoPlanner.HalfFieldM - v * BioBuzzAutoPlanner.FieldSizeM;
+            return new Vector2(wx, wz);
+        }
 
         public BioBuzzAutoFieldCanvas()
         {
@@ -157,6 +167,18 @@ namespace BioBuzzSim.UI
             }
 
             if (evt.button != 0) return;
+
+            // Shift + Left-Click anywhere on the 2D field sets Custom Coordinate Origin (0, 0)
+            if (evt.shiftKey)
+            {
+                Vector2 pickedOrigin = CanvasToFieldWorld(p);
+                BioBuzzAutoPlanner.SetOriginToPose(plan, pickedOrigin, 90f, alignAxisWithHeading: false);
+                OnOriginPicked?.Invoke();
+                OnPlanModified?.Invoke();
+                MarkDirtyRepaint();
+                evt.StopPropagation();
+                return;
+            }
 
             // 1. Check heading arrow tip of currently selected waypoint
             if (active != null && active.enabled && active.waypoints != null &&
@@ -407,6 +429,8 @@ namespace BioBuzzSim.UI
 
             if (plan == null) return;
 
+            DrawCoordinateOriginGizmo(p);
+
             // Draw inactive robot path underneath, active robot path on top
             int backIdx = activeRobotIndex == 0 ? 1 : 0;
             DrawRobotPath(p, GetRoutine(backIdx), backIdx, isActive: false);
@@ -429,6 +453,44 @@ namespace BioBuzzSim.UI
             // Draw true-scale chassis + front scoop outline at the currently selected waypoint
             // so users see exact wall/Flower clearance while dragging or typing coordinates!
             DrawSelectedWaypointFootprint(p, GetRoutine(activeRobotIndex));
+        }
+
+        private void DrawCoordinateOriginGizmo(Painter2D p)
+        {
+            if (plan == null) return;
+            Vector2 orgPx = WorldToCanvas(new Vector2(plan.originWorldX, plan.originWorldZ));
+            float rad = plan.originHeadingOffsetDeg * Mathf.Deg2Rad;
+            // Standard East (+X) in canvas is (+1, 0); Standard North (+Y) in canvas is (0, -1).
+            // Rotating CCW by rad in field frame maps custom +X to (cos, -sin) and custom +Y to (-sin, -cos).
+            Vector2 xDir = new Vector2(Mathf.Cos(rad), -Mathf.Sin(rad));
+            Vector2 yDir = new Vector2(-Mathf.Sin(rad), -Mathf.Cos(rad));
+
+            float axisLen = 28f;
+            Vector2 xTip = orgPx + xDir * axisLen;
+            Vector2 yTip = orgPx + yDir * axisLen;
+
+            // +X axis (warm red-orange)
+            DrawOriginAxisArrow(p, orgPx, xTip, xDir, new Color(0.98f, 0.42f, 0.36f, 0.95f));
+            // +Y axis (bright mint-cyan)
+            DrawOriginAxisArrow(p, orgPx, yTip, yDir, new Color(0.20f, 0.90f, 0.65f, 0.95f));
+
+            // Origin ring (0, 0)
+            FillCircle(p, orgPx, 5.2f, new Color(0.06f, 0.09f, 0.14f, 0.95f));
+            StrokeCircle(p, orgPx, 5.2f, new Color(0.99f, 0.95f, 0.55f, 0.98f), 2.2f);
+            FillCircle(p, orgPx, 2.0f, new Color(0.99f, 0.95f, 0.55f, 1f));
+        }
+
+        private static void DrawOriginAxisArrow(Painter2D p, Vector2 origin, Vector2 tip, Vector2 dir, Color col)
+        {
+            Vector2 perp = new Vector2(-dir.y, dir.x);
+            p.strokeColor = col;
+            p.lineWidth = 2.4f;
+            DrawLine(p, origin, tip);
+            p.BeginPath();
+            p.MoveTo(tip - dir * 6.5f + perp * 4.0f);
+            p.LineTo(tip);
+            p.LineTo(tip - dir * 6.5f - perp * 4.0f);
+            p.Stroke();
         }
 
         private void DrawSelectedWaypointFootprint(Painter2D p, AutoRobotRoutine routine)

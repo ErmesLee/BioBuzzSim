@@ -66,6 +66,15 @@ namespace BioBuzzSim.UI
         private Slider sliderStartDelay;
         private TextField inputStartDelay;
 
+        private Label lblOriginPreset;
+        private Button btnCycleOriginPreset;
+        private Label lblOriginOffset;
+        private TextField inputOriginX;
+        private TextField inputOriginY;
+        private TextField inputOriginRot;
+        private Button btnOriginFromWp;
+        private Button btnOriginZeroStart;
+
         public static int LastTextFieldKeyHandledFrame { get; private set; } = -1;
 
         private VisualElement wpCard;
@@ -193,8 +202,10 @@ namespace BioBuzzSim.UI
 
         public void TriggerPresetCycle()
         {
+            BioBuzzAutoPlanData prevPlan = plan;
             currentPresetIndex = (currentPresetIndex + 1) % 3;
             plan = BioBuzzAutoPlanner.CreatePreset(currentPresetIndex);
+            BioBuzzAutoPlanner.CopyOrigin(prevPlan, plan);
             activeRobotIndex = 0;
             selectedWpIndex = Mathf.Min(1, Mathf.Max(0, plan.red1.waypoints.Count - 1));
             previewTimeSec = 0f;
@@ -319,7 +330,7 @@ namespace BioBuzzSim.UI
             {
                 var r = GetActiveRoutine();
                 string cls = activeRobotIndex == 0 ? "Red1AutoPaths" : "Red2AutoPaths";
-                GUIUtility.systemCopyBuffer = BioBuzzAutoPlanner.ExportPedroPathingJava(r, cls);
+                GUIUtility.systemCopyBuffer = BioBuzzAutoPlanner.ExportPedroPathingJava(r, cls, plan);
                 matchManager?.PlayUiConfirm();
                 string who = activeRobotIndex == 0 ? "RED 1" : "RED 2";
                 ShowToast(BioBuzzLocalization.F("auto_toast_java_copied", who), isError: false);
@@ -370,6 +381,11 @@ namespace BioBuzzSim.UI
                 selectedWpIndex = wpIdx;
                 matchManager?.PlayUiClick();
                 RecomputeAnalysisAndRefresh();
+            };
+            fieldCanvas.OnOriginPicked += () =>
+            {
+                matchManager?.PlayUiClick();
+                ShowToast(BioBuzzLocalization.T("auto_toast_origin_set"), isError: false);
             };
             canvasFrame.Add(fieldCanvas);
             leftCol.Add(canvasFrame);
@@ -499,6 +515,81 @@ namespace BioBuzzSim.UI
                     RecomputeAnalysisAndRefresh();
                 });
             routineCard.Add(rowDelay);
+
+            // Card A2: Coordinate Origin / Zero-Point Settings (Custom Team Frame for UI & PedroPathing Export)
+            var originCard = new VisualElement();
+            originCard.AddToClassList("auto-card");
+            inspectorScroll.Add(originCard);
+
+            var rowOriginPreset = MakeRow(out lblOriginPreset);
+            btnCycleOriginPreset = new Button(() =>
+            {
+                if (plan == null) return;
+                AutoOriginPreset next = plan.originPreset == AutoOriginPreset.Custom
+                    ? AutoOriginPreset.BottomLeftPedro
+                    : (AutoOriginPreset)(((int)plan.originPreset + 1) % 5);
+                BioBuzzAutoPlanner.ApplyOriginPreset(plan, next);
+                CommitPlanToManager(save: true);
+                matchManager?.PlayUiClick();
+                RecomputeAnalysisAndRefresh();
+            }) { name = "BtnAutoOriginPreset" };
+            btnCycleOriginPreset.AddToClassList("auto-inline-btn");
+            rowOriginPreset.Add(btnCycleOriginPreset);
+            originCard.Add(rowOriginPreset);
+
+            var rowOriginOffset = MakeRow(out lblOriginOffset);
+            var originWrap = new VisualElement();
+            originWrap.AddToClassList("auto-coords-wrap");
+            var oxTag = new Label("X");
+            oxTag.AddToClassList("auto-axis-tag");
+            inputOriginX = MakeNumericField("InputAutoOriginX", val => ApplyOriginInput(axis: 0, val));
+            inputOriginX.AddToClassList("auto-num-field--sm");
+            var oyTag = new Label("Y");
+            oyTag.AddToClassList("auto-axis-tag");
+            inputOriginY = MakeNumericField("InputAutoOriginY", val => ApplyOriginInput(axis: 1, val));
+            inputOriginY.AddToClassList("auto-num-field--sm");
+            var orTag = new Label("θ");
+            orTag.AddToClassList("auto-axis-tag");
+            inputOriginRot = MakeNumericField("InputAutoOriginRot", val => ApplyOriginInput(axis: 2, val));
+            inputOriginRot.AddToClassList("auto-num-field--sm");
+            var degUnit = new Label("°");
+            degUnit.AddToClassList("auto-unit-lbl");
+            originWrap.Add(oxTag);
+            originWrap.Add(inputOriginX);
+            originWrap.Add(oyTag);
+            originWrap.Add(inputOriginY);
+            originWrap.Add(orTag);
+            originWrap.Add(inputOriginRot);
+            originWrap.Add(degUnit);
+            rowOriginOffset.Add(originWrap);
+            originCard.Add(rowOriginOffset);
+
+            var originActions = new VisualElement();
+            originActions.AddToClassList("auto-wp-actions");
+            btnOriginFromWp = MakeSmallActionBtn("BtnAutoOriginFromWp", () =>
+            {
+                var wp = GetSelectedWaypoint();
+                if (plan == null || wp == null) return;
+                BioBuzzAutoPlanner.SetOriginToPose(plan, wp.Pos, wp.headingDeg, alignAxisWithHeading: false);
+                CommitPlanToManager(save: true);
+                matchManager?.PlayUiClick();
+                ShowToast(BioBuzzLocalization.T("auto_toast_origin_set"), isError: false);
+                RecomputeAnalysisAndRefresh();
+            });
+            btnOriginZeroStart = MakeSmallActionBtn("BtnAutoOriginZeroStart", () =>
+            {
+                var r = GetActiveRoutine();
+                if (plan == null || r == null || r.waypoints == null || r.waypoints.Count == 0) return;
+                AutoWaypoint s = r.waypoints[0];
+                BioBuzzAutoPlanner.SetOriginToPose(plan, s.Pos, s.headingDeg, alignAxisWithHeading: true);
+                CommitPlanToManager(save: true);
+                matchManager?.PlayUiClick();
+                ShowToast(BioBuzzLocalization.T("auto_toast_origin_start"), isError: false);
+                RecomputeAnalysisAndRefresh();
+            });
+            originActions.Add(btnOriginFromWp);
+            originActions.Add(btnOriginZeroStart);
+            originCard.Add(originActions);
 
             // Card B: Selected Waypoint Inspector
             wpCard = new VisualElement();
@@ -735,17 +826,42 @@ namespace BioBuzzSim.UI
         // ACTIONS & REFRESH
         // =====================================================================
 
+        private void ApplyOriginInput(int axis, float val)
+        {
+            if (plan == null) return;
+            BioBuzzAutoPlanner.SanitizeOrigin(plan);
+            if (axis == 0)
+            {
+                float clampedIn = Mathf.Clamp(val, 0f, 144f);
+                plan.originPreset = AutoOriginPreset.Custom;
+                plan.originWorldX = clampedIn / BioBuzzAutoPlanner.MetersToInches - BioBuzzAutoPlanner.HalfFieldM;
+            }
+            else if (axis == 1)
+            {
+                float clampedIn = Mathf.Clamp(val, 0f, 144f);
+                plan.originPreset = AutoOriginPreset.Custom;
+                plan.originWorldZ = clampedIn / BioBuzzAutoPlanner.MetersToInches - BioBuzzAutoPlanner.HalfFieldM;
+            }
+            else
+            {
+                plan.originHeadingOffsetDeg = Mathf.DeltaAngle(0f, val);
+            }
+            BioBuzzAutoPlanner.SanitizeOrigin(plan);
+            CommitPlanToManager(save: true);
+            RecomputeAnalysisAndRefresh();
+        }
+
         private void ApplyCoordInput(bool isX, float inchesVal)
         {
             var r = GetActiveRoutine();
             var wp = GetSelectedWaypoint();
             if (r == null || wp == null) return;
 
-            Vector2 curIn = BioBuzzAutoPlanner.WorldToPedroInches(wp.Pos);
+            Vector2 curIn = BioBuzzAutoPlanner.WorldToCustomInches(plan, wp.Pos);
             if (isX) curIn.x = inchesVal;
             else curIn.y = inchesVal;
 
-            Vector2 nextWorld = BioBuzzAutoPlanner.PedroInchesToWorld(curIn);
+            Vector2 nextWorld = BioBuzzAutoPlanner.CustomInchesToWorld(plan, curIn);
             Vector2 delta = nextWorld - wp.Pos;
             wp.x = nextWorld.x;
             wp.z = nextWorld.y;
@@ -913,6 +1029,17 @@ namespace BioBuzzSim.UI
             sliderStartDelay?.SetValueWithoutNotify(active.startDelaySeconds);
             SetNumericTextIfNotFocused(inputStartDelay, active.startDelaySeconds.ToString("F1", CultureInfo.InvariantCulture));
 
+            BioBuzzAutoPlanner.SanitizeOrigin(plan);
+            if (lblOriginPreset != null) lblOriginPreset.text = BioBuzzLocalization.T("auto_origin_lbl");
+            if (btnCycleOriginPreset != null) btnCycleOriginPreset.text = GetOriginPresetName(plan.originPreset);
+            if (lblOriginOffset != null) lblOriginOffset.text = BioBuzzLocalization.T("auto_origin_offset_lbl");
+            Vector2 orgFieldIn = BioBuzzAutoPlanner.WorldToPedroInches(new Vector2(plan.originWorldX, plan.originWorldZ));
+            SetNumericTextIfNotFocused(inputOriginX, orgFieldIn.x.ToString("F1", CultureInfo.InvariantCulture));
+            SetNumericTextIfNotFocused(inputOriginY, orgFieldIn.y.ToString("F1", CultureInfo.InvariantCulture));
+            SetNumericTextIfNotFocused(inputOriginRot, Mathf.RoundToInt(plan.originHeadingOffsetDeg).ToString(CultureInfo.InvariantCulture));
+            if (btnOriginFromWp != null) { btnOriginFromWp.text = BioBuzzLocalization.T("auto_origin_use_wp"); btnOriginFromWp.SetEnabled(active.enabled && active.waypoints != null && active.waypoints.Count > 0); }
+            if (btnOriginZeroStart != null) { btnOriginZeroStart.text = BioBuzzLocalization.T("auto_origin_zero_start"); btnOriginZeroStart.SetEnabled(active.enabled && active.waypoints != null && active.waypoints.Count > 0); }
+
             AutoWaypoint wp = GetSelectedWaypoint();
             bool hasWp = wp != null && active.enabled;
             wpCard?.EnableInClassList("hidden", !hasWp);
@@ -934,7 +1061,7 @@ namespace BioBuzzSim.UI
                     lblWpEta.text = $"@ {eta:F1}s";
                 }
                 if (lblCoords != null) lblCoords.text = BioBuzzLocalization.T("auto_coords_lbl");
-                Vector2 inches = BioBuzzAutoPlanner.WorldToPedroInches(wp.Pos);
+                Vector2 inches = BioBuzzAutoPlanner.WorldToCustomInches(plan, wp.Pos);
                 SetNumericTextIfNotFocused(inputPosX, inches.x.ToString("F1", CultureInfo.InvariantCulture));
                 SetNumericTextIfNotFocused(inputPosY, inches.y.ToString("F1", CultureInfo.InvariantCulture));
 
@@ -1225,6 +1352,19 @@ namespace BioBuzzSim.UI
                 case AutoHeadingMode.Tangent: return BioBuzzLocalization.T("auto_hmode_tangent");
                 case AutoHeadingMode.Constant: return BioBuzzLocalization.T("auto_hmode_const");
                 default: return BioBuzzLocalization.T("auto_hmode_linear");
+            }
+        }
+
+        private static string GetOriginPresetName(AutoOriginPreset preset)
+        {
+            switch (preset)
+            {
+                case AutoOriginPreset.FieldCenter: return BioBuzzLocalization.T("auto_origin_center");
+                case AutoOriginPreset.TopLeft:     return BioBuzzLocalization.T("auto_origin_tl");
+                case AutoOriginPreset.BottomRight: return BioBuzzLocalization.T("auto_origin_br");
+                case AutoOriginPreset.TopRight:    return BioBuzzLocalization.T("auto_origin_tr");
+                case AutoOriginPreset.Custom:      return BioBuzzLocalization.T("auto_origin_custom");
+                default:                           return BioBuzzLocalization.T("auto_origin_bl");
             }
         }
     }
